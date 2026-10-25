@@ -564,8 +564,11 @@ PlasmoidItem {
 
     // Helper property - determines if it's currently raining
     property bool isRaining: {
-        if (!currentWeatherModel || !currentWeatherModel.iconName) return false
+        if (!currentWeatherModel || currentWeatherModel.iconName === undefined || currentWeatherModel.iconName === null || currentWeatherModel.iconName === "") return false
         var code = Number(currentWeatherModel.iconName)
+        if (!isFinite(code)) return false
+        // Open-Meteo stores WMO weather_code + 1 in iconName.
+        if (currentPlace && currentPlace.providerId === "om") code -= 1
 
         if (code >= 200 && code <= 299) return true
         if (code >= 300 && code <= 321) return true
@@ -580,8 +583,11 @@ PlasmoidItem {
 
     // Helper property - determines if it's currently snowing
     property bool isSnowing: {
-        if (!currentWeatherModel || !currentWeatherModel.iconName) return false
+        if (!currentWeatherModel || currentWeatherModel.iconName === undefined || currentWeatherModel.iconName === null || currentWeatherModel.iconName === "") return false
         var code = Number(currentWeatherModel.iconName)
+        if (!isFinite(code)) return false
+        // Open-Meteo stores WMO weather_code + 1 in iconName.
+        if (currentPlace && currentPlace.providerId === "om") code -= 1
 
         if (code >= 600 && code <= 622) return true
         if (code >= 71 && code <= 77) return true
@@ -594,6 +600,8 @@ PlasmoidItem {
     function calculateRainIntensity() {
         if (!currentWeatherModel || !currentWeatherModel.iconName) return 0
         var code = Number(currentWeatherModel.iconName)
+        if (!isFinite(code)) return 0.4
+        if (currentPlace && currentPlace.providerId === "om") code -= 1
 
         if ((code >= 502 && code <= 504) || code === 212 || code === 522 || code === 65 || code === 82) return 1.0
         if (code === 501 || code === 521 || code === 10 || code === 11 || (code >= 200 && code <= 211) || code === 63 || code === 81) return 0.6

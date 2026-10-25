@@ -27,6 +27,7 @@ Item {
     property alias cfg_diaryCustomEditor: customEditorField.text
     property alias cfg_diaryAutoPopupEnabled: autoPopupCheckBox.checked
     property alias cfg_diaryAutoPopupHour: autoPopupHourSpinBox.value
+    property alias cfg_diaryAutoPopupMinute: autoPopupMinuteSpinBox.value
 
     FileDialog {
         id: fileDialog
@@ -160,8 +161,19 @@ Item {
             enabled: autoPopupCheckBox.checked
         }
 
+        SpinBox {
+            id: autoPopupMinuteSpinBox
+            from: 0
+            to: 59
+            editable: true
+            textFromValue: function(value) { return (value < 10 ? "0" : "") + value }
+            valueFromText: function(text) { return parseInt(text) }
+            Kirigami.FormData.label: "Popup minute:"
+            enabled: autoPopupCheckBox.checked
+        }
+
         Label {
-            text: "Popup appears once per day at the selected hour (24-hour format, e.g., 20 = 8:00 PM)"
+            text: "Popup appears once per day at or shortly after the selected local time. Rain/snow start and stop events are also appended to the diary when detected."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize

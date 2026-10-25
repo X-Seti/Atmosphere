@@ -41,7 +41,7 @@ Item {
         property var weatherData: null
 
         width: 600
-        height: 450
+        height: 520
         modality: Qt.NonModal
         flags: Qt.Window
         visible: false
@@ -51,7 +51,7 @@ Item {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 24
-            spacing: 16
+            spacing: 12
 
             Label {
                 text: i18n("Add Weather Notation")
@@ -59,49 +59,58 @@ Item {
                 font.bold: true
             }
 
-            Rectangle {
+            GridLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 40
-                radius: 4
-                color: Kirigami.Theme.alternateBackgroundColor
+                columns: 3
+                rowSpacing: 5
+                columnSpacing: 4
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 7
+                Repeater {
+                    model: [
+                        { label: "Temp", value: diaryDialogWindow.weatherData ? diaryDialogWindow.weatherData.temperature + "°C" : "—", icon: "thermometer.svg" },
+                        { label: "RH", value: diaryDialogWindow.weatherData ? diaryDialogWindow.weatherData.humidity + "%" : "—", icon: "droplets.svg" },
+                        { label: "hPa", value: diaryDialogWindow.weatherData ? String(diaryDialogWindow.weatherData.pressureHpa) : "—", icon: "gauge.svg" },
+                        { label: "Condition", value: diaryDialogWindow.weatherData && diaryDialogWindow.weatherData.condition ? diaryDialogWindow.weatherData.condition : "Unavailable", icon: "cloud.svg" },
+                        { label: "Dew pt", value: diaryDialogWindow.weatherData && diaryDialogWindow.weatherData.dewPoint !== undefined ? diaryDialogWindow.weatherData.dewPoint + "°C" : "—", icon: "cloud-fog.svg" },
+                        { label: "Damp air", value: diaryDialogWindow.weatherData && diaryDialogWindow.weatherData.dampLevel !== undefined ? diaryDialogWindow.weatherData.dampLevel : "—", icon: "cloud-rain.svg" }
+                    ]
+                    delegate: Item {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 100
 
-                    Label {
-                        text: diaryDialogWindow.weatherData
-                              ? "Temp: " + diaryDialogWindow.weatherData.temperature + "°"
-                              : "No data"
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
-                        font.bold: true
-                    }
-
-                    Label {
-                        text: diaryDialogWindow.weatherData
-                              ? " Humidity: " + diaryDialogWindow.weatherData.humidity + "%"
-                              : ""
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
-                        font.bold: true
-                    }
-
-                    Label {
-                        text: diaryDialogWindow.weatherData
-                              ? " Pressure: " + diaryDialogWindow.weatherData.pressureHpa + " hPa"
-                              : ""
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
-                        font.bold: true
-                    }
-
-                    Label {
-                        visible: diaryDialogWindow.weatherData
-                                 && diaryDialogWindow.weatherData.condition
-                                 && diaryDialogWindow.weatherData.condition !== ""
-                        text: diaryDialogWindow.weatherData && diaryDialogWindow.weatherData.condition
-                              ? " Condition: " + diaryDialogWindow.weatherData.condition
-                              : ""
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize + 2
-                        font.bold: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 4
+                            Image {
+                                source: Qt.resolvedUrl("icons/" + modelData.icon)
+                                sourceSize.width: 25
+                                sourceSize.height: 25
+                                Layout.preferredWidth: 25
+                                Layout.preferredHeight: 25
+                                Layout.alignment: Qt.AlignHCenter
+                                smooth: true
+                                mipmap: true
+                            }
+                            Label {
+                                text: modelData.value
+                                font.pointSize: Math.max(11, Kirigami.Theme.defaultFont.pointSize + 3)
+                                font.bold: true
+                                horizontalAlignment: Text.AlignHCenter
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignHCenter
+                                wrapMode: Text.Wrap
+                            }
+                            Label {
+                                text: modelData.label
+                                opacity: 0.75
+                                font.pointSize: Math.max(8, Kirigami.Theme.defaultFont.pointSize - 1)
+                                horizontalAlignment: Text.AlignHCenter
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignHCenter
+                                wrapMode: Text.Wrap
+                            }
+                        }
                     }
                 }
             }
@@ -110,7 +119,7 @@ Item {
                 id: diaryTextInput
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                placeholderText: i18n("Enter your notes here...")
+                placeholderText: i18n("Weather notes, rain/snow, sleep, pain, or anything worth recording...")
                 wrapMode: TextEdit.Wrap
             }
 

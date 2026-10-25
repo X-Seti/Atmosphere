@@ -227,6 +227,15 @@
         <entry name="diaryAutoPopupHour" type="Int">
             <default>20</default>
         </entry>
+        <entry name="diaryAutoPopupMinute" type="Int">
+            <default>0</default>
+        </entry>
+        <entry name="lastAutoPopupDate" type="String">
+            <default></default>
+        </entry>
+        <entry name="precipitationLastState" type="String">
+            <default>unknown</default>
+        </entry>
         <entry name="lastLoggedDate" type="String">
             <default></default>
         </entry>

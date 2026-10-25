@@ -28,6 +28,7 @@ import "../code/data-loader.js" as DataLoader
 import "../code/config-utils.js" as ConfigUtils
 import "../code/icons.js" as IconTools
 import "../code/unit-utils.js" as UnitUtils
+import "../code/weatherMapping.js" as WeatherMap
 import "../code/timezoneData.js" as TZ
 import "../code/diary.js" as Diary
 import "../code/dailyState.js" as State
@@ -106,7 +107,9 @@ PlasmoidItem {
     property bool diaryLoggingEnabled: plasmoid.configuration.diaryLoggingEnabled !== undefined ? plasmoid.configuration.diaryLoggingEnabled : true
     property bool diaryAutoPopupEnabled: plasmoid.configuration.diaryAutoPopupEnabled !== undefined ? plasmoid.configuration.diaryAutoPopupEnabled : false
     property int diaryAutoPopupHour: plasmoid.configuration.diaryAutoPopupHour !== undefined ? plasmoid.configuration.diaryAutoPopupHour : 20
+    property int diaryAutoPopupMinute: plasmoid.configuration.diaryAutoPopupMinute !== undefined ? plasmoid.configuration.diaryAutoPopupMinute : 0
     property string lastAutoPopupDate: plasmoid.configuration.lastAutoPopupDate || ""
+    property string precipitationLastState: plasmoid.configuration.precipitationLastState || "unknown"
     property string diaryLogPath: {
         var logPath = plasmoid.configuration.logPath !== undefined && plasmoid.configuration.logPath !== ""
                       ? plasmoid.configuration.logPath
@@ -350,16 +353,6 @@ PlasmoidItem {
             return
         }
 
-        var today = new Date().toISOString().slice(0, 10)
-        if (diaryLoggingEnabled && (plasmoid.configuration.lastLoggedDate || "") !== today) {
-            showDiaryEntryDialog({
-                temperature: currentWeatherModel.temperature,
-                humidity: currentWeatherModel.humidity,
-                pressureHpa: currentWeatherModel.pressureHpa,
-                condition: currentWeatherModel ? "Current weather" : "No data"
-            })
-            plasmoid.configuration.lastLoggedDate = today
-        }
         saveToCache()
     }
 
@@ -560,10 +553,15 @@ PlasmoidItem {
                           : (testEffectMode === "clear") ? true
                           : checkIsDaytime()
 
+    // Return a normalized provider weather code for effect detection.
+    // Open-Meteo stores WMO weather_code + 1 in iconName for legacy icon handling.
     function weatherCode() {
-        if (!currentWeatherModel || currentWeatherModel.iconName === undefined || currentWeatherModel.iconName === null)
+        if (!currentWeatherModel || currentWeatherModel.iconName === undefined || currentWeatherModel.iconName === null || currentWeatherModel.iconName === "")
             return -1
-        return Number(currentWeatherModel.iconName)
+        var code = Number(currentWeatherModel.iconName)
+        if (!isFinite(code)) return -1
+        if (currentPlace && currentPlace.providerId === "om") code -= 1
+        return code
     }
 
     function checkIsRaining() {
@@ -707,6 +705,84 @@ PlasmoidItem {
         }
     }
 
+    // Daily weather-notes reminder and precipitation transition logger.
+    // Transition times are detection times based on the provider's update cadence,
+    // not guaranteed exact physical onset times.
+    function localDateKey(date) {
+        return date.getFullYear() + "-" + (date.getMonth() + 1 < 10 ? "0" : "") + (date.getMonth() + 1) + "-" + (date.getDate() < 10 ? "0" : "") + date.getDate()
+    }
+
+    function currentDiaryWeather() {
+        var temperature = currentWeatherModel ? Number(currentWeatherModel.temperature) : NaN
+        var humidity = currentWeatherModel ? Number(currentWeatherModel.humidity) : NaN
+        var dewPoint = "N/A"
+        var dampLevel = "N/A"
+        if (isFinite(temperature) && isFinite(humidity) && humidity > 0 && humidity <= 100) {
+            var gamma = Math.log(humidity / 100) + (17.62 * temperature) / (243.12 + temperature)
+            dewPoint = (243.12 * gamma / (17.62 - gamma)).toFixed(1)
+            dampLevel = humidity >= 90 ? "Very high" : humidity >= 80 ? "High" : humidity >= 65 ? "Moderate" : "Low"
+        }
+        var condition = currentWeatherModel && currentPlace
+            ? WeatherMap.getWeatherDescription(currentWeatherModel.iconName, currentPlace.providerId)
+            : ""
+        if (!condition || condition.indexOf("Unknown") === 0)
+            condition = "Condition unavailable (code " + (currentWeatherModel ? currentWeatherModel.iconName : "N/A") + ")"
+        return {
+            temperature: currentWeatherModel ? currentWeatherModel.temperature : "N/A",
+            humidity: currentWeatherModel ? currentWeatherModel.humidity : "N/A",
+            pressureHpa: currentWeatherModel ? currentWeatherModel.pressureHpa : "N/A",
+            condition: condition,
+            dewPoint: dewPoint,
+            dampLevel: dampLevel
+        }
+    }
+
+    function checkPrecipitationTransition(now) {
+        if (!diaryLoggingEnabled || !currentWeatherModel || !executable) return
+        var state = checkIsSnowing() ? "snow" : (checkIsRaining() ? "rain" : "dry")
+        var previous = precipitationLastState
+        if (previous === "unknown" || previous === "") {
+            precipitationLastState = state
+            plasmoid.configuration.precipitationLastState = state
+            return
+        }
+        if (state === previous) return
+        var eventText = "Weather transition detected: "
+        if (state === "rain") eventText += "RAIN STARTED"
+        else if (state === "snow") eventText += "SNOW STARTED"
+        else if (previous === "rain") eventText += "RAIN STOPPED"
+        else if (previous === "snow") eventText += "SNOW STOPPED"
+        else eventText += "Precipitation changed (" + previous + " to " + state + ")"
+        var eventData = currentDiaryWeather()
+        eventData.eventTimestamp = now.toLocaleString()
+        Diary.appendWeather(eventData, eventText + " (detected " + now.toLocaleTimeString() + ")", executable,
+                            plasmoid.configuration.logPath, plasmoid.configuration.diaryLayoutType)
+        precipitationLastState = state
+        plasmoid.configuration.precipitationLastState = state
+    }
+
+    Timer {
+        id: diaryAndPrecipitationTimer
+        interval: 30000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: {
+            var now = new Date()
+            if (!currentWeatherModel || currentWeatherModel.temperature === -9999) return
+            main.checkPrecipitationTransition(now)
+            var today = main.localDateKey(now)
+            var dueMinutes = main.diaryAutoPopupHour * 60 + main.diaryAutoPopupMinute
+            var currentMinutes = now.getHours() * 60 + now.getMinutes()
+            if (main.diaryAutoPopupEnabled && main.diaryLoggingEnabled &&
+                    currentMinutes >= dueMinutes && main.lastAutoPopupDate !== today) {
+                main.lastAutoPopupDate = today
+                plasmoid.configuration.lastAutoPopupDate = today
+                diaryDialog.showDiaryEntryDialog(main.currentDiaryWeather())
+            }
+        }
+    }
+
     // ORIGINAL TIMER:
     Timer {
         interval: 10000
@@ -739,28 +815,9 @@ PlasmoidItem {
             text: i18n("Add a weather notation")
             icon.name: "document-edit"
             onTriggered: {
-                if (typeof showDiaryEntryDialog === "function") {
-                    var weatherCondition = ""
-                    try {
-                        if (typeof WeatherMap !== "undefined" && WeatherMap.getWeatherDescription)
-                            weatherCondition = WeatherMap.getWeatherDescription(
-                                currentWeatherModel ? currentWeatherModel.iconName : 0,
-                                currentPlace ? currentPlace.providerId : "")
-                    } catch (e) {}
-                    showDiaryEntryDialog({
-                        temperature: currentWeatherModel ? currentWeatherModel.temperature : "N/A",
-                        humidity: currentWeatherModel ? currentWeatherModel.humidity : "N/A",
-                        pressureHpa: currentWeatherModel ? currentWeatherModel.pressureHpa : "N/A",
-                        condition: weatherCondition || "Current weather"
-                    })
-                } else if (diaryDialog && diaryDialog.showDiaryEntryDialog) {
-                    diaryDialog.showDiaryEntryDialog({
-                        temperature: currentWeatherModel ? currentWeatherModel.temperature : "N/A",
-                        humidity: currentWeatherModel ? currentWeatherModel.humidity : "N/A",
-                        pressureHpa: currentWeatherModel ? currentWeatherModel.pressureHpa : "N/A",
-                        condition: "Current weather"
-                    })
-                }
+                // Use the same shared weather snapshot as the scheduled reminder.
+                // This avoids scope-dependent calls and the old "Current weather" fallback.
+                diaryDialog.showDiaryEntryDialog(main.currentDiaryWeather())
             }
         },
         PlasmaCore.Action {
