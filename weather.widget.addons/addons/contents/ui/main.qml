@@ -110,6 +110,16 @@ PlasmoidItem {
     property int diaryAutoPopupMinute: plasmoid.configuration.diaryAutoPopupMinute !== undefined ? plasmoid.configuration.diaryAutoPopupMinute : 0
     property string lastAutoPopupDate: plasmoid.configuration.lastAutoPopupDate || ""
     property string precipitationLastState: plasmoid.configuration.precipitationLastState || "unknown"
+    // Auto-append rain/snow start/stop events to the diary (toggle in right-click menu or Diary settings)
+    property bool diaryAutoWeatherEvents: plasmoid.configuration.diaryAutoWeatherEvents !== false
+    // Forget the last rain/snow state whenever auto-logging is switched on or off, so the
+    // first check after switching back on only records a fresh baseline (no stale event)
+    function resetPrecipitationTracking() {
+        precipitationLastState = "unknown"
+        plasmoid.configuration.precipitationLastState = "unknown"
+    }
+    onDiaryAutoWeatherEventsChanged: resetPrecipitationTracking()
+    onDiaryLoggingEnabledChanged: resetPrecipitationTracking()
     property string diaryLogPath: {
         var logPath = plasmoid.configuration.logPath !== undefined && plasmoid.configuration.logPath !== ""
                       ? plasmoid.configuration.logPath
@@ -738,7 +748,9 @@ PlasmoidItem {
     }
 
     function checkPrecipitationTransition(now) {
-        if (!diaryLoggingEnabled || !currentWeatherModel || !executable) return
+        // Off = no rain/snow tracking at all
+        if (!diaryLoggingEnabled || !diaryAutoWeatherEvents) return
+        if (!currentWeatherModel || !executable) return
         var state = checkIsSnowing() ? "snow" : (checkIsRaining() ? "rain" : "dry")
         var previous = precipitationLastState
         if (previous === "unknown" || previous === "") {
@@ -832,6 +844,16 @@ PlasmoidItem {
                         executable
                     )
                 }
+            }
+        },
+        PlasmaCore.Action {
+            text: i18n("Auto-log rain/snow to diary")
+            icon.name: "weather-showers-scattered-day"
+            checkable: true
+            checked: main.diaryAutoWeatherEvents
+            enabled: main.diaryLoggingEnabled
+            onTriggered: {
+                plasmoid.configuration.diaryAutoWeatherEvents = !main.diaryAutoWeatherEvents
             }
         },
         PlasmaCore.Action {

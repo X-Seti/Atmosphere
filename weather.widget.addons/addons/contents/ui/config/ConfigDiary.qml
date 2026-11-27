@@ -21,6 +21,7 @@ import org.kde.kirigami 2.5 as Kirigami
 
 Item {
     property alias cfg_diaryLoggingEnabled: diaryLoggingCheckBox.checked
+    property alias cfg_diaryAutoWeatherEvents: autoWeatherEventsCheckBox.checked
     property alias cfg_logPath: logPathField.text
     property alias cfg_diaryLayoutType: layoutTypeComboBox.currentIndex
     property alias cfg_diaryEditorType: editorComboBox.currentIndex
@@ -50,6 +51,19 @@ Item {
             id: diaryLoggingCheckBox
             text: "Enable diary logging"
             Kirigami.FormData.label: "Diary:"
+        }
+
+        CheckBox {
+            id: autoWeatherEventsCheckBox
+            text: "Automatically log rain/snow start and stop"
+            enabled: diaryLoggingCheckBox.checked
+        }
+
+        Label {
+            text: "When off, rain/snow is not tracked or logged; only your own notations and the daily popup are written. Also available as a toggle in the widget's right-click menu."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
         }
 
         Item {
@@ -173,7 +187,7 @@ Item {
         }
 
         Label {
-            text: "Popup appears once per day at or shortly after the selected local time. Rain/snow start and stop events are also appended to the diary when detected."
+            text: "Popup appears once per day at or shortly after the selected local time. Rain/snow start and stop events are appended too, unless turned off above."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize

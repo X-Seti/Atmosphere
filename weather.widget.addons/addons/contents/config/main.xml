@@ -233,6 +233,10 @@
         <entry name="lastAutoPopupDate" type="String">
             <default></default>
         </entry>
+        <entry name="diaryAutoWeatherEvents" type="Bool">
+            <label>Automatically append rain/snow start and stop events to the diary</label>
+            <default>true</default>
+        </entry>
         <entry name="precipitationLastState" type="String">
             <default>unknown</default>
         </entry>
