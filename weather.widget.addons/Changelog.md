@@ -1,8 +1,72 @@
-# Changelog - X-Seti Weather Diary Addon
+# Changelog - X-Seti Atmosphere Weather Widget
 
-All notable changes to the X-Seti Weather Diary addon will be documented in this file.
+All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Seti additions).
 
-## [Unreleased]
+## [2026-11-27]
+
+### Added
+- Toggle for automatic rain/snow diary entries ("Auto-log rain/snow to diary" in the
+  right-click menu, and "Automatically log rain/snow start and stop" in Settings > Diary).
+  When off, rain/snow is not tracked or logged; notations and the daily popup still work.
+  New config key `diaryAutoWeatherEvents` (default on).
+- `update.sh` - syncs `addons/` to the installed widget, restarts plasmashell only if
+  something changed; `--dry-run`, `--no-restart`.
+- `install-exclude.txt` - dev-only files kept out of installs.
+- `TODO.md` at the repository root.
+
+### Changed
+- `install-addon.sh` now installs the complete widget from `addons/` (plugin id
+  `weather.widget.plus`) instead of patching the stock widget's `main.qml` with old snippets.
+  The stock widget no longer needs to be installed first. The previous install is backed up
+  to `~/.local/share/atmosphere-widget/backups/` (newest 5 kept).
+- `uninstall-addon.sh` restores the latest backup or removes the widget.
+- `verify-addon.sh` checks the full-widget install and whether it matches the repo.
+- Switching rain/snow auto-logging (or the whole diary) on or off resets the saved
+  precipitation state, so re-enabling never writes a stale RAIN/SNOW STARTED entry.
+- README rewritten for the full-widget install; feature list shows real status.
+
+### Removed
+- Old duplicate widget copy `AtmosphereWidget-v1.0-Sunrise/` (superseded by `weather.widget.addons/addons/`).
+- `contents/code/diary.js-old`, `contents/ui/gui/WeatherEffects.qml-back`.
+
+### Known issues
+- Dynamic wallpapers, ambient sounds and the "feels like" tooltip don't work yet - see TODO.md.
+
+---
+
+## [2026-10-25]
+
+### Added
+- Rain/snow transition logger: RAIN/SNOW STARTED and STOPPED are appended to the diary
+  when detected (checked every 30 s against the provider's data).
+- Daily reminder popup minute (`diaryAutoPopupMinute`) alongside the hour.
+
+---
+
+## [2026-10-17]
+
+### Added
+- Desktop atmosphere overlay (`DesktopAtmosphere.qml`): rain, snow, wind, sun, night dimming
+  across the whole screen.
+- Wet-glass rain mode with beads, reflections and rivulets.
+- Test previews for rain / snow / sunshine / night dimming (settings and right-click menu).
+- Hide effects for fullscreen windows and for an exclude list of apps
+  (uses kdotool or xdotool).
+
+---
+
+## [2026-06-13]
+
+### Fixed
+- Installer: imports injected once only; correct `contents/` copy paths; auto-detects
+  `weather.widget.plus` or `org.kde.weatherWidget-3`.
+- Stock widget bug: backtick template literals in comments rejected by the QML parser.
+- Diary popup respects `diaryAutoPopupEnabled` / `diaryAutoPopupHour`.
+
+---
+
+## [2026-01-28]
+
 
 ### Added
 - Five distinct diary entry formats to choose from:
@@ -139,7 +203,7 @@ Notes: User notes here
 
 ## Upgrade Notes
 
-### From Version 10 to Unreleased
+### From Version 10 to 2026-01-28
 - Existing logs will be preserved (append-only mode ensures no data loss)
 - Default layout is set to "Legacy" (Layout 0) to maintain compatibility
 - Log file path setting has moved from "Logging" tab to "Weather Diary" tab

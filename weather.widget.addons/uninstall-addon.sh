@@ -1,67 +1,72 @@
 #!/usr/bin/env bash
-set -e
+# X-Seti - Nov 2026 - Atmosphere weather widget uninstaller
+#
+# Restores the most recent backup made by install-addon.sh (normally the widget
+# you had before installing Atmosphere), or removes the widget completely.
+#
+# Usage:
+#   ./uninstall-addon.sh            ask: restore latest backup or remove
+#   ./uninstall-addon.sh --restore  restore latest backup without asking
+#   ./uninstall-addon.sh --remove   remove the widget without asking
+# Your diary file is never touched.
+set -euo pipefail
 
-echo "== Weather Widget Plus Addon Uninstaller =="
+DST="$HOME/.local/share/plasma/plasmoids/weather.widget.plus"
+BACKUP_ROOT="$HOME/.local/share/atmosphere-widget/backups"
+MODE=""
 
-# Auto-detect plasmoid location
-PLASMOID=""
-CANDIDATES=(
-    "$HOME/.local/share/plasma/plasmoids/weather.widget.plus"
-    "$HOME/.local/share/plasma/plasmoids/org.kde.weatherWidget-3"
-    "/usr/share/plasma/plasmoids/weather.widget.plus"
-    "/usr/share/plasma/plasmoids/org.kde.weatherWidget-3"
-)
-for candidate in "${CANDIDATES[@]}"; do
-    if [[ -d "$candidate" ]]; then
-        PLASMOID="$candidate"
-        echo "[+] Found widget at: $PLASMOID"
-        break
-    fi
+for arg in "$@"; do
+    case "$arg" in
+        --restore) MODE="restore" ;;
+        --remove)  MODE="remove" ;;
+        -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Unknown option: $arg"; exit 1 ;;
+    esac
 done
 
-if [[ -z "$PLASMOID" ]]; then
-    echo "✗ Widget not found - nothing to uninstall"
-    exit 1
+echo "== Atmosphere weather widget uninstaller =="
+
+LATEST="$(ls -1dt "$BACKUP_ROOT"/*/ 2>/dev/null | head -1 || true)"
+LATEST="${LATEST%/}"
+
+if [[ -z "$MODE" ]]; then
+    if [[ -n "$LATEST" ]]; then
+        echo "Latest backup: $LATEST"
+        read -r -p "Restore it (r) or remove the widget completely (x)? [r/x] " ans
+        case "${ans:-r}" in
+            x|X) MODE="remove" ;;
+            *)   MODE="restore" ;;
+        esac
+    else
+        read -r -p "No backup found. Remove the widget completely? [y/N] " ans
+        [[ "${ans:-n}" =~ ^[yY]$ ]] || { echo "Cancelled."; exit 0; }
+        MODE="remove"
+    fi
 fi
 
-MAINQML="$PLASMOID/contents/ui/main.qml"
-
-# Restore from backup if available
-LATEST_BAK=$(ls -t "${MAINQML}".bak.* 2>/dev/null | head -1)
-if [[ -n "$LATEST_BAK" ]]; then
-    echo "[+] Restoring from backup: $LATEST_BAK"
-    cp "$LATEST_BAK" "$MAINQML"
+if [[ "$MODE" = "restore" ]]; then
+    [[ -n "$LATEST" ]] || { echo "✗ No backup in $BACKUP_ROOT"; exit 1; }
+    echo "[+] Restoring $LATEST"
+    rm -rf "$DST"
+    cp -a "$LATEST" "$DST"
 else
-    echo "[!] No backup found - removing injected blocks manually"
-
-    # Remove diary logging block
-    sed -i '/=== DIARY LOGGING ===/,/plasmoid.configuration.lastPromptDate = _today/d' "$MAINQML"
-    # Also catch old sentinel
-    sed -i '/=== DIARY LOGGING First Patch ===/,/plasmoid.configuration.lastLoggedDate = today/d' "$MAINQML"
-    # Remove DiaryDialog block
-    sed -i '/\/\/ Import DiaryDialog/,/^    }$/d' "$MAINQML"
-    # Remove diary properties
-    sed -i '/property bool diaryLoggingEnabled/d' "$MAINQML"
-    sed -i '/property bool diaryAutoPopupEnabled/d' "$MAINQML"
-    sed -i '/property int  diaryAutoPopupHour/d' "$MAINQML"
-    # Remove imports
-    sed -i '/import "..\/code\/diary.js"/d' "$MAINQML"
-    sed -i '/import "..\/code\/dailyState.js"/d' "$MAINQML"
-    sed -i '/import "..\/code\/weatherMapping.js"/d' "$MAINQML"
-    sed -i '/import "gui" as DiaryUI/d' "$MAINQML"
+    if [[ -d "$DST" ]]; then
+        echo "[+] Removing $DST"
+        rm -rf "$DST"
+    else
+        echo "[i] Nothing installed at $DST"
+    fi
 fi
 
-# Remove addon files
-rm -f "$PLASMOID/contents/code/diary.js"
-rm -f "$PLASMOID/contents/code/dailyState.js"
-rm -f "$PLASMOID/contents/code/weatherMapping.js"
-rm -f "$PLASMOID/contents/ui/gui/DiaryDialog.qml"
-rm -f "$PLASMOID/contents/ui/config/ConfigDiary.qml"
-rm -f "$PLASMOID/contents/ui/config/ConfigLogs.qml"
+echo "[+] Restarting plasmashell"
+rm -rf "$HOME/.cache/plasmashell/qmlcache" 2>/dev/null || true
+if systemctl --user is-active plasma-plasmashell.service >/dev/null 2>&1; then
+    systemctl --user restart plasma-plasmashell.service
+else
+    kquitapp6 plasmashell 2>/dev/null || true
+    sleep 1
+    (command -v kstart >/dev/null 2>&1 && kstart plasmashell >/dev/null 2>&1) \
+        || nohup plasmashell >/dev/null 2>&1 &
+fi
 
-echo "[+] Addon removed"
-
-echo "[+] Restarting Plasma"
-kquitapp6 plasmashell 2>/dev/null && plasmashell &
-
-echo "== Uninstall complete =="
+echo "== Uninstall complete (backups kept in $BACKUP_ROOT) =="

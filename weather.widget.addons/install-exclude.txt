@@ -1,0 +1,12 @@
+# Files in addons/ that are for development only and are not installed.
+# Used by install-addon.sh, update.sh and verify-addon.sh (rsync --exclude-from).
+test_diary_write.sh
+state.json
+*.qml_org
+*-test.qml
+*.bak.*
+*-old
+*-back
+package-lock.json
+contents/ui/weather.widget.plus/
+__pycache__/
