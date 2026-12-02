@@ -19,12 +19,16 @@ import QtQuick.Controls 2.15
 import QtQuick.Dialogs
 import QtQuick.Layouts 1.15
 import org.kde.kirigami 2.5 as Kirigami
+import org.kde.kcmutils as KCM
 
-Item {
+KCM.SimpleKCM {
     property alias cfg_weatherEffectsEnabled: weatherEffectsCheckBox.checked
     property alias cfg_particleEffectsEnabled: particleEffectsCheckBox.checked
     property alias cfg_desktopAtmosphereEnabled: desktopAtmosphereCheckBox.checked
     property alias cfg_glassModeEnabled: glassModeCheckBox.checked
+    property int cfg_glassFrost
+    property int cfg_dropBrightness
+    property int cfg_dropContrast
     property alias cfg_excludeApps: excludeAppsField.text
     property alias cfg_hideEffectsOnExcluded: hideExcludedCheckBox.checked
     property alias cfg_hideEffectsOnFullscreen: hideFullscreenCheckBox.checked
@@ -43,26 +47,28 @@ Item {
 
     property int currentWallpaperSelection: 0
 
-    FileDialog {
-        id: wallpaperDialog
-        title: "Choose wallpaper image"
-        fileMode: FileDialog.OpenFile
-        nameFilters: ["Image files (*.jpg *.jpeg *.png *.webp)", "All files (*)"]
-
-        onAccepted: {
-            var path = selectedFile.toString()
-            path = path.replace(/^file:\/\//, "")
-            
-            switch(currentWallpaperSelection) {
-                case 0: wallpaperMorningField.text = path; break
-                case 1: wallpaperAfternoonField.text = path; break
-                case 2: wallpaperEveningField.text = path; break
-                case 3: wallpaperNightField.text = path; break
-            }
-        }
-    }
 
     Kirigami.FormLayout {
+        // not an Item: the layout ignores it (the page holds one content item)
+        FileDialog {
+            id: wallpaperDialog
+            title: "Choose wallpaper image"
+            fileMode: FileDialog.OpenFile
+            nameFilters: ["Image files (*.jpg *.jpeg *.png *.webp)", "All files (*)"]
+
+            onAccepted: {
+                var path = selectedFile.toString()
+                path = path.replace(/^file:\/\//, "")
+            
+                switch(currentWallpaperSelection) {
+                    case 0: wallpaperMorningField.text = path; break
+                    case 1: wallpaperAfternoonField.text = path; break
+                    case 2: wallpaperEveningField.text = path; break
+                    case 3: wallpaperNightField.text = path; break
+                }
+            }
+        }
+
 
         // === MASTER ENABLE ===
         CheckBox {
@@ -157,6 +163,81 @@ Item {
 
         Label {
             text: "Rain beads on a glass pane with reflections and run-down rivulets. When off, uses streak (outdoor) rain instead."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Frost:"
+            enabled: glassModeCheckBox.checked && glassModeCheckBox.enabled
+            Slider {
+                id: frostSlider
+                from: 0
+                to: 100
+                stepSize: 5
+                value: cfg_glassFrost
+                onMoved: cfg_glassFrost = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label {
+                text: frostSlider.value + "%"
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 2
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Drop brightness:"
+            enabled: weatherEffectsCheckBox.checked && desktopAtmosphereCheckBox.checked
+            Slider {
+                id: dropBrightnessSlider
+                from: -50
+                to: 50
+                stepSize: 5
+                value: cfg_dropBrightness
+                onMoved: cfg_dropBrightness = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label {
+                text: (dropBrightnessSlider.value > 0 ? "+" : "") + dropBrightnessSlider.value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 2
+            }
+            ToolButton {
+                icon.name: "edit-undo"
+                visible: cfg_dropBrightness !== 0
+                onClicked: cfg_dropBrightness = 0
+                ToolTip.text: "Reset"
+                ToolTip.visible: hovered
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Drop contrast:"
+            enabled: weatherEffectsCheckBox.checked && desktopAtmosphereCheckBox.checked
+            Slider {
+                id: dropContrastSlider
+                from: -50
+                to: 50
+                stepSize: 5
+                value: cfg_dropContrast
+                onMoved: cfg_dropContrast = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label {
+                text: (dropContrastSlider.value > 0 ? "+" : "") + dropContrastSlider.value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 2
+            }
+            ToolButton {
+                icon.name: "edit-undo"
+                visible: cfg_dropContrast !== 0
+                onClicked: cfg_dropContrast = 0
+                ToolTip.text: "Reset"
+                ToolTip.visible: hovered
+            }
+        }
+
+        Label {
+            text: "Frost needs the Atmosphere wallpaper (the overlay window can't see behind it). Drop brightness and contrast work in both."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize

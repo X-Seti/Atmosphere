@@ -65,9 +65,10 @@ WallpaperItem {
     AtmosphereLayers {
         anchors.fill: parent
         background: picture.status === Image.Ready ? picture : null
-        frost: (root.configuration.Frost !== undefined ? root.configuration.Frost : 85) / 100
-        dropBrightness: (Number(root.configuration.DropBrightness) || 0) / 100
-        dropContrast: (Number(root.configuration.DropContrast) || 0) / 100
+        // set in the weather widget: Settings > Desktop Effects
+        frost: (root.weather.frost !== undefined ? Number(root.weather.frost) : 85) / 100
+        dropBrightness: (Number(root.weather.dropBrightness) || 0) / 100
+        dropContrast: (Number(root.weather.dropContrast) || 0) / 100
 
         masterEnabled: root.widgetAlive && root.weather.enabled === true
         particlesEnabled: root.weather.particles !== false

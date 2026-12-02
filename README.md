@@ -82,7 +82,8 @@ Settings > **Diary**:
 
 A wallpaper plugin that shows your picture with the widget's live weather on it. Because Plasma
 draws icons, desktop widgets and panels on top of the wallpaper, they always stay sharp. Settings
-(Desktop and Wallpaper): picture, positioning, background colour, **Frost while raining**.
+(Desktop and Wallpaper): picture, positioning, background colour. Frost and drop brightness /
+contrast are in the weather widget: Settings > Desktop Effects, under "Turn desktop into wet glass".
 
 With **Turn desktop into wet glass** on in the widget, rain becomes rain on glass: drops act as
 lenses (your picture upside down inside each one), the glass frosts and fills with tiny droplets,

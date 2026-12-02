@@ -636,6 +636,9 @@ PlasmoidItem {
             glass: plasmoid.configuration.glassModeEnabled === true,
             raining: isRaining, snowing: isSnowing, clear: isClearSky, day: isDaytime,
             nightDepth: Math.round(nightDepth * 100) / 100,
+            frost: Number(plasmoid.configuration.glassFrost !== undefined ? plasmoid.configuration.glassFrost : 85),
+            dropBrightness: Number(plasmoid.configuration.dropBrightness) || 0,
+            dropContrast: Number(plasmoid.configuration.dropContrast) || 0,
             intensity: Math.round(calculateRainIntensity() * 100) / 100,
             windAngle: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0,
             windSpeed: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0,
@@ -684,6 +687,8 @@ PlasmoidItem {
         isClearSky: main.isClearSky
         isDaytime: main.isDaytime
         nightDepth: main.nightDepth
+        dropBrightness: (Number(plasmoid.configuration.dropBrightness) || 0) / 100
+        dropContrast: (Number(plasmoid.configuration.dropContrast) || 0) / 100
         rainIntensity: calculateRainIntensity()
         windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
         windSpeed: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0

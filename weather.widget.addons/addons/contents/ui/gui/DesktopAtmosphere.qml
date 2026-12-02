@@ -21,6 +21,8 @@ Window {
     property bool isClearSky: false
     property bool isDaytime: true
     property real nightDepth: 0      // 0 day .. 1 around midnight (from main.qml)
+    property real dropBrightness: 0  // -1..1
+    property real dropContrast: 0    // -1..1
     property real rainIntensity: 0.5
     property real windAngle: 0
     property real windSpeed: 0
@@ -157,6 +159,8 @@ Window {
         isClearSky: atmosphere.isClearSky
         isDaytime: atmosphere.isDaytime
         nightDepth: atmosphere.nightDepth
+        dropBrightness: atmosphere.dropBrightness
+        dropContrast: atmosphere.dropContrast
         rainIntensity: atmosphere.rainIntensity
         windAngle: atmosphere.windAngle
         windSpeed: atmosphere.windSpeed

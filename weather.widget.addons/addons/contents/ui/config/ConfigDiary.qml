@@ -18,8 +18,9 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Dialogs
 import org.kde.kirigami 2.5 as Kirigami
+import org.kde.kcmutils as KCM
 
-Item {
+KCM.SimpleKCM {
     property alias cfg_diaryLoggingEnabled: diaryLoggingCheckBox.checked
     property alias cfg_diaryAutoWeatherEvents: autoWeatherEventsCheckBox.checked
     property alias cfg_logPath: logPathField.text
@@ -30,21 +31,23 @@ Item {
     property alias cfg_diaryAutoPopupHour: autoPopupHourSpinBox.value
     property alias cfg_diaryAutoPopupMinute: autoPopupMinuteSpinBox.value
 
-    FileDialog {
-        id: fileDialog
-        title: "Choose diary file location"
-        fileMode: FileDialog.SaveFile
-        defaultSuffix: "txt"
-        nameFilters: ["Text files (*.txt)", "Markdown files (*.md)", "All files (*)"]
-
-        onAccepted: {
-            var path = selectedFile.toString()
-            path = path.replace(/^file:\/\//, "")
-            logPathField.text = path
-        }
-    }
 
     Kirigami.FormLayout {
+        // not an Item: the layout ignores it (the page holds one content item)
+        FileDialog {
+            id: fileDialog
+            title: "Choose diary file location"
+            fileMode: FileDialog.SaveFile
+            defaultSuffix: "txt"
+            nameFilters: ["Text files (*.txt)", "Markdown files (*.md)", "All files (*)"]
+
+            onAccepted: {
+                var path = selectedFile.toString()
+                path = path.replace(/^file:\/\//, "")
+                logPathField.text = path
+            }
+        }
+
 
         // === ENABLE DIARY ===
         CheckBox {

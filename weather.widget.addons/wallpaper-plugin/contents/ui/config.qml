@@ -13,9 +13,6 @@ Kirigami.FormLayout {
     property string cfg_Image
     property int cfg_FillMode
     property alias cfg_Color: colorField.text
-    property int cfg_Frost
-    property int cfg_DropBrightness
-    property int cfg_DropContrast
 
     RowLayout {
         Kirigami.FormData.label: "Picture:"
@@ -65,70 +62,6 @@ Kirigami.FormLayout {
         placeholderText: "#101418"
     }
 
-    RowLayout {
-        Kirigami.FormData.label: "Frost while raining:"
-        QQC2.Slider {
-            id: frostSlider
-            from: 0
-            to: 100
-            stepSize: 5
-            value: page.cfg_Frost
-            onMoved: page.cfg_Frost = value
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-        }
-        QQC2.Label {
-            text: frostSlider.value + "%"
-        }
-    }
-
-    RowLayout {
-        Kirigami.FormData.label: "Drop brightness:"
-        QQC2.Slider {
-            id: dropBrightnessSlider
-            from: -50
-            to: 50
-            stepSize: 5
-            value: page.cfg_DropBrightness
-            onMoved: page.cfg_DropBrightness = value
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-        }
-        QQC2.Label {
-            text: (dropBrightnessSlider.value > 0 ? "+" : "") + dropBrightnessSlider.value
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 2
-        }
-        QQC2.ToolButton {
-            icon.name: "edit-undo"
-            visible: page.cfg_DropBrightness !== 0
-            onClicked: page.cfg_DropBrightness = 0
-            QQC2.ToolTip.text: "Reset"
-            QQC2.ToolTip.visible: hovered
-        }
-    }
-
-    RowLayout {
-        Kirigami.FormData.label: "Drop contrast:"
-        QQC2.Slider {
-            id: dropContrastSlider
-            from: -50
-            to: 50
-            stepSize: 5
-            value: page.cfg_DropContrast
-            onMoved: page.cfg_DropContrast = value
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-        }
-        QQC2.Label {
-            text: (dropContrastSlider.value > 0 ? "+" : "") + dropContrastSlider.value
-            Layout.minimumWidth: Kirigami.Units.gridUnit * 2
-        }
-        QQC2.ToolButton {
-            icon.name: "edit-undo"
-            visible: page.cfg_DropContrast !== 0
-            onClicked: page.cfg_DropContrast = 0
-            QQC2.ToolTip.text: "Reset"
-            QQC2.ToolTip.visible: hovered
-        }
-    }
-
     QQC2.Label {
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 26
@@ -136,6 +69,7 @@ Kirigami.FormLayout {
         opacity: 0.7
         text: "The weather comes from the Atmosphere weather widget: add it to a panel or the desktop "
               + "and switch on Desktop Effects in its settings (\"Turn desktop into wet glass\" gives rain "
-              + "on glass). Desktop icons and panels always stay sharp."
+              + "on glass). Frost and drop brightness / contrast are set there too. Desktop icons and "
+              + "panels always stay sharp."
     }
 }

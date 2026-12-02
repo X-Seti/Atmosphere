@@ -15,10 +15,13 @@ All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Se
 - **Rain on glass** (wallpaper + "Turn desktop into wet glass"): each drop is a lens showing your
   picture upside down and shrunk (`effects/rain/droplens.frag`); the glass frosts - the picture
   blurred - and gathers thousands of tiny droplets; running drops wipe partly clear, wavy channels
-  that mist over again in about a minute (`effects/rain/glass.frag`). Frost strength is in the
-  wallpaper settings (default 85%).
-- **Drop brightness** and **Drop contrast** sliders (-50 to +50, with reset) in the wallpaper
-  settings: adjust the raindrops (lens, rim, glint) without changing the frost or condensation.
+  that mist over again in about a minute (`effects/rain/glass.frag`).
+- **Frost**, **Drop brightness** and **Drop contrast** in the widget's Settings > Desktop Effects
+  (under "Turn desktop into wet glass"): brightness/contrast -50 to +50 with reset, change the
+  raindrops (lens, rim, glint) only. The widget sends them to the wallpaper; drop brightness and
+  contrast also apply to the overlay window.
+- The Desktop Effects and Diary settings pages scroll (scrollbar and mouse wheel), like the
+  other pages.
 - Realistic drop images: mostly clear, dark refraction rim, light gathered low inside, one sharp
   glint, 8 irregular shapes (some merged pairs); dense tileable condensation texture.
   Made by `tools/make_rain_assets.py` (numpy + Pillow).
