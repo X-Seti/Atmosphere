@@ -308,16 +308,65 @@ function owmEffect(code) {
     return null
 }
 
+// Fog, thunder and "severe" per provider (on top of rain / snow / clear above)
+var METNO_FOG = { 15: true }
+var METNO_THUNDER = { 6: 1, 11: 1, 14: 1, 20: 1, 21: 1, 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1,
+                      28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1 }
+var METNO_SEVERE = { 10: 1, 11: 1, 25: 1, 29: 1, 32: 1, 34: 1, 41: 1, 45: 1, 50: 1 }   // heavy + thunder
+function extras(n, providerId) {
+    var x = { fog: false, thunder: false, severe: false }
+    if (providerId === "metno") {
+        x.fog = METNO_FOG[n] === true
+        x.thunder = METNO_THUNDER[n] === 1
+        x.severe = METNO_SEVERE[n] === 1
+    } else if (providerId === "om") {
+        var w = n - 1                                          // stored as WMO + 1
+        x.fog = w === 45 || w === 48
+        x.thunder = w >= 95 && w <= 99
+        x.severe = w === 65 || w === 67 || w === 75 || w === 82 || w === 86 || w === 96 || w === 99
+    } else if (providerId === "owm") {
+        x.fog = n === 701 || n === 741 || n === 721
+        x.thunder = n >= 200 && n <= 232
+        x.severe = n === 202 || n === 212 || n === 221 || n === 232 || n === 503 || n === 504
+                 || n === 522 || n === 602 || n === 622 || n === 771 || n === 781
+    }
+    return x
+}
+
 function effectInfo(code, providerId) {
-    var none = { kind: "none", intensity: 0, clear: false }
+    var none = { kind: "none", intensity: 0, clear: false, fog: false, thunder: false, severe: false }
     if (code === undefined || code === null || code === "") return none
     var n = Number(code)
     if (!isFinite(n)) return none
+    var x = extras(n, providerId)
     var e = null
     if (providerId === "metno") e = METNO_EFFECT[n]
     else if (providerId === "om") e = WMO_EFFECT[n - 1]     // stored as WMO + 1
     else if (providerId === "owm") e = owmEffect(n)
-    if (!e) return none
-    if (e === "clear") return { kind: "none", intensity: 0, clear: true }
-    return { kind: e[0], intensity: e[1], clear: false }
+    if (!e) return { kind: "none", intensity: 0, clear: false, fog: x.fog, thunder: x.thunder, severe: x.severe }
+    if (e === "clear") return { kind: "none", intensity: 0, clear: true, fog: false, thunder: false, severe: false }
+    return { kind: e[0], intensity: e[1], clear: false, fog: x.fog, thunder: x.thunder, severe: x.severe }
+}
+
+// ---------------------------------------------------------------------------
+// Sky helpers (no network): moon phase and season
+// ---------------------------------------------------------------------------
+
+// 0 new moon, 0.25 first quarter, 0.5 full, 0.75 last quarter
+function moonPhase(date) {
+    var synodic = 29.530588853
+    var ref = Date.UTC(2000, 0, 6, 18, 14)                      // a known new moon
+    var days = (date.getTime() - ref) / 86400000
+    var p = (days / synodic) % 1
+    return p < 0 ? p + 1 : p
+}
+
+// "spring" | "summer" | "autumn" | "winter" for the place (southern hemisphere flipped)
+function season(date, latitude) {
+    var m = date.getMonth()                                     // 0 = January
+    if (latitude < 0) m = (m + 6) % 12
+    if (m >= 2 && m <= 4) return "spring"
+    if (m >= 5 && m <= 7) return "summer"
+    if (m >= 8 && m <= 10) return "autumn"
+    return "winter"
 }

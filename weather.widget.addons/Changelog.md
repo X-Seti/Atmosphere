@@ -2,6 +2,45 @@
 
 All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Seti additions).
 
+## [2026-12-02] - Sky, water and ice, seasons, notifications
+
+### Added
+- **Sky and air** (`gui/SkyLayers.qml`, shared by the overlay and the wallpaper): fog drifting in
+  two layers; ice ferns creeping in from the screen edges when it's freezing (`effects/sky/frost.frag`);
+  lightning flashes and bolts in thunderstorms; sun beams from the sun's position and a soft
+  sunrise / sunset glow (replaces the old hard-edged glint); a grey tint on overcast days; stars
+  and the moon with its real phase on clear nights; a red edge glow for severe weather; a faint
+  mist when rain or snow is forecast next.
+- **Seasons**, hemisphere-aware from the place's latitude: autumn leaves, spring petals,
+  fireflies on summer nights at 12 C or warmer.
+- **Water and ice** on the window layer (`gui/SnowCaps.qml`): drips from window bottoms after rain,
+  icicles that grow when it freezes after wet weather (melt, drip, fall off when a window moves),
+  puddles with ripples along the screen bottom or a bottom panel; strong wind blows snow off.
+- **Wallpaper**: window shadows in sunshine at the sun's angle; picture desaturated on overcast
+  days; rain on glass pulses with Global Player's bass; works as a lock screen wallpaper.
+- **Notifications** (Settings > Desktop Effects > Notifications, off by default): rain/snow
+  coming, severe weather, freezing, fog - via `notify-send`, once per event, 3-hour quiet period.
+- "More effects" switches for every new effect, and test previews: fog, frost, thunderstorm,
+  sunrise, sunset, overcast, moon, autumn, spring, summer night, severe glow, rain coming,
+  icicles, windy snow (frost and icicles grow fast in test mode).
+- `weatherMapping.js`: `effectInfo()` also reports fog / thunder / severe; `moonPhase()`, `season()`.
+- `install-wallpaper.sh` copies `SkyLayers.qml` and `effects/sky/` and compiles its shader.
+
+## [2026-12-02] - Settling snow
+
+### Added
+- **Snow settles on windows, panels and the bottom of the screen** (Settings > Desktop Effects,
+  on by default): a transparent, click-through layer above windows (`gui/SnowCaps.qml`) builds
+  uneven drifts on the parts of window tops you can see (not where another window covers the
+  edge), on top of a bottom panel, or along the screen bottom when there's no panel there.
+  Moving, resizing or closing a window knocks its snow off in falling clumps; when the snow stops
+  it melts over several minutes. Desktop icons can't hold snow - Plasma doesn't say where they are.
+- `code/window-watch.py`: the KWin script now also reports every visible window and panel on the
+  current desktop in stacking order (`$XDG_RUNTIME_DIR/atmosphere-windows.json`, written at most
+  every 80 ms while dragging), and keeps the snow layer above other windows, full screen and out of
+  the taskbar / window switcher. The helper is shared by the snow layer and the overlay and stays
+  running for the session (it stops with plasmashell).
+
 ## [2026-12-02] - Atmosphere wallpaper, rain on glass
 
 ### Added

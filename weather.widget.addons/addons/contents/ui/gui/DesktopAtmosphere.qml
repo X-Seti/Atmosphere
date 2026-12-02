@@ -22,6 +22,8 @@ Window {
     property bool isDaytime: true
     property real nightDepth: 0      // 0 day .. 1 around midnight (from main.qml)
     property real dropBrightness: 0  // -1..1
+    property var sky: ({})           // temperature, fog, thunder, ... (main.qml "sky")
+    property real musicLevel: 0
     property real dropContrast: 0    // -1..1
     property real rainIntensity: 0.5
     property real windAngle: 0
@@ -91,8 +93,8 @@ Window {
         winProbe.connectSource("python3 '" + watcherPath + "' # atmosphere-watch " + watcherLaunches)
     }
     function stopWatcher() {
-        // [h] so the pattern doesn't match this shell's own command line
-        winProbe.connectSource("pkill -f 'window-watc[h].py' ; true # atmosphere-stop")
+        // The helper is shared with the settling-snow layer, so it keeps running (it is tiny and
+        // stops by itself with plasmashell); just forget what it told us.
         activeWindowClass = ""
         activeFullscreen = false
         suppressedByApp = false
@@ -160,6 +162,19 @@ Window {
         isDaytime: atmosphere.isDaytime
         nightDepth: atmosphere.nightDepth
         dropBrightness: atmosphere.dropBrightness
+        temperature: atmosphere.sky.temperature !== undefined ? atmosphere.sky.temperature : 10
+        fog: atmosphere.sky.fog === true
+        thunder: atmosphere.sky.thunder === true
+        severe: atmosphere.sky.severe === true
+        rainSoon: atmosphere.sky.rainSoon === true
+        dayProgress: atmosphere.sky.dayProgress !== undefined ? atmosphere.sky.dayProgress : -1
+        nightProgress: atmosphere.sky.nightProgress !== undefined ? atmosphere.sky.nightProgress : -1
+        sunGlow: atmosphere.sky.sunGlow || 0
+        moonPhase: atmosphere.sky.moonPhase || 0
+        season: atmosphere.sky.season || "winter"
+        frostSpeed: atmosphere.sky.frostSpeed || 1
+        switches: atmosphere.sky.switches || ({})
+        musicLevel: atmosphere.musicLevel
         dropContrast: atmosphere.dropContrast
         rainIntensity: atmosphere.rainIntensity
         windAngle: atmosphere.windAngle

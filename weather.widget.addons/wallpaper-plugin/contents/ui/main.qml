@@ -3,7 +3,9 @@
  *
  * Your picture as the desktop background, with the live weather from the Atmosphere weather
  * widget drawn on it: rain on glass (drops that bend the picture, frost, condensation, channels
- * wiped by running drops), streak rain, snow, wind, sunshine and midnight dimming.
+ * wiped by running drops), streak rain, snow, wind, sunshine and midnight dimming, plus fog,
+ * frost, lightning, sun beams, window shadows, moon and stars, seasons and music-reactive rain.
+ * Choose it in Screen Locking settings too, and the lock screen shows the weather as well.
  * Desktop icons, widgets and panels sit on top, so they stay sharp.
  *
  * The widget writes the weather to $XDG_RUNTIME_DIR/atmosphere-weather.json; this wallpaper
@@ -13,6 +15,7 @@
  */
 import QtQuick
 import QtQuick.Window
+import QtQuick.Effects
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
 import "gui"
@@ -46,6 +49,49 @@ WallpaperItem {
         mipmap: true
         sourceSize.width: width * Screen.devicePixelRatio
         sourceSize.height: height * Screen.devicePixelRatio
+    }
+
+    // overcast days drain some colour and light out of the picture
+    readonly property bool fxOn: widgetAlive && weather.enabled === true
+    readonly property var sw: (weather.sky && weather.sky.switches) ? weather.sky.switches : ({})
+    readonly property real overcast: (fxOn && sw.skyTintOn !== false && weather.day !== false)
+                                     ? Math.max(0, (Number(weather.cloudiness) || 0) - 50) / 50 : 0
+    MultiEffect {
+        anchors.fill: picture
+        source: picture
+        visible: root.overcast > 0.01 && picture.status === Image.Ready
+        saturation: -0.45 * root.overcast
+        brightness: -0.08 * root.overcast
+        Behavior on saturation { NumberAnimation { duration: 20000 } }
+    }
+
+    // ---- window shadows on the wallpaper when the sun is out ----
+    property var shadowWindows: []
+    readonly property bool shadowsOn: fxOn && sw.shadowsOn !== false && weather.clear === true
+                                      && weather.day !== false && weather.sky && weather.sky.dayProgress >= 0
+    readonly property real sunP: (weather.sky && weather.sky.dayProgress >= 0) ? weather.sky.dayProgress : 0.5
+    Item {
+        id: shadows
+        anchors.fill: parent
+        visible: root.shadowsOn && root.shadowWindows.length > 0
+        opacity: 0.32 * (1 - (Number(root.weather.cloudiness) || 0) / 100) * (1 - (Number(root.weather.nightDepth) || 0))
+        Behavior on opacity { NumberAnimation { duration: 4000 } }
+        layer.enabled: visible
+        layer.effect: MultiEffect { blurEnabled: true; blur: 0.6; blurMax: 32 }
+        // the lower the sun, the longer the shadow; it falls away from the sun
+        readonly property real len: 18 + 70 * Math.abs(root.sunP - 0.5) * 2
+        readonly property real dx: (root.sunP < 0.5 ? 1 : -1) * len
+        readonly property real dy: 10 + len * 0.35
+        Repeater {
+            model: root.shadowWindows
+            Rectangle {
+                x: modelData.x - Screen.virtualX + shadows.dx
+                y: modelData.y - Screen.virtualY + shadows.dy
+                width: modelData.w; height: modelData.h
+                radius: 6
+                color: "#000000"
+            }
+        }
     }
 
     // nothing chosen yet
@@ -82,7 +128,23 @@ WallpaperItem {
         windAngle: Number(root.weather.windAngle) || 0
         windSpeed: Number(root.weather.windSpeed) || 0
         cloudiness: Number(root.weather.cloudiness) || 0
+
+        // the rest of the sky (fog, frost, lightning, sun, moon, seasons, warnings ...)
+        temperature: root.sky.temperature !== undefined ? Number(root.sky.temperature) : 10
+        fog: root.sky.fog === true
+        thunder: root.sky.thunder === true
+        severe: root.sky.severe === true
+        rainSoon: root.sky.rainSoon === true
+        dayProgress: root.sky.dayProgress !== undefined ? Number(root.sky.dayProgress) : -1
+        nightProgress: root.sky.nightProgress !== undefined ? Number(root.sky.nightProgress) : -1
+        sunGlow: Number(root.sky.sunGlow) || 0
+        moonPhase: Number(root.sky.moonPhase) || 0
+        season: root.sky.season || "winter"
+        frostSpeed: Number(root.sky.frostSpeed) || 1
+        switches: root.sw
+        musicLevel: root.musicLevel
     }
+    readonly property var sky: weather.sky || ({})
 
     Plasma5Support.DataSource {
         id: io
@@ -99,6 +161,55 @@ WallpaperItem {
             } catch (e) {}
             root.dynamicImage = (parts.length > 1 ? parts[1] : "").trim()
         }
+    }
+
+    // window positions (from the widget's KWin helper) for the shadows
+    Plasma5Support.DataSource {
+        id: winIO
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName)
+            var d = null
+            try { d = JSON.parse((data["stdout"] || "").trim()) } catch (e) {}
+            var list = []
+            if (d && d.windows)
+                for (var i = 0; i < d.windows.length; i++)
+                    if (!d.windows[i].fs) list.push(d.windows[i])
+            root.shadowWindows = list
+        }
+    }
+    Timer {
+        interval: 700
+        running: root.shadowsOn
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: winIO.connectSource("cat \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-windows.json\" 2>/dev/null # atmosphere-wallpaper-windows")
+        onRunningChanged: if (!running) root.shadowWindows = []
+    }
+
+    // music: Global Player's levels make rain on glass pulse with the bass
+    property real musicLevel: 0
+    Plasma5Support.DataSource {
+        id: musicIO
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName)
+            var lv = null
+            try { lv = JSON.parse((data["stdout"] || "").trim()) } catch (e) {}
+            if (!lv || !lv.t || Date.now() / 1000 - lv.t > 2) { root.musicLevel = 0; return }
+            var b = lv.bands || [], bass = 0
+            for (var i = 0; i < Math.min(3, b.length); i++) bass = Math.max(bass, Number(b[i]) || 0)
+            root.musicLevel = Math.min(1, b.length ? bass : Math.max(Number(lv.left) || 0, Number(lv.right) || 0))
+        }
+    }
+    Timer {
+        interval: 200
+        running: root.fxOn && root.sw.musicOn !== false && root.weather.raining === true && root.weather.glass === true
+        repeat: true
+        onTriggered: musicIO.connectSource("cat \"${XDG_RUNTIME_DIR:-/tmp}/gpd-levels.json\" 2>/dev/null # atmosphere-wallpaper-music")
+        onRunningChanged: if (!running) root.musicLevel = 0
     }
 
     // read the weather (and any dynamic picture); say we're here

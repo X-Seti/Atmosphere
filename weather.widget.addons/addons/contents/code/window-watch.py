@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 # X-Seti - Dec 2026 - Atmosphere weather widget - active window watcher
 #
-# Tells the desktop effects which window is active and whether it is fullscreen, so they
-# can hide for excluded apps (vlc, steam, ...) and fullscreen video/games. Works on Wayland
-# and X11: a tiny KWin script reports window changes back to this process over D-Bus, and
-# this process writes them to $XDG_RUNTIME_DIR/atmosphere-window.json for the widget.
+# Tells the desktop effects about the windows, through a tiny KWin script that reports back
+# to this process over D-Bus (Wayland and X11):
+#   $XDG_RUNTIME_DIR/atmosphere-window.json   the active window and whether it is fullscreen,
+#                                             so effects can hide for excluded apps / fullscreen
+#   $XDG_RUNTIME_DIR/atmosphere-windows.json  every visible window and panel on the current
+#                                             desktop, bottom to top, for snow that settles on them
+# The KWin script also keeps the widget's snow layer ("Weather Atmosphere Snow") above other
+# windows, full screen, and out of the taskbar and window switcher.
 #
 # Started by the widget (ui/gui/DesktopAtmosphere.qml) when "hide for excluded / fullscreen
 # apps" is on; one copy runs per session. Stops when plasmashell goes, on SIGTERM, or when
@@ -30,13 +34,18 @@ IFACE = "org.xseti.atmosphere.WindowWatch"
 PLUGIN = "atmosphere-window-watch"
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
 STATE_FILE = os.path.join(RUNTIME, "atmosphere-window.json")
+WINDOWS_FILE = os.path.join(RUNTIME, "atmosphere-windows.json")
 SCRIPT_FILE = os.path.join(RUNTIME, "atmosphere-window-watch.js")
 
 # KWin (Plasma 6) script: report the active window, and again when it goes (un)fullscreen
 KWIN_SCRIPT = """
+var NAME = "%(name)s", PATH = "%(path)s", IFACE = "%(iface)s";
+var SNOW_LAYER = "Weather Atmosphere Snow";
+
+// ---- the active window and its fullscreen state
 var watched = null;
 function report(w) {
-    callDBus("%(name)s", "%(path)s", "%(iface)s", "Update",
+    callDBus(NAME, PATH, IFACE, "Update",
              w ? String(w.resourceClass || "") : "",
              w ? String(w.resourceName || "") : "",
              w ? !!w.fullScreen : false);
@@ -48,8 +57,65 @@ function track(w) {
     if (w) { try { w.fullScreenChanged.connect(onFullScreen); } catch (e) {} }
     report(w);
 }
+
+// ---- every window and panel, for settling snow
+function ownLayer(w) { return String(w.caption || "").indexOf("Weather Atmosphere") === 0; }
+function claim(w) {                       // keep the snow layer above windows, over the whole screen
+    if (!w || String(w.caption || "") !== SNOW_LAYER) return;
+    try {
+        w.keepAbove = true;
+        w.skipTaskbar = true;
+        w.skipSwitcher = true;
+        w.skipPager = true;
+        w.frameGeometry = workspace.clientArea(KWin.FullScreenArea, w);
+    } catch (e) {}
+}
+function onDesktop(w) {
+    if (!w.desktops || w.desktops.length === 0) return true;          // on all desktops
+    var cur = workspace.currentDesktop;
+    for (var i = 0; i < w.desktops.length; i++)
+        if (w.desktops[i] === cur || (cur && w.desktops[i].id === cur.id)) return true;
+    return false;
+}
+function sendWindows() {
+    var list = [], panels = [];
+    var order = workspace.stackingOrder;                                // bottom to top
+    for (var i = 0; i < order.length; i++) {
+        var w = order[i];
+        try {
+            if (!w || ownLayer(w) || w.minimized || w.desktopWindow || !onDesktop(w)) continue;
+            var g = w.frameGeometry;
+            var r = [Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height)];
+            if (w.dock) { panels.push(r); continue; }
+            if (!(w.normalWindow || w.dialog || w.utility)) continue;
+            list.push({ id: String(w.internalId), x: r[0], y: r[1], w: r[2], h: r[3], fs: !!w.fullScreen });
+        } catch (e) {}
+    }
+    callDBus(NAME, PATH, IFACE, "Windows", JSON.stringify({ windows: list, panels: panels }));
+}
+var hooked = {};
+function hook(w) {
+    if (!w) return;
+    claim(w);
+    var id = String(w.internalId);
+    if (hooked[id]) return;
+    hooked[id] = true;
+    try { w.frameGeometryChanged.connect(sendWindows); } catch (e) {}
+    try { w.minimizedChanged.connect(sendWindows); } catch (e) {}
+    try { w.fullScreenChanged.connect(sendWindows); } catch (e) {}
+    try { w.desktopsChanged.connect(sendWindows); } catch (e) {}
+    try { w.captionChanged.connect(function () { claim(w); }); } catch (e) {}
+}
+
 workspace.windowActivated.connect(track);
+workspace.windowAdded.connect(function (w) { hook(w); sendWindows(); });
+workspace.windowRemoved.connect(function (w) { try { delete hooked[String(w.internalId)]; } catch (e) {} sendWindows(); });
+try { workspace.stackingOrderChanged.connect(sendWindows); } catch (e) {}
+try { workspace.currentDesktopChanged.connect(sendWindows); } catch (e) {}
+var all = workspace.stackingOrder;
+for (var k = 0; k < all.length; k++) hook(all[k]);
 track(workspace.activeWindow);
+sendWindows();
 """ % {"name": BUS_NAME, "path": OBJ_PATH, "iface": IFACE}
 
 state = {"class": "", "name": "", "fullscreen": False, "t": 0, "source": "kwin"}
@@ -58,17 +124,41 @@ state = {"class": "", "name": "", "fullscreen": False, "t": 0, "source": "kwin"}
 def write_state(**changes):
     state.update(changes)
     state["t"] = time.time()
-    fd, tmp = tempfile.mkstemp(dir=RUNTIME, prefix=".atmosphere-window.")
+    write_json(STATE_FILE, json.dumps(state))
+
+
+def write_json(path, data):
+    fd, tmp = tempfile.mkstemp(dir=RUNTIME, prefix=".atmosphere-")
     with os.fdopen(fd, "w") as f:
-        json.dump(state, f)
-    os.replace(tmp, STATE_FILE)
+        f.write(data)
+    os.replace(tmp, path)
 
 
 class Watch(dbus.service.Object):
+    pending_windows = None
+
     @dbus.service.method(IFACE, in_signature="ssb")
     def Update(self, resource_class, resource_name, fullscreen):
         write_state(**{"class": str(resource_class).lower(), "name": str(resource_name).lower(),
                        "fullscreen": bool(fullscreen)})
+
+    @dbus.service.method(IFACE, in_signature="s")
+    def Windows(self, data):
+        # windows report on every move while dragging - write the latest one, at most every 80 ms
+        first = self.pending_windows is None
+        self.pending_windows = str(data)
+        if first:
+            GLib.timeout_add(80, self.flush_windows)
+
+    def flush_windows(self):
+        try:
+            d = json.loads(self.pending_windows)
+            d["t"] = time.time()
+            write_json(WINDOWS_FILE, json.dumps(d))
+        except (ValueError, TypeError):
+            pass
+        self.pending_windows = None
+        return False
 
 
 def scripting(bus):
@@ -130,8 +220,8 @@ def main():
         Once(name, OBJ_PATH)
         global KWIN_SCRIPT
         # only the service name changes; path and interface stay the same
-        KWIN_SCRIPT = KWIN_SCRIPT.replace('callDBus("%s"' % BUS_NAME,
-                                          'callDBus("%s.Once%d"' % (BUS_NAME, os.getpid()), 1)
+        KWIN_SCRIPT = KWIN_SCRIPT.replace('var NAME = "%s"' % BUS_NAME,
+                                          'var NAME = "%s.Once%d"' % (BUS_NAME, os.getpid()), 1)
         load_kwin_script(bus)
         GLib.timeout_add_seconds(2, loop.quit)
         loop.run()
@@ -156,10 +246,11 @@ def main():
 
     def stop(*_):
         unload_kwin_script(bus)
-        try:
-            os.remove(STATE_FILE)
-        except OSError:
-            pass
+        for f in (STATE_FILE, WINDOWS_FILE):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
         loop.quit()
 
     def heartbeat():

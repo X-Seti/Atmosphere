@@ -592,12 +592,14 @@ PlasmoidItem {
     }
     property var effectNow: { weatherTick; return currentEffectInfo() }
 
-    property bool isRaining: (testEffectMode === "rain") || (testEffectMode === "none" && effectNow.kind === "rain")
-    property bool isSnowing: (testEffectMode === "snow") || (testEffectMode === "none" && effectNow.kind === "snow")
-    property bool isClearSky: (testEffectMode === "clear") || (testEffectMode === "none" && effectNow.clear)
+    function testIs(list) { return list.indexOf(testEffectMode) >= 0 }
+    property bool isRaining: testIs(["rain", "thunder", "warning"]) || (testEffectMode === "none" && effectNow.kind === "rain")
+    property bool isSnowing: testIs(["snow", "icicles", "windy"]) || (testEffectMode === "none" && effectNow.kind === "snow")
+    property bool isClearSky: testIs(["clear", "sunrise", "sunset", "moon", "summernight", "spring"])
+                              || (testEffectMode === "none" && effectNow.clear)
     property bool isDaytime: { weatherTick
-                               return (testEffectMode === "night") ? false
-                                    : (testEffectMode === "clear") ? true
+                               return testIs(["night", "moon", "summernight"]) ? false
+                                    : testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast"]) ? true
                                     : checkIsDaytime() }
 
     // Used by the diary's rain/snow logging (called directly, always fresh)
@@ -641,8 +643,9 @@ PlasmoidItem {
             dropContrast: Number(plasmoid.configuration.dropContrast) || 0,
             intensity: Math.round(calculateRainIntensity() * 100) / 100,
             windAngle: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0,
-            windSpeed: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0,
-            cloudiness: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.cloudiness) || 0) : 0
+            windSpeed: sky.windSpeed,
+            cloudiness: sky.cloudiness,
+            sky: sky
         })
     }
     Plasma5Support.DataSource {
@@ -666,7 +669,7 @@ PlasmoidItem {
             var now = Date.now()
             var cmd = "d=\"${XDG_RUNTIME_DIR:-/tmp}\"; "
             if (json !== main.lastWeatherJson || now - main.lastWeatherWrite > 30000) {
-                // JSON of numbers and booleans only - no quotes to escape
+                // numbers, booleans and plain words (season) only - no single quotes to escape
                 var withTime = json.replace(/^\{/, "{\"t\":" + Math.floor(now / 1000) + ",")
                 cmd += "printf '%s' '" + withTime + "' > \"$d/atmosphere-weather.json.tmp\" && "
                      + "mv -f \"$d/atmosphere-weather.json.tmp\" \"$d/atmosphere-weather.json\"; "
@@ -676,6 +679,90 @@ PlasmoidItem {
             cmd += "cat \"$d/atmosphere-wallpaper.json\" 2>/dev/null # atmosphere-share"
             weatherShare.connectSource(cmd)
         }
+    }
+
+    // ---- optional notification popups (rain/snow coming, severe weather, freezing, fog) ----
+    property var notifyState: ({ rain: false, severe: false, freezing: false, fog: false })
+    property var notifyLast: ({})
+    Plasma5Support.DataSource {
+        id: notifyIO
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) { disconnectSource(sourceName) }
+    }
+    function shQuote(t) { return "'" + String(t).replace(/'/g, "'\\''") + "'" }
+    function notify(kind, title, body, urgency) {
+        var now = Date.now()
+        if (notifyLast[kind] && now - notifyLast[kind] < 3 * 3600 * 1000) return   // quiet period
+        notifyLast[kind] = now
+        var place = currentPlace && currentPlace.alias ? currentPlace.alias : ""
+        notifyIO.connectSource("notify-send -a 'Weather Atmosphere' -i weather-showers -u " + urgency + " "
+                               + shQuote(title + (place ? " - " + place : "")) + " " + shQuote(body)
+                               + " # atmosphere-notify " + now)
+    }
+    function checkNotifications() {
+        if (plasmoid.configuration.notifyEnabled !== true || !currentWeatherModel) return
+        var c = plasmoid.configuration, k = sky, st = notifyState
+        var rainSoon = k.rainSoon === true
+        var severe = k.severe === true || k.thunder === true
+        var freezing = k.temperature <= 0
+        var fog = k.fog === true
+        if (rainSoon && !st.rain && c.notifyRainSoon !== false)
+            notify("rain", k.soonKind === "snow" ? "Snow is on the way" : "Rain is on the way",
+                   "Expected within the next few hours", "normal")
+        if (severe && !st.severe && c.notifySevere !== false)
+            notify("severe", k.thunder ? "Thunderstorm" : "Severe weather",
+                   k.windSpeed >= 17.2 ? "Gale-force wind, " + Math.round(k.windSpeed) + " m/s" : "Take care outside", "critical")
+        if (freezing && !st.freezing && c.notifyFreezing !== false)
+            notify("freezing", "Below freezing", "Now " + k.temperature + "°C - watch for ice", "normal")
+        if (fog && !st.fog && c.notifyFog !== false)
+            notify("fog", "Fog", "Visibility may be poor", "low")
+        notifyState = { rain: rainSoon, severe: severe, freezing: freezing, fog: fog }
+    }
+    onSkyChanged: if (testEffectMode === "none") checkNotifications()
+
+    // Music (Global Player): rain on glass reacts to the bass while it plays
+    property real musicLevel: 0
+    Plasma5Support.DataSource {
+        id: musicIO
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName)
+            var lv = null
+            try { lv = JSON.parse((data["stdout"] || "").trim()) } catch (e) {}
+            if (!lv || !lv.t || Date.now() / 1000 - lv.t > 2) { main.musicLevel = 0; return }
+            var b = lv.bands || [], bass = 0
+            for (var i = 0; i < Math.min(3, b.length); i++) bass = Math.max(bass, Number(b[i]) || 0)
+            main.musicLevel = Math.min(1, b.length ? bass : Math.max(Number(lv.left) || 0, Number(lv.right) || 0))
+        }
+    }
+    Timer {
+        interval: 150
+        running: desktopAtmosphere.masterEnabled && main.isRaining && cfgOn("musicReactEnabled")
+                 && plasmoid.configuration.glassModeEnabled === true
+        repeat: true
+        onTriggered: musicIO.connectSource("cat \"${XDG_RUNTIME_DIR:-/tmp}/gpd-levels.json\" 2>/dev/null # atmosphere-music")
+        onRunningChanged: if (!running) main.musicLevel = 0
+    }
+
+    // Snow that settles on windows, panels and the screen bottom (a layer above windows)
+    DiaryUI.SnowCaps {
+        id: snowCaps
+        settleEnabled: weatherEffectsOn && particleEffectsOn && plasmoid.configuration.snowSettleEnabled !== false
+        snowing: main.isSnowing
+        raining: main.isRaining
+        intensity: (main.isSnowing || main.isRaining) ? calculateRainIntensity() : 0.5
+        temperature: main.sky.temperature
+        windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 270
+        windSpeed: main.sky.windSpeed
+        iceSpeed: main.sky.iceSpeed
+        dripsOn: weatherEffectsOn && particleEffectsOn && cfgOn("windowDripsEnabled")
+        iciclesOn: weatherEffectsOn && cfgOn("iciclesEnabled")
+        puddlesOn: weatherEffectsOn && particleEffectsOn && cfgOn("puddlesEnabled")
+        windOn: cfgOn("windBlowEnabled")
+        shadowsWanted: weatherEffectsOn && desktopAtmosphereOn && main.wallpaperPluginActive
+                       && cfgOn("windowShadowsEnabled") && main.isClearSky && main.isDaytime
     }
 
     DiaryUI.DesktopAtmosphere {
@@ -691,8 +778,10 @@ PlasmoidItem {
         dropContrast: (Number(plasmoid.configuration.dropContrast) || 0) / 100
         rainIntensity: calculateRainIntensity()
         windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
-        windSpeed: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0
-        cloudiness: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.cloudiness) || 0) : 0
+        windSpeed: main.sky.windSpeed
+        cloudiness: main.sky.cloudiness
+        sky: main.sky
+        musicLevel: main.musicLevel
         excludeApps: plasmoid.configuration.excludeApps || ""
         hideOnExcludedFocus: plasmoid.configuration.hideEffectsOnExcluded !== false
         hideOnFullscreen: plasmoid.configuration.hideEffectsOnFullscreen !== false
@@ -759,9 +848,73 @@ PlasmoidItem {
         return Math.min(1, d * 1.4)                              // a broad dark spell around midnight
     }
     property real nightDepth: { weatherTick
-                                return (testEffectMode === "night") ? 1.0
-                                     : (testEffectMode === "clear") ? 0.0
+                                return testIs(["night", "moon"]) ? 1.0
+                                     : testEffectMode === "summernight" ? 0.8
+                                     : testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast"]) ? 0.0
                                      : nightDepthAt(new Date()) }
+
+    // ---- everything else the sky / air / season / window effects need, in one object ----
+    // (passed to the overlay and the window layer, and sent to the Atmosphere wallpaper)
+    function placeLatitude() {
+        var id = currentPlace && currentPlace.identifier ? String(currentPlace.identifier) : ""
+        var m = id.match(/lat(?:itude)?=(-?[0-9.]+)/)
+        return m ? Number(m[1]) : 52                      // OpenWeatherMap ids: assume the north
+    }
+    function cfgOn(key) { return plasmoid.configuration[key] !== false }
+    property var sky: { weatherTick
+        var now = new Date(), m = testEffectMode, cm = currentWeatherModel, e = effectNow
+        var temp = cm ? Number(cm.temperature) : NaN
+        if (!isFinite(temp) || temp <= -9000) temp = 10
+        var wind = cm ? (Number(cm.windSpeedMps) || 0) : 0
+        var cloud = cm ? (Number(cm.cloudiness) || 0) : 0
+        var sun = sunTimes() || { rise: 360, set: 1200 }
+        var t = now.getHours() * 60 + now.getMinutes()
+        var dayP = (t >= sun.rise && t < sun.set) ? (t - sun.rise) / (sun.set - sun.rise) : -1
+        var nightLen = sun.rise + 1440 - sun.set
+        var into = t >= sun.set ? t - sun.set : t + 1440 - sun.set
+        var near = { kind: "none" }
+        if (cm && cm.nearFutureWeather && currentPlace)
+            near = WeatherMap.effectInfo(cm.nearFutureWeather.iconName, currentPlace.providerId)
+        var o = {
+            temperature: Math.round(temp * 10) / 10,
+            windSpeed: Math.round(wind * 10) / 10,
+            cloudiness: Math.round(cloud),
+            fog: e.fog === true, thunder: e.thunder === true,
+            severe: e.severe === true || wind >= 17.2,                       // or a gale
+            rainSoon: near.kind !== "none" && e.kind === "none",
+            soonKind: near.kind,
+            dayProgress: dayP < 0 ? -1 : Math.round(dayP * 1000) / 1000,
+            nightProgress: dayP < 0 ? Math.round(Math.min(1, into / nightLen) * 1000) / 1000 : -1,
+            sunGlow: Math.round(Math.max(0, 1 - Math.min(Math.abs(t - sun.rise), Math.abs(t - sun.set)) / 40) * 100) / 100,
+            moonPhase: Math.round(WeatherMap.moonPhase(now) * 1000) / 1000,
+            season: WeatherMap.season(now, placeLatitude()),
+            frostSpeed: 1, iceSpeed: 1
+        }
+        if (m !== "none") { o.fog = false; o.thunder = false; o.severe = false; o.rainSoon = false; o.sunGlow = 0 }
+        if (m === "fog") { o.fog = true; o.cloudiness = 90 }
+        else if (m === "frost") { o.temperature = -6; o.frostSpeed = 20 }
+        else if (m === "thunder") { o.thunder = true; o.cloudiness = 95 }
+        else if (m === "sunrise") { o.dayProgress = 0.04; o.nightProgress = -1; o.sunGlow = 1; o.cloudiness = 10 }
+        else if (m === "sunset") { o.dayProgress = 0.96; o.nightProgress = -1; o.sunGlow = 1; o.cloudiness = 10 }
+        else if (m === "clear") { o.dayProgress = 0.5; o.nightProgress = -1; o.cloudiness = 0 }
+        else if (m === "overcast") { o.cloudiness = 100 }
+        else if (m === "night" || m === "moon") { o.dayProgress = -1; o.nightProgress = 0.5; o.cloudiness = 0 }
+        else if (m === "autumn") { o.season = "autumn"; o.windSpeed = Math.max(o.windSpeed, 5) }
+        else if (m === "spring") { o.season = "spring"; o.cloudiness = 20; o.dayProgress = 0.4; o.nightProgress = -1 }
+        else if (m === "summernight") { o.season = "summer"; o.temperature = 18; o.dayProgress = -1; o.nightProgress = 0.3; o.cloudiness = 10 }
+        else if (m === "warning") { o.severe = true }
+        else if (m === "raincoming") { o.rainSoon = true }
+        else if (m === "icicles") { o.temperature = -5; o.iceSpeed = 20 }
+        else if (m === "windy") { o.windSpeed = 16 }
+        else if (m === "rain" || m === "snow") { o.iceSpeed = 10 }      // puddles / drifts quicker
+        o.switches = {
+            fogOn: cfgOn("fogEnabled"), frostOn: cfgOn("frostEnabled"), lightningOn: cfgOn("lightningEnabled"),
+            sunOn: cfgOn("sunEffectsEnabled"), skyTintOn: cfgOn("skyTintEnabled"), seasonOn: cfgOn("seasonalEnabled"),
+            moonOn: cfgOn("moonStarsEnabled"), warningOn: cfgOn("warningGlowEnabled"), rainSoonOn: cfgOn("rainSoonEnabled"),
+            musicOn: cfgOn("musicReactEnabled"), shadowsOn: cfgOn("windowShadowsEnabled")
+        }
+        return o
+    }
 
     // Dynamic wallpaper: picks the morning / afternoon / evening / night image, darkens it for the
     // time of day (deeper towards midnight) and the weather, and applies it with Plasma's own

@@ -26,6 +26,27 @@ KCM.SimpleKCM {
     property alias cfg_particleEffectsEnabled: particleEffectsCheckBox.checked
     property alias cfg_desktopAtmosphereEnabled: desktopAtmosphereCheckBox.checked
     property alias cfg_glassModeEnabled: glassModeCheckBox.checked
+    property alias cfg_snowSettleEnabled: snowSettleCheckBox.checked
+    property alias cfg_fogEnabled: fogEnabledBox.checked
+    property alias cfg_frostEnabled: frostEnabledBox.checked
+    property alias cfg_lightningEnabled: lightningEnabledBox.checked
+    property alias cfg_sunEffectsEnabled: sunEffectsEnabledBox.checked
+    property alias cfg_skyTintEnabled: skyTintEnabledBox.checked
+    property alias cfg_moonStarsEnabled: moonStarsEnabledBox.checked
+    property alias cfg_seasonalEnabled: seasonalEnabledBox.checked
+    property alias cfg_warningGlowEnabled: warningGlowEnabledBox.checked
+    property alias cfg_rainSoonEnabled: rainSoonEnabledBox.checked
+    property alias cfg_windBlowEnabled: windBlowEnabledBox.checked
+    property alias cfg_windowDripsEnabled: windowDripsEnabledBox.checked
+    property alias cfg_iciclesEnabled: iciclesEnabledBox.checked
+    property alias cfg_puddlesEnabled: puddlesEnabledBox.checked
+    property alias cfg_windowShadowsEnabled: windowShadowsEnabledBox.checked
+    property alias cfg_musicReactEnabled: musicReactEnabledBox.checked
+    property alias cfg_notifyEnabled: notifyEnabledBox.checked
+    property alias cfg_notifyRainSoon: notifyRainSoonBox.checked
+    property alias cfg_notifySevere: notifySevereBox.checked
+    property alias cfg_notifyFreezing: notifyFreezingBox.checked
+    property alias cfg_notifyFog: notifyFogBox.checked
     property int cfg_glassFrost
     property int cfg_dropBrightness
     property int cfg_dropContrast
@@ -100,7 +121,21 @@ KCM.SimpleKCM {
                 { text: "Test rain", value: "rain" },
                 { text: "Test snow", value: "snow" },
                 { text: "Test sunshine (day)", value: "clear" },
-                { text: "Test night dimming", value: "night" }
+                { text: "Test night dimming", value: "night" },
+                { text: "Test fog", value: "fog" },
+                { text: "Test frost", value: "frost" },
+                { text: "Test thunderstorm", value: "thunder" },
+                { text: "Test sunrise", value: "sunrise" },
+                { text: "Test sunset", value: "sunset" },
+                { text: "Test overcast", value: "overcast" },
+                { text: "Test moon and stars", value: "moon" },
+                { text: "Test autumn leaves", value: "autumn" },
+                { text: "Test spring petals", value: "spring" },
+                { text: "Test summer night (fireflies)", value: "summernight" },
+                { text: "Test severe-weather glow", value: "warning" },
+                { text: "Test rain coming", value: "raincoming" },
+                { text: "Test icicles", value: "icicles" },
+                { text: "Test windy snow", value: "windy" }
             ]
             Component.onCompleted: {
                 var v = cfg_testEffectMode || "none"
@@ -167,6 +202,21 @@ KCM.SimpleKCM {
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize
         }
+
+        CheckBox {
+            id: snowSettleCheckBox
+            text: "Snow settles on windows, panels and the bottom of the screen"
+            Kirigami.FormData.label: "Settling snow:"
+            enabled: weatherEffectsCheckBox.checked && particleEffectsCheckBox.checked
+        }
+
+        Label {
+            text: "Snow builds up on the tops of windows you can see, the top of a bottom panel, or along the bottom of the screen. Moving a window knocks its snow off; it melts when the snow stops. Desktop icons can't hold snow (Plasma doesn't say where they are)."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
 
         RowLayout {
             Kirigami.FormData.label: "Frost:"
@@ -280,6 +330,116 @@ KCM.SimpleKCM {
 
         Label {
             text: "Tip: with effects on, run  cat $XDG_RUNTIME_DIR/atmosphere-window.json  in a terminal, then click the app within a second - \"class\" is the name to add."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
+
+        Item { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "More effects" }
+        CheckBox {
+            id: fogEnabledBox
+            text: "Fog drifting across the desktop"
+            Kirigami.FormData.label: "Fog:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: frostEnabledBox
+            text: "Frost creeps in from the screen edges when it's freezing"
+            Kirigami.FormData.label: "Frosted edges:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: lightningEnabledBox
+            text: "Lightning flashes in thunderstorms"
+            Kirigami.FormData.label: "Lightning:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: sunEffectsEnabledBox
+            text: "Sun beams, sunrise / sunset glow"
+            Kirigami.FormData.label: "Sun:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: skyTintEnabledBox
+            text: "Overcast days look grey and dim"
+            Kirigami.FormData.label: "Overcast:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: moonStarsEnabledBox
+            text: "Moon (real phase) and stars on clear nights"
+            Kirigami.FormData.label: "Night sky:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: seasonalEnabledBox
+            text: "Autumn leaves, spring petals, summer-night fireflies"
+            Kirigami.FormData.label: "Seasons:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: warningGlowEnabledBox
+            text: "Red edge glow for severe weather"
+            Kirigami.FormData.label: "Warnings:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: rainSoonEnabledBox
+            text: "Faint mist when rain or snow is on its way"
+            Kirigami.FormData.label: "Rain coming:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: windBlowEnabledBox
+            text: "Strong wind blows snow off windows and rain sideways"
+            Kirigami.FormData.label: "Wind:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: windowDripsEnabledBox
+            text: "Water drips from the bottoms of windows after rain"
+            Kirigami.FormData.label: "Drips:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: iciclesEnabledBox
+            text: "Icicles grow under windows when it freezes after rain/snow"
+            Kirigami.FormData.label: "Icicles:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: puddlesEnabledBox
+            text: "Puddles with ripples along the bottom of the screen"
+            Kirigami.FormData.label: "Puddles:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: windowShadowsEnabledBox
+            text: "Windows cast shadows on the wallpaper in sunshine (wallpaper plugin)"
+            Kirigami.FormData.label: "Shadows:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+        CheckBox {
+            id: musicReactEnabledBox
+            text: "Rain on glass pulses with the bass when Global Player is playing"
+            Kirigami.FormData.label: "Music:"
+            enabled: weatherEffectsCheckBox.checked
+        }
+
+        Item { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "Notifications" }
+        CheckBox {
+            id: notifyEnabledBox
+            text: "Show a notification popup for weather changes"
+            Kirigami.FormData.label: "Notify:"
+        }
+        CheckBox { id: notifyRainSoonBox; text: "Rain or snow is coming"; enabled: notifyEnabledBox.checked }
+        CheckBox { id: notifySevereBox; text: "Severe weather (thunder, storms, gales)"; enabled: notifyEnabledBox.checked }
+        CheckBox { id: notifyFreezingBox; text: "It drops below freezing"; enabled: notifyEnabledBox.checked }
+        CheckBox { id: notifyFogBox; text: "Fog"; enabled: notifyEnabledBox.checked }
+        Label {
+            text: "One popup when each starts (not again for 3 hours). Uses the normal Plasma notifications, so Do Not Disturb applies."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize

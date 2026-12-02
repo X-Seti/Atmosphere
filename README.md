@@ -21,8 +21,14 @@ any existing Weather Widget Plus, so the stock widget does **not** need installi
 | Midnight dimming: none at sunset, deepest around midnight, gone by sunrise (real sun times) | Done |
 | Wet-glass rain (beads, reflections, rivulets) | Done |
 | Atmosphere wallpaper: effects under the icons and panel; rain on glass bends your picture, frosts it, and running drops wipe clear channels | Done |
+| Snow settles on window tops, the panel and the screen bottom; knocked off when a window moves, melts afterwards | Done |
+| Sky and air: fog, frosted screen edges, lightning, sun beams and sunrise/sunset glow, grey overcast days, moon (real phase) and stars | Done |
+| Water and ice: drips from window bottoms, icicles, puddles with ripples, wind that blows snow off and rain sideways | Done |
+| Seasons (hemisphere-aware): autumn leaves, spring petals, summer-night fireflies | Done |
+| Severe-weather edge glow, "rain coming" mist, optional notification popups | Done |
+| Wallpaper extras: window shadows in sunshine, overcast desaturation, rain that pulses with Global Player's bass, lock screen | Done |
 | Idle: after a while with no input, rain/snow cover everything until you move the mouse | Planned - see [TODO](TODO.md) |
-| Test previews for rain / snow / sun / night | Done |
+| Test previews for every effect (rain, snow, fog, frost, thunder, sunrise, moon, seasons, ...) | Done |
 | Hide effects for fullscreen apps or an exclude list (Wayland and X11, through KWin) | Done |
 | Theme-aware (light/dark) | Done |
 | Dynamic wallpapers: morning / afternoon / evening / night images, darkened for the time of day, towards midnight and for rain/snow/heavy cloud | Done |
@@ -91,6 +97,13 @@ and drops that run down wipe channels you can see through, which mist over again
 sunshine and midnight dimming are drawn on the wallpaper too. While the wallpaper is in use the
 widget doesn't open its own full-screen overlay.
 
+Extras only the wallpaper can do: in sunshine your windows cast soft shadows on the picture,
+falling away from the sun (long in the morning and evening, short at noon); on overcast days the
+picture loses some colour; and while **Global Player** plays, rain on glass pulses with the bass
+(it reads `$XDG_RUNTIME_DIR/gpd-levels.json`). To get the weather on the **lock screen** too,
+choose Atmosphere in System Settings > Screen Locking > Appearance (the effects there freeze at
+the last weather the widget wrote while you were logged in).
+
 ## Desktop effects
 
 Settings > **Desktop Effects**:
@@ -109,6 +122,31 @@ Settings > **Desktop Effects**:
   day, further towards midnight and for rain, snow or heavy cloud, and applied with Plasma's
   `plasma-apply-wallpaperimage`. Darkened copies are kept in `~/.cache/atmosphere/` (newest 12).
   Your wallpaper isn't put back when you switch this off - set it again in Plasma's settings.
+- **Settling snow**: snow builds up on the visible tops of windows, on a bottom panel and along the
+  bottom of the screen; moving a window knocks it off, and it melts when the snow stops. It's drawn
+  in a click-through layer above your windows, kept there by the same KWin helper. Desktop icons
+  can't hold snow.
+- **More effects** (each can be switched off):
+  - *Fog* drifts across the desktop in fog or mist.
+  - *Frosted edges*: when it's freezing, ice ferns creep in from the screen edges over ~10 minutes.
+  - *Lightning* flashes (with the odd visible bolt) in thunderstorms.
+  - *Sun*: soft beams from where the sun is, and a warm glow low in the sky for 40 minutes
+    either side of sunrise and sunset.
+  - *Overcast*: heavily clouded days look grey and a little darker.
+  - *Night sky*: on clear nights the moon, with today's real phase, crosses the sky among
+    twinkling stars.
+  - *Seasons*, from the date and your place's latitude (flipped south of the equator): autumn
+    leaves, spring petals, fireflies on warm summer nights.
+  - *Warnings*: a pulsing red edge glow for thunderstorms, severe weather or gales (17 m/s+).
+  - *Rain coming*: a faint mist when the forecast says rain or snow is next.
+  - *Wind*: above 8 m/s snow is blown off windows and rain falls sideways.
+  - *Drips*, *Icicles*, *Puddles*: after rain, water gathers on window bottoms and drips off;
+    when it freezes within 3 hours of rain or snow, icicles grow there (they drip as they melt
+    and break off when the window moves); puddles with ripples form along the bottom of the
+    screen or on a bottom panel.
+- **Notifications** (off by default): a normal Plasma popup when rain or snow is on the way,
+  for severe weather, when it drops below freezing, or for fog - once when each starts, then not
+  again for 3 hours. Do Not Disturb applies.
 - **Feels like** adds the apparent temperature (from temperature, humidity and wind) to the
   hover tooltip.
 

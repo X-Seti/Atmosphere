@@ -273,6 +273,69 @@
         <entry name="testEffectMode" type="String">
             <default>none</default>
         </entry>
+        <entry name="fogEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="frostEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="lightningEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="sunEffectsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="skyTintEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="moonStarsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="seasonalEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="warningGlowEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="rainSoonEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="windBlowEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="windowDripsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="iciclesEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="puddlesEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="windowShadowsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="musicReactEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="notifyEnabled" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="notifyRainSoon" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="notifySevere" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="notifyFreezing" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="notifyFog" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="snowSettleEnabled" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="glassFrost" type="Int">
             <default>85</default>
         </entry>

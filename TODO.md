@@ -9,7 +9,10 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
   included, using KWin's blur; moving the mouse or pressing a key removes it at once and only the
   wallpaper stays wet. Idle time from `org.freedesktop.ScreenSaver.GetSessionIdleTime`; the layer
   as a top-level (OSD) Plasma dialog with blur behind it, drawing `AtmosphereLayers`.
-- [ ] Atmosphere wallpaper: test on a real Plasma 6 desktop (rendered offscreen with Mesa so far).
+- [ ] Check on a real desktop: window shadows line up on multi-monitor setups, the lock screen
+  picks up the Atmosphere wallpaper, notifications appear once per event.
+- [ ] Settling snow: check on a real desktop that the snow layer stays above windows and lets
+  clicks through (KWin keep-above + Qt WindowTransparentForInput on Wayland).
 
 ## Broken / not working
 
@@ -46,6 +49,8 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
 
 ## Done
 
+- [x] Snow settles on windows, panels and the screen bottom (SnowCaps.qml + window list from the
+  KWin helper) - Dec 2026
 - [x] Atmosphere wallpaper plugin with rain on glass (lens drops, frost, condensation, wiped
   channels), shared `AtmosphereLayers.qml`, realistic drop images, drop-merge teleport bug,
   `.gitignore` - Dec 2026

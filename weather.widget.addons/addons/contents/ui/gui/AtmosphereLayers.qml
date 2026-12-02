@@ -36,6 +36,26 @@ Item {
     property real frost: 0.85        // 0..1 how strongly the glass frosts while it rains
     property real dropBrightness: 0  // -1..1, the drops only (lens, rim, glint)
     property real dropContrast: 0    // -1..1
+
+    // ---- sky, air and seasons (SkyLayers.qml) ----
+    property real temperature: 10    // degrees C
+    property bool fog: false
+    property bool thunder: false
+    property bool severe: false
+    property bool rainSoon: false
+    property real dayProgress: -1    // 0 sunrise .. 1 sunset, -1 at night
+    property real nightProgress: -1  // 0 sunset .. 1 sunrise, -1 by day
+    property real sunGlow: 0         // 0..1 around sunrise / sunset
+    property real moonPhase: 0
+    property string season: "winter"
+    property real frostSpeed: 1      // test mode speeds frost up
+    property var switches: ({})      // fogOn, frostOn, lightningOn, sunOn, skyTintOn, seasonOn, moonOn, warningOn, rainSoonOn
+    function sw(name) { return switches[name] !== false }
+
+    // ---- music (Global Player): 0..1, smoothed ----
+    property real musicLevel: 0
+    Behavior on musicLevel { NumberAnimation { duration: 90 } }
+    readonly property real pulse: 1 + 0.07 * musicLevel
     readonly property bool lensMode: background !== null
 
     // Internal
@@ -70,17 +90,55 @@ Item {
             }
         }
 
-        // Soft radial glow top-right (sun direction approximation)
-        Rectangle {
-            width: parent.width * 0.55
-            height: parent.height * 0.55
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.rightMargin: -width * 0.15
-            anchors.topMargin: -height * 0.2
-            radius: width
-            color: Qt.rgba(1.0, 0.95, 0.7, 0.18)
+        // Soft glow where the sun is (left in the morning, right later), a real radial fade
+        Canvas {
+            id: sunGlowCanvas
+            anchors.fill: parent
+            property real p: atmosphere.dayProgress < 0 ? 0.75 : atmosphere.dayProgress
+            onPChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                var ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                var cx = width * (0.08 + 0.84 * p), cy = -height * 0.08, r = Math.max(width, height) * 0.45
+                var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+                g.addColorStop(0.0, "rgba(255,242,190,0.20)")
+                g.addColorStop(0.4, "rgba(255,238,180,0.08)")
+                g.addColorStop(1.0, "rgba(255,235,170,0.0)")
+                ctx.fillStyle = g
+                ctx.fillRect(0, 0, width, height)
+            }
         }
+    }
+
+    SkyLayers {
+        anchors.fill: parent
+        part: "back"
+        masterEnabled: atmosphere.masterEnabled
+        particlesEnabled: atmosphere.particlesEnabled
+        isRaining: atmosphere.isRaining
+        isSnowing: atmosphere.isSnowing
+        isClearSky: atmosphere.isClearSky
+        isDaytime: atmosphere.isDaytime
+        nightDepth: atmosphere.nightDepth
+        cloudiness: atmosphere.cloudiness
+        windAngle: atmosphere.windAngle
+        windSpeed: atmosphere.windSpeed
+        temperature: atmosphere.temperature
+        fog: atmosphere.fog
+        rainSoon: atmosphere.rainSoon
+        dayProgress: atmosphere.dayProgress
+        nightProgress: atmosphere.nightProgress
+        sunGlow: atmosphere.sunGlow
+        moonPhase: atmosphere.moonPhase
+        season: atmosphere.season
+        fogOn: atmosphere.sw("fogOn")
+        sunOn: atmosphere.sw("sunOn")
+        skyTintOn: atmosphere.sw("skyTintOn")
+        seasonOn: atmosphere.sw("seasonOn")
+        moonOn: atmosphere.sw("moonOn")
+        rainSoonOn: atmosphere.sw("rainSoonOn")
     }
 
     // ---- Wind streaks ----
@@ -204,7 +262,8 @@ Item {
         // Meteorological wind FROM degrees → push on glass (screen: +x right, +y down)
         property real windFrom: atmosphere.windAngle
         property real windSpd: atmosphere.windSpeed
-        property real windPushX: -Math.sin(windFrom * Math.PI / 180) * windSpd * 0.08
+        // past a fresh breeze (8 m/s) the wind drives drops across the glass much harder
+        property real windPushX: -Math.sin(windFrom * Math.PI / 180) * windSpd * 0.08 * (1 + Math.max(0, windSpd - 8) / 5)
         property real windPushY: -Math.cos(windFrom * Math.PI / 180) * windSpd * 0.02
 
         // Heavier rain → more / larger beads
@@ -326,7 +385,7 @@ Item {
             property variant mistTex: mistTexture
             property variant channelTex: channelsMask
             property real frostAmount: atmosphere.lensMode ? atmosphere.frost * glassLayer.wet : 0
-            property real mistAmount: Math.min(1, 0.6 + atmosphere.rainIntensity * 0.5) * glassLayer.wet
+            property real mistAmount: Math.min(1, (0.6 + atmosphere.rainIntensity * 0.5) * (1 + 0.3 * atmosphere.musicLevel)) * glassLayer.wet
             fragmentShader: "../effects/rain/glass.frag.qsb"
         }
 
@@ -579,8 +638,8 @@ Item {
                         id: look
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        width: sz * 2 * asp
-                        height: sz * 2 / asp * (sliding > 0.5 ? 1.0 + Math.min(0.3, vy * 0.05) : 1.0)
+                        width: sz * 2 * asp * atmosphere.pulse
+                        height: sz * 2 / asp * atmosphere.pulse * (sliding > 0.5 ? 1.0 + Math.min(0.3, vy * 0.05) : 1.0)
                         source: "../effects/rain/drop-" + v + ".png"
                         smooth: true
                         mipmap: true
@@ -682,6 +741,20 @@ Item {
             atmosphere.nightDimOpacity = atmosphere.nightDimOpacity * 0.9 + targetNight * 0.1
             atmosphere.sunGlowOpacity = atmosphere.sunGlowOpacity * 0.9 + targetSun * 0.1
         }
+    }
+
+
+    SkyLayers {
+        anchors.fill: parent
+        part: "front"
+        masterEnabled: atmosphere.masterEnabled
+        temperature: atmosphere.temperature
+        thunder: atmosphere.thunder
+        severe: atmosphere.severe
+        frostOn: atmosphere.sw("frostOn")
+        frostSpeed: atmosphere.frostSpeed
+        lightningOn: atmosphere.sw("lightningOn")
+        warningOn: atmosphere.sw("warningOn")
     }
 
 }
