@@ -2,6 +2,40 @@
 
 All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Seti additions).
 
+## [2026-12-02]
+
+### Fixed
+- **Desktop effects never started for real rain or snow.** The weather is a plain JS object
+  that the providers fill in place, so the `isRaining` / `isSnowing` bindings were worked out
+  once (with empty data) and never again. Effects only ran in test mode, while the diary (which
+  checks every 30 s) still logged "RAIN STARTED". Added `weatherTick`, bumped whenever new
+  weather arrives, on a place change and every 30 s; the effect bindings (rain, snow, sun,
+  day/night, intensity, wind, cloud cover) follow it.
+- **Met.no: most rain and all snow went undetected.** Detection mixed OpenWeatherMap, WMO and
+  old numbers in one function; Met.no's own symbol numbers for light rain (46), showers
+  (5, 40, 41), snow (13, 49, 50, 8, 44, 45) and the thunder variants didn't match, and 32/34
+  (heavy sleet/snow with thunder) counted as clear sky. New `WeatherMap.effectInfo(code,
+  provider)` in `code/weatherMapping.js` has one table per provider (Met.no, Open-Meteo/WMO,
+  OpenWeatherMap) with rain/snow/clear and intensity; effects and diary logging both use it.
+  Sleet and rain-and-snow count as rain.
+- **Day and night were swapped** for the desktop effects: providers store `isDay` as
+  part-of-day (0 = day, 1 = night, as the icons use) but `checkIsDaytime()` read 0 as night.
+- **Diary file with no log path set** went to a folder literally named `$HOME` (single quotes
+  stop `$HOME` and `~` expanding), and "Open diary" opened a missing file. Paths starting with
+  `~/` or `$HOME/` now work; each entry is written by one command (folder, header if new, entry)
+  so nothing can run out of order; notes with quotes, `$`, or backticks are written as typed.
+- "Save & open" could open the editor before the new entry was written.
+- Rain sound: with sounds on and no sound file (none ship yet) it retried every second for as
+  long as it rained. Now it only plays when `contents/sounds/rain.mp3` exists, stops when
+  sounds are switched off or the widget is removed, and the stop command no longer kills itself.
+- "Enable weather sounds" is greyed out ("coming in a later version") and sounds stay off
+  whatever the saved setting, until sound files are included.
+
+### Changed
+- `install-exclude.txt`: files the widget doesn't load (`WeatherEffects.qml`,
+  `weather_addon.qml`, `DemoEffects.qml`, `ConfigDemoEffects.qml`, `WaterPhysics.qml`) are no
+  longer installed.
+
 ## [2026-11-27]
 
 ### Added

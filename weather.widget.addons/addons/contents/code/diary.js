@@ -44,6 +44,21 @@ function pad(num) {
     return (num < 10 ? "0" : "") + num
 }
 
+// Quote text for the shell (single quotes, safe for any content)
+function shQuote(text) {
+    return "'" + String(text).replace(/'/g, "'\\''") + "'"
+}
+
+// Quote a file path for the shell, keeping ~ and $HOME working (they don't expand
+// inside single quotes)
+function shPath(path) {
+    var p = String(path)
+    if (p === "~" || p === "$HOME") return '"$HOME"'
+    if (p.indexOf("~/") === 0) return '"$HOME"/' + shQuote(p.substring(2))
+    if (p.indexOf("$HOME/") === 0) return '"$HOME"/' + shQuote(p.substring(6))
+    return shQuote(p)
+}
+
 function openLogFile(logPath, editorType, customEditor, executable) {
     if (!executable) {
         console.error("diary.js: openLogFile - executable is null!")
@@ -60,7 +75,8 @@ function openLogFile(logPath, editorType, customEditor, executable) {
     if (editorType === 1)      editor = "pluma"
         else if (editorType === 2) editor = customEditor
 
-            var cmd = editor + " '" + filePath + "' &"
+            // short wait so a "Save & open" entry is in the file before the editor reads it
+            var cmd = "(sleep 0.5; " + editor + " " + shPath(filePath) + ") &"
             console.log("Opening diary log:", cmd)
 
             try {
@@ -92,21 +108,6 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
 
     console.log("diary.js: Writing to:", filePath)
 
-    // === SAFETY: Ensure directory exists ===
-    var dirCmd = "mkdir -p \"$(dirname '" + filePath + "')\""
-    try {
-        executable.exec(dirCmd)
-    } catch (e) {
-        console.error("diary.js: Error creating directory:", e.message)
-    }
-
-    // === SAFETY: Create file with header if it doesn't exist ===
-    var checkCmd = "[ ! -f '" + filePath + "' ] && echo '# Weather Diary Log\n# Created: " + new Date().toISOString() + "\n' > '" + filePath + "' || true"
-    try {
-        executable.exec(checkCmd)
-    } catch (e) {
-        console.error("diary.js: Error in file check:", e.message)
-    }
 
     // Get current date/time
     var now = new Date()
@@ -209,11 +210,12 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
 
     console.log("diary.js: Entry to write:", entry)
 
-    // Escape single quotes in entry for shell
-    var escapedEntry = entry.replace(/'/g, "'\\''")
-
-    // === APPEND ONLY - NEVER OVERWRITE ===
-    var cmd = "echo '" + escapedEntry + "' >> '" + filePath + "'"
+    // One command, so the folder and header always exist before the entry is added.
+    // APPEND ONLY - never overwrites: the header is written only when the file is new.
+    var header = "# Weather Diary Log\n# Created: " + new Date().toISOString() + "\n\n"
+    var cmd = "f=" + shPath(filePath) + "; mkdir -p \"$(dirname \"$f\")\" && "
+            + "{ [ -f \"$f\" ] || printf '%s' " + shQuote(header) + " > \"$f\"; } && "
+            + "printf '%s\\n' " + shQuote(entry) + " >> \"$f\""
     console.log("diary.js: Executing APPEND command (>>)")
     console.log("diary.js: This will NEVER overwrite existing log entries")
 

@@ -240,3 +240,84 @@ function getWeatherDescription(iconCode, providerId) {
     // Generic fallback
     return getWeatherDescriptionGeneric(code)
 }
+
+// ---------------------------------------------------------------------------
+// X-Seti - Dec 2026 - What the sky is doing, for desktop effects and the diary
+//
+// effectInfo(code, providerId) -> { kind: "rain" | "snow" | "none", intensity: 0..1, clear: bool }
+//   code       - provider code as stored in currentWeatherModel.iconName
+//                (Open-Meteo: WMO code + 1, as the provider stores it)
+//   providerId - "owm" | "metno" | "om"
+// Sleet and rain-and-snow count as rain (wet), like freezing rain and drizzle.
+// Each provider has its own numbering - never mix the tables.
+// ---------------------------------------------------------------------------
+
+// Met.no legacy symbol numbers, as made by MetNo.qml geticonNumber()
+var METNO_EFFECT = {
+    1: "clear", 2: "clear",
+    // rain
+    46: ["rain", 0.35], 40: ["rain", 0.35], 30: ["rain", 0.4], 24: ["rain", 0.4],
+    9: ["rain", 0.65], 5: ["rain", 0.65], 22: ["rain", 0.65], 6: ["rain", 0.65],
+    10: ["rain", 1.0], 41: ["rain", 1.0], 11: ["rain", 1.0], 25: ["rain", 1.0],
+    // sleet - wet, shown as rain
+    47: ["rain", 0.35], 42: ["rain", 0.35], 31: ["rain", 0.35], 26: ["rain", 0.35],
+    12: ["rain", 0.5], 7: ["rain", 0.5], 23: ["rain", 0.5], 20: ["rain", 0.5],
+    48: ["rain", 0.8], 43: ["rain", 0.8], 32: ["rain", 0.8], 27: ["rain", 0.8],
+    // snow
+    49: ["snow", 0.35], 44: ["snow", 0.35], 33: ["snow", 0.35], 28: ["snow", 0.35],
+    13: ["snow", 0.65], 8: ["snow", 0.65], 14: ["snow", 0.65], 21: ["snow", 0.65],
+    50: ["snow", 1.0], 45: ["snow", 1.0], 34: ["snow", 1.0], 29: ["snow", 1.0]
+}
+
+// WMO weather codes (Open-Meteo)
+var WMO_EFFECT = {
+    0: "clear", 1: "clear",
+    51: ["rain", 0.3], 53: ["rain", 0.35], 55: ["rain", 0.45], 56: ["rain", 0.35], 57: ["rain", 0.5],
+    61: ["rain", 0.35], 63: ["rain", 0.65], 65: ["rain", 1.0], 66: ["rain", 0.4], 67: ["rain", 0.8],
+    80: ["rain", 0.35], 81: ["rain", 0.65], 82: ["rain", 1.0],
+    95: ["rain", 0.65], 96: ["rain", 0.8], 99: ["rain", 1.0],
+    71: ["snow", 0.35], 73: ["snow", 0.65], 75: ["snow", 1.0], 77: ["snow", 0.3],
+    85: ["snow", 0.45], 86: ["snow", 0.9]
+}
+
+// OpenWeatherMap condition ids
+function owmEffect(code) {
+    if (code === 800) return "clear"
+    if (code >= 200 && code <= 232) {        // thunderstorm
+        if (code === 202 || code === 212 || code === 221 || code === 232) return ["rain", 1.0]
+        if (code === 201 || code === 211 || code === 231) return ["rain", 0.65]
+        return ["rain", 0.4]
+    }
+    if (code >= 300 && code <= 321) {        // drizzle
+        return ["rain", (code === 302 || code === 312 || code === 314) ? 0.5 : 0.3]
+    }
+    if (code >= 500 && code <= 531) {        // rain
+        if (code === 500 || code === 520) return ["rain", 0.35]
+        if (code >= 502 && code <= 504 || code === 522) return ["rain", 1.0]
+        if (code === 511) return ["rain", 0.5]
+        return ["rain", 0.65]
+    }
+    if (code >= 611 && code <= 616) {        // sleet, rain and snow
+        return ["rain", (code === 613 || code === 616) ? 0.65 : 0.4]
+    }
+    if (code >= 600 && code <= 622) {        // snow
+        if (code === 600 || code === 620) return ["snow", 0.35]
+        if (code === 602 || code === 622) return ["snow", 1.0]
+        return ["snow", 0.65]
+    }
+    return null
+}
+
+function effectInfo(code, providerId) {
+    var none = { kind: "none", intensity: 0, clear: false }
+    if (code === undefined || code === null || code === "") return none
+    var n = Number(code)
+    if (!isFinite(n)) return none
+    var e = null
+    if (providerId === "metno") e = METNO_EFFECT[n]
+    else if (providerId === "om") e = WMO_EFFECT[n - 1]     // stored as WMO + 1
+    else if (providerId === "owm") e = owmEffect(n)
+    if (!e) return none
+    if (e === "clear") return { kind: "none", intensity: 0, clear: true }
+    return { kind: e[0], intensity: e[1], clear: false }
+}

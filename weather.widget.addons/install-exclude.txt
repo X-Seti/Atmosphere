@@ -10,3 +10,9 @@ state.json
 package-lock.json
 contents/ui/weather.widget.plus/
 __pycache__/
+# not loaded by the widget (superseded; see TODO.md)
+contents/ui/gui/WeatherEffects.qml
+contents/ui/gui/weather_addon.qml
+contents/ui/gui/DemoEffects.qml
+contents/ui/config/ConfigDemoEffects.qml
+contents/ui/gui/WaterPhysics.qml

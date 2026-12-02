@@ -283,6 +283,7 @@ PlasmoidItem {
         currentWeatherModel = emptyWeatherModel()
         nextDaysModel.clear()
         meteogramModel.clear()
+        weatherUpdated()
 
         var places = ConfigUtils.getPlacesArray()
         placesCount = places.length
@@ -357,6 +358,7 @@ PlasmoidItem {
         updateCompactItem()
         refreshTooltipSubText()
         meteogramModelChanged = !meteogramModelChanged
+        weatherUpdated()
 
         if (!currentWeatherModel || currentWeatherModel.temperature === -9999) {
             saveToCache()
@@ -517,6 +519,7 @@ PlasmoidItem {
         updateCompactItem()
         refreshTooltipSubText()
         meteogramModelChanged = !meteogramModelChanged
+        weatherUpdated()
 
         return true
     }
@@ -556,67 +559,38 @@ PlasmoidItem {
     // none | rain | snow | clear | night  (from Desktop Effects config)
     property string testEffectMode: plasmoid.configuration.testEffectMode || "none"
 
-    property bool isRaining: (testEffectMode === "rain") || (testEffectMode === "none" && checkIsRaining())
-    property bool isSnowing: (testEffectMode === "snow") || (testEffectMode === "none" && checkIsSnowing())
-    property bool isClearSky: (testEffectMode === "clear") || (testEffectMode === "none" && checkIsClearSky())
-    property bool isDaytime: (testEffectMode === "night") ? false
-                          : (testEffectMode === "clear") ? true
-                          : checkIsDaytime()
+    // currentWeatherModel / currentPlace are plain JS objects that the providers change in
+    // place, which QML can't see. weatherTick is bumped whenever new weather is in (and every
+    // 30 s for day/night), so the effect bindings below re-check.
+    property int weatherTick: 0
+    function weatherUpdated() { weatherTick++ }
 
-    // Return a normalized provider weather code for effect detection.
-    // Open-Meteo stores WMO weather_code + 1 in iconName for legacy icon handling.
-    function weatherCode() {
-        if (!currentWeatherModel || currentWeatherModel.iconName === undefined || currentWeatherModel.iconName === null || currentWeatherModel.iconName === "")
-            return -1
-        var code = Number(currentWeatherModel.iconName)
-        if (!isFinite(code)) return -1
-        if (currentPlace && currentPlace.providerId === "om") code -= 1
-        return code
+    // { kind: "rain" | "snow" | "none", intensity: 0..1, clear: bool } for the current weather
+    function currentEffectInfo() {
+        if (!currentWeatherModel || !currentPlace) return WeatherMap.effectInfo("", "")
+        return WeatherMap.effectInfo(currentWeatherModel.iconName, currentPlace.providerId)
     }
+    property var effectNow: { weatherTick; return currentEffectInfo() }
 
-    function checkIsRaining() {
-        var code = weatherCode()
-        if (code < 0) return false
-        // OWM + Open-Meteo WMO + legacy ranges
-        return (code >= 200 && code <= 299) ||
-               (code >= 300 && code <= 321) ||
-               (code >= 500 && code <= 531) ||
-               (code >= 51 && code <= 67) ||
-               (code >= 80 && code <= 82) ||
-               (code >= 95 && code <= 99) ||
-               (code >= 9 && code <= 12)
-    }
+    property bool isRaining: (testEffectMode === "rain") || (testEffectMode === "none" && effectNow.kind === "rain")
+    property bool isSnowing: (testEffectMode === "snow") || (testEffectMode === "none" && effectNow.kind === "snow")
+    property bool isClearSky: (testEffectMode === "clear") || (testEffectMode === "none" && effectNow.clear)
+    property bool isDaytime: { weatherTick
+                               return (testEffectMode === "night") ? false
+                                    : (testEffectMode === "clear") ? true
+                                    : checkIsDaytime() }
 
-    function checkIsSnowing() {
-        var code = weatherCode()
-        if (code < 0) return false
-        return (code >= 600 && code <= 622) ||
-               (code >= 71 && code <= 77) ||
-               (code >= 85 && code <= 86)
-    }
-
-    function checkIsClearSky() {
-        var code = weatherCode()
-        if (code < 0) return false
-        // clear / mostly clear
-        return code === 800 || code === 0 || code === 1 || code === 2
-            || code === 32 || code === 34
-    }
+    // Used by the diary's rain/snow logging (called directly, always fresh)
+    function checkIsRaining() { return currentEffectInfo().kind === "rain" }
+    function checkIsSnowing() { return currentEffectInfo().kind === "snow" }
+    function checkIsClearSky() { return currentEffectInfo().clear }
 
     function checkIsDaytime() {
-        if (!currentWeatherModel) return true
-        if (currentWeatherModel.isDay === 0 || currentWeatherModel.isDay === false)
-            return false
-        if (currentWeatherModel.isDay === 1 || currentWeatherModel.isDay === true)
-            return true
-        // Fallback: sunrise/sunset clocks if present
-        try {
-            var now = new Date()
-            var rise = currentWeatherModel.sunRise
-            var set = currentWeatherModel.sunSet
-            if (rise && set && rise.getTime && set.getTime)
-                return now >= rise && now < set
-        } catch (e) {}
+        // Providers store isDay as part-of-day like the icons: 0 = day, 1 = night
+        if (currentWeatherModel) {
+            if (currentWeatherModel.isDay === 0) return true
+            if (currentWeatherModel.isDay === 1) return false
+        }
         var h = new Date().getHours()
         return h >= 6 && h < 20
     }
@@ -624,17 +598,8 @@ PlasmoidItem {
     function calculateRainIntensity() {
         if (testEffectMode === "rain" || testEffectMode === "snow")
             return 0.75
-        var code = weatherCode()
-        if (code < 0) return 0.4
-        if ((code >= 502 && code <= 504) || code === 212 || code === 522 || code === 65 || code === 82)
-            return 1.0
-        if (code === 501 || code === 521 || code === 10 || code === 11
-            || (code >= 200 && code <= 211) || code === 63 || code === 81)
-            return 0.65
-        if (code === 500 || code === 520 || code === 9 || (code >= 300 && code <= 321)
-            || (code >= 51 && code <= 57) || code === 61 || code === 80)
-            return 0.35
-        return 0.5
+        var info = effectNow
+        return info.kind === "none" ? 0.4 : info.intensity
     }
 
     DiaryUI.DesktopAtmosphere {
@@ -646,10 +611,9 @@ PlasmoidItem {
         isClearSky: main.isClearSky
         isDaytime: main.isDaytime
         rainIntensity: calculateRainIntensity()
-        windAngle: currentWeatherModel ? (currentWeatherModel.windDirection || 0) : 0
-        windSpeed: currentWeatherModel ? (currentWeatherModel.windSpeedMps || 0) : 0
-        cloudiness: currentWeatherModel && currentWeatherModel.cloudiness !== undefined
-                    ? currentWeatherModel.cloudiness : 0
+        windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
+        windSpeed: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0
+        cloudiness: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.cloudiness) || 0) : 0
         excludeApps: plasmoid.configuration.excludeApps || ""
         hideOnExcludedFocus: plasmoid.configuration.hideEffectsOnExcluded !== false
         hideOnFullscreen: plasmoid.configuration.hideEffectsOnFullscreen !== false
@@ -658,24 +622,36 @@ PlasmoidItem {
 
 
     // === Sound Effects Handler ===
-    property bool soundEnabled: (plasmoid.configuration.weatherEffectsEnabled !== undefined ? plasmoid.configuration.weatherEffectsEnabled : true) &&
+    // Sounds are switched off until sound files ship in contents/sounds/ (TODO.md).
+    // Set to true then, and enable the checkbox in ui/config/ConfigEffects.qml.
+    readonly property bool soundsAvailable: false
+    property bool soundEnabled: soundsAvailable && (plasmoid.configuration.weatherEffectsEnabled !== undefined ? plasmoid.configuration.weatherEffectsEnabled : true) &&
                                 (plasmoid.configuration.soundEffectsEnabled !== undefined ? plasmoid.configuration.soundEffectsEnabled : false)
 
     property bool isPlayingSound: false
 
-    onIsRainingChanged: {
-        if (soundEnabled) {
-            var soundPath = Qt.resolvedUrl("../sounds/rain.mp3").toString().replace(/^file:\/\//, "")
-
-            if (isRaining && !isPlayingSound) {
-                isPlayingSound = true
-                executable.exec("bash -c 'while true; do paplay \"" + soundPath + "\" || mpg123 -q \"" + soundPath + "\"; sleep 1; done'")
-            } else if (!isRaining && isPlayingSound) {
-                isPlayingSound = false
-                executable.exec("pkill -f 'paplay.*rain.mp3' || pkill -f 'mpg123.*rain.mp3'")
-            }
+    // Rain sound: plays contents/sounds/rain.mp3 in a loop while it rains. Does nothing when
+    // the file isn't there (no sounds ship yet), and always stops when rain ends, sounds are
+    // switched off, or the widget is removed.
+    readonly property string rainSoundPath: Qt.resolvedUrl("../sounds/rain.mp3").toString().replace(/^file:\/\//, "")
+    function updateRainSound() {
+        var want = soundEnabled && isRaining
+        if (want && !isPlayingSound) {
+            isPlayingSound = true
+            executable.exec("f='" + rainSoundPath + "'; [ -f \"$f\" ] && while [ -f \"$f\" ]; do "
+                            + "paplay \"$f\" 2>/dev/null || mpg123 -q \"$f\" 2>/dev/null || break; done # atmosphere-rain")
+        } else if (!want && isPlayingSound) {
+            stopRainSound()
         }
     }
+    function stopRainSound() {
+        isPlayingSound = false
+        // [r] etc. so the patterns don't match this shell's own command line
+        executable.exec("pkill -f 'atmosphere-[r]ain' ; pkill -f 'pa[p]lay.*rain.mp3' ; pkill -f 'mp[g]123.*rain.mp3' ; true")
+    }
+    onIsRainingChanged: updateRainSound()
+    onSoundEnabledChanged: updateRainSound()
+    Component.onDestruction: if (isPlayingSound) stopRainSound()
 
     // === Dynamic Wallpaper Handler ===
     Timer {
@@ -781,6 +757,7 @@ PlasmoidItem {
         triggeredOnStart: true
         onTriggered: {
             var now = new Date()
+            main.weatherUpdated()   // day/night follows the clock between weather updates
             if (!currentWeatherModel || currentWeatherModel.temperature === -9999) return
             main.checkPrecipitationTransition(now)
             var today = main.localDateKey(now)
