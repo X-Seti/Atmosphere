@@ -66,9 +66,14 @@ mkdir -p "$DST"
 rsync -a --delete --delete-excluded --exclude-from="$EXCLUDE_FILE" "$SRC/" "$DST/"
 echo "    ✓ $(find "$DST" -type f | wc -l) files installed"
 
+# ---- Atmosphere wallpaper (draws the effects under the desktop icons) ------
+"$HERE/install-wallpaper.sh" | grep -v '^WALLPAPER-CHANGED$' || true
+
 # ---- optional tools --------------------------------------------------------
 missing=()
-command -v xdotool >/dev/null 2>&1 || command -v kdotool >/dev/null 2>&1 || missing+=("kdotool or xdotool (exclude-apps list)")
+python3 -c "import dbus, gi" >/dev/null 2>&1 || missing+=("python-dbus and python-gobject (hide effects for excluded / fullscreen apps)")
+command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1 || missing+=("imagemagick (darkened dynamic wallpapers; without it they're applied as they are)")
+command -v plasma-apply-wallpaperimage >/dev/null 2>&1 || missing+=("plasma-apply-wallpaperimage, part of plasma-workspace (dynamic wallpapers)")
 command -v kate >/dev/null 2>&1 || command -v pluma >/dev/null 2>&1 || missing+=("kate or pluma (open diary from menu; or set a custom editor)")
 if ((${#missing[@]})); then
     echo "[i] Optional, not found:"
@@ -91,4 +96,6 @@ fi
 
 echo "== Install complete =="
 echo "Add it via right-click desktop/panel > Add Widgets > \"Weather Widget Plus\"."
+echo "For effects under the desktop icons: right-click the desktop > Desktop and Wallpaper >"
+echo "Wallpaper type \"Atmosphere\", and choose your picture there."
 echo "Undo with ./uninstall-addon.sh (restores the backup)."

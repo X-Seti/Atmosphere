@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # X-Seti - Nov 2026 - Atmosphere weather widget updater
 #
-# Syncs addons/ from this repo to the installed widget without prompts or backups
-# (the repo is your history). Restarts plasmashell only if something changed.
+# Syncs addons/ from this repo to the installed widget, and wallpaper-plugin/ to the installed
+# Atmosphere wallpaper (install-wallpaper.sh), without prompts or backups (the repo is your
+# history). Restarts plasmashell only if something changed.
 #
 # Usage:
 #   ./update.sh              update and restart plasmashell if needed
@@ -38,13 +39,21 @@ OPTS=(-a --delete --delete-excluded --itemize-changes --exclude-from="$EXCLUDE_F
 [[ "$DRY_RUN" = 1 ]] && OPTS+=(--dry-run)
 
 CHANGES="$(rsync "${OPTS[@]}" "$SRC/" "$DST/" | grep -v '^\.d' || true)"
+[[ -n "$CHANGES" ]] && echo "$CHANGES" | awk '{ if ($1 ~ /^\*deleting/) print "    - " $2; else print "    ~ " $2 }'
+
+# the Atmosphere wallpaper plugin (shares the effect layers and rain images)
+WP_ARGS=()
+[[ "$DRY_RUN" = 1 ]] && WP_ARGS+=(--dry-run)
+WP_OUT="$("$HERE/install-wallpaper.sh" "${WP_ARGS[@]}")"
+echo "$WP_OUT" | grep -v '^WALLPAPER-CHANGED$' || true
+if echo "$WP_OUT" | grep -q '^WALLPAPER-CHANGED$'; then
+    CHANGES="${CHANGES}${CHANGES:+$'\n'}wallpaper"
+fi
 
 if [[ -z "$CHANGES" ]]; then
     echo "✅ Already up to date."
     exit 0
 fi
-
-echo "$CHANGES" | awk '{ if ($1 ~ /^\*deleting/) print "    - " $2; else print "    ~ " $2 }'
 
 if [[ "$DRY_RUN" = 1 ]]; then
     echo ""

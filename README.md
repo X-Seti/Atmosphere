@@ -17,14 +17,17 @@ any existing Weather Widget Plus, so the stock widget does **not** need installi
 | Weather diary: notations with current weather, 5 entry formats, open in editor | Done |
 | Daily diary reminder popup at a chosen time | Done |
 | Auto-log rain/snow start and stop to the diary (toggle in right-click menu / settings) | Done |
-| Desktop atmosphere: rain, snow, wind, sun glint, night dimming | Done |
+| Desktop atmosphere: rain, snow, wind, sun glint | Done |
+| Midnight dimming: none at sunset, deepest around midnight, gone by sunrise (real sun times) | Done |
 | Wet-glass rain (beads, reflections, rivulets) | Done |
+| Atmosphere wallpaper: effects under the icons and panel; rain on glass bends your picture, frosts it, and running drops wipe clear channels | Done |
+| Idle: after a while with no input, rain/snow cover everything until you move the mouse | Planned - see [TODO](TODO.md) |
 | Test previews for rain / snow / sun / night | Done |
-| Hide effects for fullscreen apps or an exclude list | Done |
+| Hide effects for fullscreen apps or an exclude list (Wayland and X11, through KWin) | Done |
 | Theme-aware (light/dark) | Done |
-| Dynamic wallpapers by time/weather | Not working - see [TODO](TODO.md) |
-| Ambient weather sounds | Not working - see [TODO](TODO.md) |
-| "Feels like" hover tooltip | Not done - see [TODO](TODO.md) |
+| Dynamic wallpapers: morning / afternoon / evening / night images, darkened for the time of day, towards midnight and for rain/snow/heavy cloud | Done |
+| "Feels like" temperature in the hover tooltip | Done |
+| Ambient weather sounds | Planned - option shown but switched off until sounds are included |
 
 ## Install
 
@@ -35,6 +38,11 @@ cd Atmosphere/weather.widget.addons
 ```
 
 Then right-click the desktop or panel > **Add Widgets** > **Weather Widget Plus**.
+
+For the effects to sit *under* your desktop icons and panel (and for rain on glass), also
+right-click the desktop > **Desktop and Wallpaper** > Wallpaper type **Atmosphere**, and choose
+your picture there. The installer puts the wallpaper plugin in place for you
+(`./install-wallpaper.sh` does just that part).
 
 The installer backs up any existing `~/.local/share/plasma/plasmoids/weather.widget.plus`
 to `~/.local/share/atmosphere-widget/backups/<date>/` (newest 5 kept), installs the widget,
@@ -70,6 +78,39 @@ Settings > **Diary**:
   RAIN/SNOW STARTED and STOPPED entries. Also a tick-box in the widget's right-click menu
   ("Auto-log rain/snow to diary"). Your own notations and the daily popup are unaffected.
 
+## Atmosphere wallpaper
+
+A wallpaper plugin that shows your picture with the widget's live weather on it. Because Plasma
+draws icons, desktop widgets and panels on top of the wallpaper, they always stay sharp. Settings
+(Desktop and Wallpaper): picture, positioning, background colour, **Frost while raining**.
+
+With **Turn desktop into wet glass** on in the widget, rain becomes rain on glass: drops act as
+lenses (your picture upside down inside each one), the glass frosts and fills with tiny droplets,
+and drops that run down wipe channels you can see through, which mist over again. Snow, wind,
+sunshine and midnight dimming are drawn on the wallpaper too. While the wallpaper is in use the
+widget doesn't open its own full-screen overlay.
+
+## Desktop effects
+
+Settings > **Desktop Effects**:
+
+- Rain and snow start by themselves when your weather provider reports them (checked every
+  30 s and whenever new weather arrives); light rain, showers, drizzle and sleet count as rain.
+  **Test effect** previews rain, snow, sunshine or night without waiting for the weather.
+- **Midnight dimming** darkens the desktop gradually after sunset, most around midnight, and
+  lifts before sunrise, using the sunrise/sunset times from your weather data.
+- **Auto-hide** for an exclude list (vlc, mpv, steam, ...) and for fullscreen apps. A small
+  helper (`contents/code/window-watch.py`) asks KWin which window is active, so it works on
+  Wayland and X11. To find an app's name: run
+  `cat $XDG_RUNTIME_DIR/atmosphere-window.json` and click the app within a second.
+- **Dynamic wallpapers**: choose a morning, afternoon, evening and night image. Periods follow
+  sunrise/sunset (or fixed 06:00 / 12:00 / 17:00 / 20:00); each image is darkened for its time of
+  day, further towards midnight and for rain, snow or heavy cloud, and applied with Plasma's
+  `plasma-apply-wallpaperimage`. Darkened copies are kept in `~/.cache/atmosphere/` (newest 12).
+  Your wallpaper isn't put back when you switch this off - set it again in Plasma's settings.
+- **Feels like** adds the apparent temperature (from temperature, humidity and wind) to the
+  hover tooltip.
+
 Right-click menu: **Add a weather notation**, **Show notation log**, the auto-log toggle,
 effect previews, and desktop atmosphere / wet glass / exclude-list toggles.
 
@@ -77,14 +118,23 @@ effect previews, and desktop atmosphere / wet glass / exclude-list toggles.
 
 - KDE Plasma 6
 - `rsync` (installer)
-- Optional: `kdotool` (Wayland) or `xdotool` (X11) for the exclude-apps list;
-  Kate or Pluma, or set a custom editor, for opening the diary
+- For hiding effects over excluded / fullscreen apps: `python-dbus` and `python-gobject`
+  (Arch: `python-dbus python-gobject`; Debian/Ubuntu: `python3-dbus python3-gi`). Without
+  them it falls back to `kdotool` / `xdotool` (exclude list only)
+- For the Atmosphere wallpaper's shaders to match your Qt exactly: `qt6-shadertools` (`qsb`);
+  without it the bundled compiled shaders are used
+- For darkened dynamic wallpapers: ImageMagick (`magick` or `convert`); without it the
+  images are applied as they are
+- Kate or Pluma, or set a custom editor, for opening the diary
 
 ## Repository layout
 
 ```
 weather.widget.addons/
   addons/                 the complete widget (installed as weather.widget.plus)
+  wallpaper-plugin/       the Atmosphere wallpaper (installed as org.xseti.atmosphere)
+  install-wallpaper.sh    installs / updates the wallpaper (called by the scripts below)
+  wallpaper/Purple/       pictures
   install-addon.sh        install / reinstall with backup
   update.sh               quick sync from repo to installed widget
   verify-addon.sh         check the install
@@ -92,7 +142,7 @@ weather.widget.addons/
   install-exclude.txt     dev-only files not installed
   Changelog.md
   docs/                   icon mapping, water physics notes, original upstream README
-  tools/                  plasmareset, daily_logger.py, ds
+  tools/                  make_rain_assets.py (drop images), plasmareset, daily_logger.py, ds
 TODO.md
 functions_documentation.md
 ```

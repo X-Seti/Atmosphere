@@ -27,6 +27,7 @@ Item {
     property alias cfg_glassModeEnabled: glassModeCheckBox.checked
     property alias cfg_excludeApps: excludeAppsField.text
     property alias cfg_hideEffectsOnExcluded: hideExcludedCheckBox.checked
+    property alias cfg_hideEffectsOnFullscreen: hideFullscreenCheckBox.checked
     property string cfg_testEffectMode: "none"
     property alias cfg_soundEffectsEnabled: soundEffectsCheckBox.checked
     property alias cfg_wallpaperEffectsEnabled: wallpaperEffectsCheckBox.checked
@@ -173,6 +174,12 @@ Item {
             enabled: weatherEffectsCheckBox.checked && desktopAtmosphereCheckBox.checked
         }
 
+        CheckBox {
+            id: hideFullscreenCheckBox
+            text: "Hide effects while a fullscreen app is focused (videos, games)"
+            enabled: weatherEffectsCheckBox.checked && desktopAtmosphereCheckBox.checked
+        }
+
         TextArea {
             id: excludeAppsField
             Kirigami.FormData.label: "Exclude list:"
@@ -184,14 +191,14 @@ Item {
         }
 
         Label {
-            text: "Match is substring on the active window class / app id (case-insensitive). Examples: vlc, mpv, firefox, steam, obs, zoom, teams. Requires xdotool (X11) or kdotool."
+            text: "Matches part of the active window's app id / class (case-insensitive). Examples: vlc, mpv, firefox, steam, obs, zoom, teams. Works on Wayland and X11 through KWin (needs python-dbus and python-gobject)."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize
         }
 
         Label {
-            text: "Tip: run  xdotool getactivewindow getwindowclassname  in a terminal while the app is focused to see the name to add."
+            text: "Tip: with effects on, run  cat $XDG_RUNTIME_DIR/atmosphere-window.json  in a terminal, then click the app within a second - \"class\" is the name to add."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -207,11 +214,12 @@ Item {
             id: soundEffectsCheckBox
             text: "Enable weather sounds"
             Kirigami.FormData.label: "Sounds:"
-            enabled: weatherEffectsCheckBox.checked
+            // Disabled until sound files ship (contents/sounds/) - see TODO.md
+            enabled: false
         }
 
         Label {
-            text: "Ambient rain/wind sounds when conditions match (optional)"
+            text: "Ambient rain/wind sounds when conditions match - coming in a later version"
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -221,7 +229,7 @@ Item {
             id: feelsLikeTooltipCheckBox
             text: "Show Feels Like temperature on hover"
             Kirigami.FormData.label: "Tooltip:"
-            enabled: weatherEffectsCheckBox.checked
+            // a tooltip line, not a desktop effect - works with effects off
         }
 
         Item {

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "X-Seti (Mooheda)"
+            }
+        ],
+        "Description": "Your picture as the desktop background, with the Atmosphere weather widget's live weather on it: rain on glass, snow, sunshine and midnight dimming",
+        "Icon": "weather-showers",
+        "Id": "org.xseti.atmosphere",
+        "License": "GPL-2.0-or-later",
+        "Name": "Atmosphere",
+        "Version": "1.0",
+        "Website": "https://github.com/X-Seti/Atmosphere"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

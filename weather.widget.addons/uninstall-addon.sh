@@ -58,6 +58,12 @@ else
     fi
 fi
 
+# the Atmosphere wallpaper goes too (switch the desktop to another wallpaper type first)
+if [[ -d "$HOME/.local/share/plasma/wallpapers/org.xseti.atmosphere" ]]; then
+    echo "[+] Removing the Atmosphere wallpaper - pick another wallpaper type in Desktop and Wallpaper settings"
+    rm -rf "$HOME/.local/share/plasma/wallpapers/org.xseti.atmosphere"
+fi
+
 echo "[+] Restarting plasmashell"
 rm -rf "$HOME/.cache/plasmashell/qmlcache" 2>/dev/null || true
 if systemctl --user is-active plasma-plasmashell.service >/dev/null 2>&1; then

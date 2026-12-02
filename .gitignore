@@ -1,3 +1,11 @@
-```qml
+# Python
+__pycache__/
+*.pyc
 
-```
+# backups and editor leftovers
+*.bak.*
+*~
+*.swp
+
+# makepkg / packaging output
+dist/

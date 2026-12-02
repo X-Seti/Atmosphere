@@ -2,6 +2,42 @@
 
 All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Seti additions).
 
+## [2026-12-02] - Atmosphere wallpaper, rain on glass
+
+### Added
+- **Atmosphere wallpaper plugin** (`wallpaper-plugin/`, installed to
+  `~/.local/share/plasma/wallpapers/org.xseti.atmosphere` by `install-wallpaper.sh`, which
+  `install-addon.sh` and `update.sh` now call). Choose it as the wallpaper type in Desktop and
+  Wallpaper settings and pick your picture there. It draws all the weather effects *under* the
+  desktop icons, widgets and panels, so they stay sharp. Gets the weather from the widget via
+  `$XDG_RUNTIME_DIR/atmosphere-weather.json` (written every few seconds when it changes) and
+  answers with a heartbeat, so the widget hides its own full-screen overlay while it's in use.
+- **Rain on glass** (wallpaper + "Turn desktop into wet glass"): each drop is a lens showing your
+  picture upside down and shrunk (`effects/rain/droplens.frag`); the glass frosts - the picture
+  blurred - and gathers thousands of tiny droplets; running drops wipe partly clear, wavy channels
+  that mist over again in about a minute (`effects/rain/glass.frag`). Frost strength is in the
+  wallpaper settings (default 85%).
+- **Drop brightness** and **Drop contrast** sliders (-50 to +50, with reset) in the wallpaper
+  settings: adjust the raindrops (lens, rim, glint) without changing the frost or condensation.
+- Realistic drop images: mostly clear, dark refraction rim, light gathered low inside, one sharp
+  glint, 8 irregular shapes (some merged pairs); dense tileable condensation texture.
+  Made by `tools/make_rain_assets.py` (numpy + Pillow).
+- Shaders are recompiled with your own Qt's `qsb` at install time when available
+  (Arch: `qt6-shadertools`); the bundled `.qsb` files are the fallback.
+- Dynamic wallpapers hand their picture to the Atmosphere wallpaper when it's in use
+  (`atmosphere-dynamic-image`) instead of `plasma-apply-wallpaperimage`, which would switch the
+  desktop back to the plain image wallpaper.
+
+### Changed
+- The effects moved from `DesktopAtmosphere.qml` into `gui/AtmosphereLayers.qml`, shared by the
+  overlay window and the wallpaper. `DesktopAtmosphere.qml` is now the window plus the
+  hide-for-apps logic.
+
+### Fixed
+- Wet-glass drops teleporting: when a drop was absorbed by another, the physics loop carried on
+  and wrote its position into the next drop in the list (which then jumped, and painted a long
+  stray channel). Running drops also wandered sideways too much.
+
 ## [2026-12-02]
 
 ### Fixed
@@ -25,13 +61,39 @@ All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Se
   `~/` or `$HOME/` now work; each entry is written by one command (folder, header if new, entry)
   so nothing can run out of order; notes with quotes, `$`, or backticks are written as typed.
 - "Save & open" could open the editor before the new entry was written.
+- Rain looked upside down: wet-glass drops drew their trail below them (ahead of where they
+  were going); it is now above them, fading towards where the drop started. Streak rain now has
+  a bright head and a faded tail, leaning along its path.
+- Wind pushed rain streaks, snow and wind gusts the wrong way (a west wind blew them left);
+  wet glass already had it right. Wind gusts stay horizontal instead of turning vertical in
+  north/south winds.
 - Rain sound: with sounds on and no sound file (none ship yet) it retried every second for as
   long as it rained. Now it only plays when `contents/sounds/rain.mp3` exists, stops when
   sounds are switched off or the widget is removed, and the stop command no longer kills itself.
 - "Enable weather sounds" is greyed out ("coming in a later version") and sounds stay off
   whatever the saved setting, until sound files are included.
 
+### Added
+- **Midnight dimming**: the night dim now grows from nothing at sunset to its deepest around
+  midnight and fades before sunrise, using the provider's sunrise/sunset (fixed 06:00/20:00
+  without them); a little darker under heavy cloud. "Test night dimming" shows the deepest level.
+- **Dynamic wallpapers work**: the old `plasmoid-set-wallpaper` command didn't exist. Now uses
+  Plasma's `plasma-apply-wallpaperimage`; each period's image is darkened with ImageMagick by its
+  shade factor, more towards midnight, and 10% for rain/snow/heavy cloud (steps of 5%), cached in
+  `~/.cache/atmosphere/` (newest 12 kept). Re-applied only when the period, image or shade changes.
+- **"Use sunrise/sunset"** now sets the wallpaper periods: morning sunrise-12:00, afternoon
+  12:00 to 90 min before sunset, evening until an hour after sunset, then night.
+- **"Feels like" tooltip** works: apparent temperature (Steadman / BoM) from temperature,
+  humidity and wind for every provider; the option no longer depends on the effects switch.
+- **Hide effects for excluded and fullscreen apps on Wayland**: new `code/window-watch.py`
+  loads a small KWin script that reports the active window and fullscreen state (one copy per
+  session, stops with plasmashell). Falls back to `kdotool` / `xdotool` when KWin scripting
+  isn't available. New "Hide effects while a fullscreen app is focused" checkbox; with the
+  exclude list switched off, excluded apps no longer hide the effects.
+
 ### Changed
+- `install-addon.sh` checks for python-dbus/python-gobject, ImageMagick and
+  `plasma-apply-wallpaperimage` instead of xdotool/kdotool.
 - `install-exclude.txt`: files the widget doesn't load (`WeatherEffects.qml`,
   `weather_addon.qml`, `DemoEffects.qml`, `ConfigDemoEffects.qml`, `WaterPhysics.qml`) are no
   longer installed.

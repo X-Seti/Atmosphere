@@ -387,6 +387,21 @@ PlasmoidItem {
         temperatureStr = currentWeatherModel.temperature !== 9999 ? UnitUtils.getTemperatureNumberExt(currentWeatherModel.temperature, temperatureType) : '--'
     }
 
+    // "Feels like" (apparent temperature, Steadman / Australian BoM formula) from temperature,
+    // humidity and wind - works the same for every provider. Returns degrees C or null.
+    property bool feelsLikeOn: plasmoid.configuration.feelsLikeTooltipEnabled !== false
+    onFeelsLikeOnChanged: refreshTooltipSubText()
+    function feelsLikeC() {
+        if (!currentWeatherModel) return null
+        var t = Number(currentWeatherModel.temperature)
+        var rh = Number(currentWeatherModel.humidity)
+        var ws = Number(currentWeatherModel.windSpeedMps)
+        if (!isFinite(t) || t <= -9000 || !isFinite(rh) || rh <= 0 || rh > 100) return null
+        if (!isFinite(ws) || ws < 0) ws = 0
+        var e = rh / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t))     // vapour pressure, hPa
+        return t + 0.33 * e - 0.70 * ws - 4.0
+    }
+
     function refreshTooltipSubText() {
         if (currentWeatherModel === undefined || currentWeatherModel.nearFutureWeather.iconName === null || currentWeatherModel.count === 0) {
             return
@@ -399,6 +414,11 @@ PlasmoidItem {
         var subText = ""
         subText += "<br /><br /><font size=\"4\" style=\"font-family: weathericons;\">" + windDirectionIcon + "</font><font size=\"4\"> " + wind1 + "\u00B0 &nbsp; @ " + UnitUtils.getWindSpeedText(currentWeatherModel.windSpeedMps, windSpeedType) + "</font>"
         subText += "<br /><font size=\"4\">" + UnitUtils.getPressureText(currentWeatherModel.pressureHpa, pressureType) + "</font>"
+        if (feelsLikeOn) {
+            var feels = feelsLikeC()
+            if (feels !== null)
+                subText += "<br /><font size=\"4\">" + i18n("Feels like %1", UnitUtils.getTemperatureNumberExt(feels, temperatureType)) + "</font>"
+        }
         subText += "<br /><table>"
         if ((currentWeatherModel.humidity !== undefined) && (currentWeatherModel.cloudiness !== undefined)) {
             subText += "<tr>"
@@ -602,14 +622,68 @@ PlasmoidItem {
         return info.kind === "none" ? 0.4 : info.intensity
     }
 
+    // ---- Share the weather with the Atmosphere wallpaper plugin ----
+    // The wallpaper draws the same effects under the desktop icons (rain on glass bends the
+    // picture). It reads $XDG_RUNTIME_DIR/atmosphere-weather.json and writes a heartbeat to
+    // atmosphere-wallpaper.json; while that is fresh, our own overlay window stays hidden.
+    property bool wallpaperPluginActive: false
+    property string lastWeatherJson: ""
+    property double lastWeatherWrite: 0
+    function weatherStateJson() {
+        return JSON.stringify({
+            enabled: weatherEffectsOn && desktopAtmosphereOn,
+            particles: particleEffectsOn,
+            glass: plasmoid.configuration.glassModeEnabled === true,
+            raining: isRaining, snowing: isSnowing, clear: isClearSky, day: isDaytime,
+            nightDepth: Math.round(nightDepth * 100) / 100,
+            intensity: Math.round(calculateRainIntensity() * 100) / 100,
+            windAngle: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0,
+            windSpeed: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0,
+            cloudiness: (weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.cloudiness) || 0) : 0
+        })
+    }
+    Plasma5Support.DataSource {
+        id: weatherShare
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName)
+            var hb = 0
+            try { hb = Number(JSON.parse((data["stdout"] || "").trim()).t) || 0 } catch (e) {}
+            main.wallpaperPluginActive = hb > 0 && (Date.now() / 1000 - hb) < 15
+        }
+    }
+    Timer {
+        interval: 3000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            var json = main.weatherStateJson()
+            var now = Date.now()
+            var cmd = "d=\"${XDG_RUNTIME_DIR:-/tmp}\"; "
+            if (json !== main.lastWeatherJson || now - main.lastWeatherWrite > 30000) {
+                // JSON of numbers and booleans only - no quotes to escape
+                var withTime = json.replace(/^\{/, "{\"t\":" + Math.floor(now / 1000) + ",")
+                cmd += "printf '%s' '" + withTime + "' > \"$d/atmosphere-weather.json.tmp\" && "
+                     + "mv -f \"$d/atmosphere-weather.json.tmp\" \"$d/atmosphere-weather.json\"; "
+                main.lastWeatherJson = json
+                main.lastWeatherWrite = now
+            }
+            cmd += "cat \"$d/atmosphere-wallpaper.json\" 2>/dev/null # atmosphere-share"
+            weatherShare.connectSource(cmd)
+        }
+    }
+
     DiaryUI.DesktopAtmosphere {
         id: desktopAtmosphere
-        masterEnabled: weatherEffectsOn && desktopAtmosphereOn
+        masterEnabled: weatherEffectsOn && desktopAtmosphereOn && !main.wallpaperPluginActive
         particlesEnabled: particleEffectsOn
         isRaining: main.isRaining
         isSnowing: main.isSnowing
         isClearSky: main.isClearSky
         isDaytime: main.isDaytime
+        nightDepth: main.nightDepth
         rainIntensity: calculateRainIntensity()
         windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
         windSpeed: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windSpeedMps) || 0) : 0
@@ -653,43 +727,111 @@ PlasmoidItem {
     onSoundEnabledChanged: updateRainSound()
     Component.onDestruction: if (isPlayingSound) stopRainSound()
 
-    // === Dynamic Wallpaper Handler ===
-    Timer {
-        id: wallpaperTimer
-        interval: 300000
-        running: (plasmoid.configuration.weatherEffectsEnabled !== undefined ? plasmoid.configuration.weatherEffectsEnabled : true) &&
-                 (plasmoid.configuration.wallpaperEffectsEnabled !== undefined ? plasmoid.configuration.wallpaperEffectsEnabled : false)
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            updateDynamicWallpaper()
+    // === Sun times, midnight dimming, dynamic wallpaper ===
+
+    // Today's sunrise / sunset as minutes after local midnight, from the weather data.
+    // Returns null when the provider hasn't sent them (or the placeholder 2000-01-01 is in).
+    function sunTimes() {
+        if (!currentWeatherModel) return null
+        var r = new Date(currentWeatherModel.sunRise), st = new Date(currentWeatherModel.sunSet)
+        if (isNaN(r.getTime()) || isNaN(st.getTime()) || r.getFullYear() < 2001 || st.getFullYear() < 2001)
+            return null
+        var rise = r.getHours() * 60 + r.getMinutes()
+        var set = st.getHours() * 60 + st.getMinutes()
+        if (set <= rise) return null          // polar day/night or bad data
+        return { rise: rise, set: set }
+    }
+
+    // How deep into the night it is: 0 by day, rising from sunset to 1 around the middle of the
+    // night (local midnight-ish), falling back to 0 at sunrise. Fixed 06:00 / 20:00 without sun times.
+    function nightDepthAt(date) {
+        var t = date.getHours() * 60 + date.getMinutes()
+        var sun = sunTimes() || { rise: 360, set: 1200 }
+        if (t >= sun.rise && t < sun.set) return 0
+        var length = (sun.rise + 1440) - sun.set                 // minutes of night
+        var into = (t >= sun.set) ? t - sun.set : t + 1440 - sun.set
+        var d = Math.sin(Math.PI * Math.min(1, into / length))   // 0 .. 1 .. 0
+        return Math.min(1, d * 1.4)                              // a broad dark spell around midnight
+    }
+    property real nightDepth: { weatherTick
+                                return (testEffectMode === "night") ? 1.0
+                                     : (testEffectMode === "clear") ? 0.0
+                                     : nightDepthAt(new Date()) }
+
+    // Dynamic wallpaper: picks the morning / afternoon / evening / night image, darkens it for the
+    // time of day (deeper towards midnight) and the weather, and applies it with Plasma's own
+    // plasma-apply-wallpaperimage. Shaded copies go in ~/.cache/atmosphere/ (needs ImageMagick;
+    // without it the image is applied unshaded). Only re-applied when the choice changes.
+    property bool wallpaperOn: weatherEffectsOn && plasmoid.configuration.wallpaperEffectsEnabled === true
+    property string lastWallpaperKey: ""
+
+    function wallpaperPeriod(date) {
+        var t = date.getHours() * 60 + date.getMinutes()
+        var sun = (plasmoid.configuration.useSunriseSunset !== false) ? sunTimes() : null
+        if (sun && sun.rise < 720) {
+            var eveningStart = Math.max(780, sun.set - 90)        // 90 min before sunset, not before 13:00
+            if (t >= sun.rise && t < 720) return "Morning"
+            if (t >= 720 && t < eveningStart) return "Afternoon"
+            if (t >= eveningStart && t < sun.set + 60) return "Evening"
+            return "Night"
         }
+        if (t >= 360 && t < 720) return "Morning"
+        if (t >= 720 && t < 1020) return "Afternoon"
+        if (t >= 1020 && t < 1200) return "Evening"
+        return "Night"
     }
 
     function updateDynamicWallpaper() {
-        var hour = new Date().getHours()
-        var wpPath = ""
-        var shade = 1.0
+        if (!wallpaperOn) return
+        var now = new Date()
+        var period = wallpaperPeriod(now)
+        var path = (plasmoid.configuration["wallpaper" + period] || "").toString().replace(/^file:\/\//, "")
+        if (path === "") return
+        var shade = Number(plasmoid.configuration["shadeFactor" + period])
+        if (!isFinite(shade) || shade <= 0) shade = 1.0
+        if (period === "Night")                                   // deeper around midnight
+            shade *= (1.0 - 0.3 * nightDepthAt(now))
+        var info = currentEffectInfo()
+        if (info.kind !== "none" || (currentWeatherModel && Number(currentWeatherModel.cloudiness) >= 85))
+            shade *= 0.9                                          // rain, snow, heavy cloud
+        shade = Math.max(0.2, Math.min(1.0, Math.round(shade * 20) / 20))   // steps of 5%
+        var key = period + "|" + path + "|" + shade + "|" + wallpaperPluginActive
+        if (key === lastWallpaperKey) return
+        lastWallpaperKey = key
 
-        if (hour >= 6 && hour < 12) {
-            wpPath = plasmoid.configuration.wallpaperMorning || ""
-            shade = plasmoid.configuration.shadeFactorMorning || 1.0
-        } else if (hour >= 12 && hour < 17) {
-            wpPath = plasmoid.configuration.wallpaperAfternoon || ""
-            shade = plasmoid.configuration.shadeFactorAfternoon || 1.0
-        } else if (hour >= 17 && hour < 20) {
-            wpPath = plasmoid.configuration.wallpaperEvening || ""
-            shade = plasmoid.configuration.shadeFactorEvening || 1.0
-        } else {
-            wpPath = plasmoid.configuration.wallpaperNight || ""
-            shade = plasmoid.configuration.shadeFactorNight || 1.0
+        var pct = Math.round(shade * 100)
+        var cmd = "src=" + Diary.shPath(path) + "; [ -f \"$src\" ] || exit 0; "
+                + "dir=\"$HOME/.cache/atmosphere\"; mkdir -p \"$dir\"; out=\"$src\"; "
+        if (pct < 100) {
+            cmd += "id=$(printf '%s' \"$src\" | md5sum | cut -c1-10); "
+                 + "cand=\"$dir/wallpaper-$id-" + pct + ".jpg\"; "
+                 + "if [ -f \"$cand\" ]; then out=\"$cand\"; "
+                 + "elif command -v magick >/dev/null 2>&1 && magick \"$src\" -modulate " + pct + " -quality 92 \"$cand\"; then out=\"$cand\"; "
+                 + "elif command -v convert >/dev/null 2>&1 && convert \"$src\" -modulate " + pct + " -quality 92 \"$cand\"; then out=\"$cand\"; fi; "
+                 + "[ \"$out\" = \"$cand\" ] && touch \"$cand\"; "
+                 + "ls -t \"$dir\"/wallpaper-*.jpg 2>/dev/null | tail -n +13 | xargs -r rm -f; "
         }
-
-        if (wpPath !== "") {
-            var cmd = "plasmoid-set-wallpaper \"" + wpPath + "\" " + shade
-            executable.exec(cmd)
-        }
+        if (wallpaperPluginActive)       // the Atmosphere wallpaper shows it (keeps the rain on it)
+            cmd += "printf '%s' \"$out\" > \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-dynamic-image\" # atmosphere-wallpaper"
+        else
+            cmd += "plasma-apply-wallpaperimage \"$out\" >/dev/null 2>&1 # atmosphere-wallpaper"
+        executable.exec(cmd)
     }
+
+    Timer {
+        id: wallpaperTimer
+        interval: 60000              // cheap: only applies when period / image / shade changes
+        running: main.wallpaperOn
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: main.updateDynamicWallpaper()
+    }
+    onWallpaperOnChanged: {
+        lastWallpaperKey = ""
+        if (!wallpaperOn)             // the Atmosphere wallpaper goes back to its own picture
+            executable.exec(": > \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-dynamic-image\" # atmosphere-wallpaper-off")
+    }
+    onWallpaperPluginActiveChanged: lastWallpaperKey = ""
 
     // Daily weather-notes reminder and precipitation transition logger.
     // Transition times are detection times based on the provider's update cadence,

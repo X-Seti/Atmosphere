@@ -2,26 +2,21 @@
 
 Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`.
 
+## Next
+
+- [ ] **Idle: wet everything** - after a set time with no input (and only while it rains or
+  snows), a frosted layer with the effects covers *everything*, windows, icons and panels
+  included, using KWin's blur; moving the mouse or pressing a key removes it at once and only the
+  wallpaper stays wet. Idle time from `org.freedesktop.ScreenSaver.GetSessionIdleTime`; the layer
+  as a top-level (OSD) Plasma dialog with blur behind it, drawing `AtmosphereLayers`.
+- [ ] Atmosphere wallpaper: test on a real Plasma 6 desktop (rendered offscreen with Mesa so far).
+
 ## Broken / not working
 
-- [ ] **Dynamic wallpapers** - `main.qml` and `ui/gui/WeatherEffects.qml` run
-  `plasmoid-set-wallpaper "<path>" <shade>`, which isn't a real command and isn't shipped
-  here, so wallpaper changes silently do nothing. Plasma 6 has `plasma-apply-wallpaperimage <file>`.
-  The brightness/shade step needs ImageMagick (`magick ... -modulate`) to write a shaded copy first.
 - [ ] **Ambient sounds** - kept as an option but switched off (greyed out in Desktop Effects)
   until sounds ship. To enable: add CC0 rain/wind/snow sounds (and credits) in
   `contents/sounds/`, set `soundsAvailable: true` in `main.qml` and remove `enabled: false`
   from the checkbox in `ui/config/ConfigEffects.qml`.
-- [ ] **"Feels like" hover tooltip** - `feelsLikeTooltipEnabled` is in `main.xml` and the
-  Effects settings page, but nothing in the UI reads it.
-- [ ] **"Use sunrise/sunset" for wallpapers** (`useSunriseSunset`) - saved but not used; the
-  wallpaper times are fixed hours.
-- [ ] **Hide effects for excluded apps** only works where `xdotool` (X11 windows) or `kdotool`
-  is installed; on Wayland without `kdotool` nothing is hidden. The settings tip only mentions
-  `xdotool`.
-- [ ] **Hide effects for fullscreen apps** (`hideEffectsOnFullscreen`, default on) has no
-  checkbox and no code behind it - only the exclude list is checked.
-
 ## Clean-up
 
 - [ ] Delete files the widget doesn't load (already kept out of installs): `ui/gui/WeatherEffects.qml`,
@@ -37,7 +32,6 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
 - [ ] Retire `restore2stock.sh` - points at `~/GitHub/Atmosphere/weather.widget.plus`, which no
   longer exists; `uninstall-addon.sh` restores the pre-install backup instead.
 - [ ] `docs/WATERPHYSICS-INSTALLATION.md` describes the old patch-based install.
-- [ ] `.gitignore` contains only an empty code fence - add `__pycache__/`, `*.bak.*`, etc.
 - [ ] `functions_documentation.md` still describes the removed `AtmosphereWidget-v1.0-Sunrise` copy.
 
 ## Ideas / later
@@ -52,6 +46,12 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
 
 ## Done
 
+- [x] Atmosphere wallpaper plugin with rain on glass (lens drops, frost, condensation, wiped
+  channels), shared `AtmosphereLayers.qml`, realistic drop images, drop-merge teleport bug,
+  `.gitignore` - Dec 2026
+- [x] Dynamic wallpapers (plasma-apply-wallpaperimage, ImageMagick shading, sunrise/sunset
+  periods), midnight dimming, "Feels like" tooltip, hide effects for excluded / fullscreen apps
+  on Wayland (KWin helper `code/window-watch.py`) - Dec 2026
 - [x] Desktop effects start for real rain/snow (stale bindings), Met.no rain/snow detection,
   swapped day/night, diary path `$HOME`/`~`, rain-sound loop - Dec 2026
 
