@@ -756,7 +756,7 @@ PlasmoidItem {
     }
     // when real rain last stopped (rainbows, steam off puddles)
     property double rainEndedAt: 0
-    onIsRainingChanged: if (!isRaining && testEffectMode === "none") rainEndedAt = Date.now()
+    // (the change handler for isRaining is further down, with the rain sound)
 
     // Music (Global Player): rain on glass reacts to the bass while it plays
     property real musicLevel: 0
@@ -895,7 +895,10 @@ PlasmoidItem {
         // [r] etc. so the patterns don't match this shell's own command line
         executable.exec("pkill -f 'atmosphere-[r]ain' ; pkill -f 'pa[p]lay.*rain.mp3' ; pkill -f 'mp[g]123.*rain.mp3' ; true")
     }
-    onIsRainingChanged: updateRainSound()
+    onIsRainingChanged: {
+        if (!isRaining && testEffectMode === "none") rainEndedAt = Date.now()   // rainbows, steam
+        updateRainSound()
+    }
     onSoundEnabledChanged: updateRainSound()
     Component.onDestruction: if (isPlayingSound) stopRainSound()
 
