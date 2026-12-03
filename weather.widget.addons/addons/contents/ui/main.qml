@@ -578,6 +578,12 @@ PlasmoidItem {
 
     // none | rain | snow | clear | night  (from Desktop Effects config)
     property string testEffectMode: plasmoid.configuration.testEffectMode || "none"
+    // effects clear in seconds (not minutes) for a couple of minutes after a test preview
+    property double testLeftAt: 0
+    onTestEffectModeChanged: {
+        if (testEffectMode === "none") testLeftAt = Date.now()
+        snowCaps.reset()                    // test snow, ice and puddles go straight away
+    }
 
     // currentWeatherModel / currentPlace are plain JS objects that the providers change in
     // place, which QML can't see. weatherTick is bumped whenever new weather is in (and every
@@ -593,13 +599,17 @@ PlasmoidItem {
     property var effectNow: { weatherTick; return currentEffectInfo() }
 
     function testIs(list) { return list.indexOf(testEffectMode) >= 0 }
-    property bool isRaining: testIs(["rain", "thunder", "warning"]) || (testEffectMode === "none" && effectNow.kind === "rain")
+    property bool isRaining: testIs(["rain", "thunder", "warning", "idle", "hail", "sleet", "freezing"]) || (testEffectMode === "none" && effectNow.kind === "rain")
     property bool isSnowing: testIs(["snow", "icicles", "windy"]) || (testEffectMode === "none" && effectNow.kind === "snow")
     property bool isClearSky: testIs(["clear", "sunrise", "sunset", "moon", "summernight", "spring"])
                               || (testEffectMode === "none" && effectNow.clear)
+    // test previews show in daylight (setting, on by default) - except the night ones
+    readonly property bool testInDaylight: testEffectMode !== "none" && !testIs(["night", "moon", "summernight", "meteors", "planets", "aurora", "bats", "fireworks", "halloween", "christmas", "lunareclipse"])
+                                           && (plasmoid.configuration.testDaylight !== false
+                                               || testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast"]))
     property bool isDaytime: { weatherTick
-                               return testIs(["night", "moon", "summernight"]) ? false
-                                    : testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast"]) ? true
+                               return testIs(["night", "moon", "summernight", "meteors", "planets", "aurora", "bats", "fireworks", "halloween", "christmas", "lunareclipse"]) ? false
+                                    : testInDaylight ? true
                                     : checkIsDaytime() }
 
     // Used by the diary's rain/snow logging (called directly, always fresh)
@@ -721,6 +731,33 @@ PlasmoidItem {
     }
     onSkyChanged: if (testEffectMode === "none") checkNotifications()
 
+    // ---- aurora: the planetary K-index from NOAA's Space Weather Prediction Center (every 30 min) ----
+    property real kpIndex: 0
+    function fetchKp() {
+        var x = new XMLHttpRequest()
+        x.onreadystatechange = function() {
+            if (x.readyState !== 4 || x.status !== 200) return
+            try {
+                var j = JSON.parse(x.responseText), last = j[j.length - 1]
+                var v = Array.isArray(last) ? parseFloat(last[1])
+                      : parseFloat(last.Kp !== undefined ? last.Kp : (last.kp_index !== undefined ? last.kp_index : last.kp))
+                if (isFinite(v)) main.kpIndex = v
+            } catch (e) {}
+        }
+        x.open("GET", "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json")
+        x.send()
+    }
+    Timer {
+        interval: 30 * 60 * 1000
+        running: weatherEffectsOn && cfgOn("auroraEnabled")
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: main.fetchKp()
+    }
+    // when real rain last stopped (rainbows, steam off puddles)
+    property double rainEndedAt: 0
+    onIsRainingChanged: if (!isRaining && testEffectMode === "none") rainEndedAt = Date.now()
+
     // Music (Global Player): rain on glass reacts to the bass while it plays
     property real musicLevel: 0
     Plasma5Support.DataSource {
@@ -764,6 +801,47 @@ PlasmoidItem {
         shadowsWanted: weatherEffectsOn && desktopAtmosphereOn && main.wallpaperPluginActive
                        && cfgOn("windowShadowsEnabled") && main.isClearSky && main.isDaytime
     }
+
+    // Idle: leave the computer alone while it rains or snows and the weather covers everything,
+    // until the mouse moves
+    DiaryUI.IdleWet {
+        wanted: weatherEffectsOn && desktopAtmosphereOn && cfgOn("idleWetEnabled") && (main.isRaining || main.isSnowing)
+        minutes: Number(plasmoid.configuration.idleWetMinutes) || 3
+        testFast: testEffectMode !== "none"
+        seeThrough: cfgOn("idleSeeThrough")
+        excludeApps: plasmoid.configuration.excludeApps || ""
+        hideOnExcludedFocus: plasmoid.configuration.hideEffectsOnExcluded !== false
+        hideOnFullscreen: plasmoid.configuration.hideEffectsOnFullscreen !== false
+        raining: main.isRaining
+        snowing: main.isSnowing
+        particles: particleEffectsOn
+        rainIntensity: calculateRainIntensity()
+        windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
+        windSpeed: main.sky.windSpeed
+        cloudiness: main.sky.cloudiness
+        isDaytime: main.isDaytime
+        frost: (plasmoid.configuration.glassFrost !== undefined ? Number(plasmoid.configuration.glassFrost) : 85) / 100
+        dropBrightness: (Number(plasmoid.configuration.dropBrightness) || 0) / 100
+        dropContrast: (Number(plasmoid.configuration.dropContrast) || 0) / 100
+        sky: main.sky
+        musicLevel: main.musicLevel
+    }
+
+    // night: dim the desktop icons a little (the wallpaper can't reach them; windows and panels
+    // aren't touched)
+    DiaryUI.NightDim {
+        wanted: main.skyOnDimLayer
+        amount: main.iconDimAmount
+        nightDepth: main.nightDepth
+        skyInfo: main.sky
+        isDaytime: main.isDaytime
+        isClearSky: main.isClearSky
+        wet: main.isRaining || main.isSnowing
+        moonStarsOn: cfgOn("moonStarsEnabled")
+    }
+    readonly property real iconDimAmount: (plasmoid.configuration.nightIconDim !== undefined ? Number(plasmoid.configuration.nightIconDim) : 30) / 100
+    // the icon-dimming layer is in use: it draws the moon and stars (above the dimming), the wallpaper doesn't
+    readonly property bool skyOnDimLayer: weatherEffectsOn && desktopAtmosphereOn && main.wallpaperPluginActive && iconDimAmount > 0
 
     DiaryUI.DesktopAtmosphere {
         id: desktopAtmosphere
@@ -845,12 +923,19 @@ PlasmoidItem {
         var length = (sun.rise + 1440) - sun.set                 // minutes of night
         var into = (t >= sun.set) ? t - sun.set : t + 1440 - sun.set
         var d = Math.sin(Math.PI * Math.min(1, into / length))   // 0 .. 1 .. 0
-        return Math.min(1, d * 1.4)                              // a broad dark spell around midnight
+        if (plasmoid.configuration.nightCurve === "midnight")
+            return Math.min(1, d * 1.4)                          // a broad dark spell around midnight
+        // real twilight, from how far the sun is below the horizon: darkening through civil
+        // twilight (to -6 degrees), dark by -12, a touch deeper by -18 (astronomical night)
+        var alt = WeatherMap.sunSky(date, placeLatitude(), placeLongitude()).alt
+        if (alt >= 0.5) return 0
+        var k = Math.min(1, (0.5 - alt) / 12.5)
+        return k * k * (3 - 2 * k) * (0.9 + 0.1 * Math.min(1, Math.max(0, (-12 - alt) / 6)))
     }
     property real nightDepth: { weatherTick
-                                return testIs(["night", "moon"]) ? 1.0
-                                     : testEffectMode === "summernight" ? 0.8
-                                     : testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast"]) ? 0.0
+                                return testIs(["night", "moon", "meteors", "planets", "aurora", "fireworks", "christmas", "lunareclipse"]) ? 1.0
+                                     : testIs(["summernight", "bats", "halloween"]) ? 0.8
+                                     : testInDaylight ? 0.0
                                      : nightDepthAt(new Date()) }
 
     // ---- everything else the sky / air / season / window effects need, in one object ----
@@ -859,6 +944,28 @@ PlasmoidItem {
         var id = currentPlace && currentPlace.identifier ? String(currentPlace.identifier) : ""
         var m = id.match(/lat(?:itude)?=(-?[0-9.]+)/)
         return m ? Number(m[1]) : 52                      // OpenWeatherMap ids: assume the north
+    }
+    function placeLongitude() {
+        var id = currentPlace && currentPlace.identifier ? String(currentPlace.identifier) : ""
+        var m = id.match(/lon(?:gitude)?=(-?[0-9.]+)/)
+        return m ? Number(m[1]) : 0
+    }
+    // which autumn leaves fall: UK & Europe, USA or Canada (from the place, or chosen)
+    function leafRegion() {
+        var c = plasmoid.configuration.leafSet || "auto"
+        if (c !== "auto") return c
+        var lat = placeLatitude(), lon = placeLongitude()
+        if (lon < -50 && lon > -170 && lat > 15) {                     // North America
+            if (lon < -141) return "us"                                  // Alaska
+            if (lat >= 49) return "ca"
+            if (lon > -95 && lon <= -84.3 && lat >= 48) return "ca"      // north shore of Lake Superior
+            if (lon > -84.3 && lat >= 45 && !(lon > -71.1 && lat < 47.5)) return "ca"   // Ontario, Quebec (not Maine)
+            if (lon > -82.4 && lon < -79 && lat >= 42.25) return "ca"   // southern Ontario
+            if (lon > -79 && lon < -76.3 && lat >= 43.6) return "ca"     // Lake Ontario's north shore
+            if (lon > -67 && lat >= 43.4) return "ca"                    // Maritimes
+            return "us"
+        }
+        return "uk"
     }
     function cfgOn(key) { return plasmoid.configuration[key] !== false }
     property var sky: { weatherTick
@@ -890,7 +997,44 @@ PlasmoidItem {
             season: WeatherMap.season(now, placeLatitude()),
             frostSpeed: 1, iceSpeed: 1
         }
-        if (m !== "none") { o.fog = false; o.thunder = false; o.severe = false; o.rainSoon = false; o.sunGlow = 0 }
+        // the moon's real place in the sky: across the desktop from the east horizon to the west
+        o.moon = WeatherMap.moonSky(now, placeLatitude(), placeLongitude())
+        // ... and the sun, planets, meteors, eclipses; aurora; what's falling; dates; living things
+        var lat = placeLatitude(), lon = placeLongitude()
+        var ast = WeatherMap.skyNow(now, lat, lon)
+        o.sun = ast.sun; o.planets = ast.planets; o.meteors = ast.meteors
+        o.solarEclipse = ast.solarEclipse; o.lunarEclipse = ast.lunarEclipse
+        o.kp = main.kpIndex
+        o.aurora = Math.round(WeatherMap.auroraStrength(main.kpIndex, lat, lon) * 100) / 100
+        o.humidity = cm ? (Number(cm.humidity) || 0) : 0
+        o.rainEndedMin = main.rainEndedAt > 0 ? Math.round((now - main.rainEndedAt) / 60000) : 9999
+        o.hail = e.hail === true
+        o.sleet = e.sleet === true
+        o.freezing = e.freezing === true || (e.kind === "rain" && temp <= 0)
+        o.events = WeatherMap.calendarEvents(now, leafRegion())
+        var sa = ast.sun.alt, wetNow = e.kind !== "none", am = now.getHours() < 12
+        o.life = {
+            birds: !wetNow && sa > -4 && sa < 10 && wind < 14,
+            murmuration: !wetNow && !am && (o.season === "winter" || now.getMonth() === 10) && sa > -3 && sa < 4 && cloud < 90,
+            swifts: !wetNow && !am && o.season === "summer" && sa > -1 && sa < 14 && temp >= 15,
+            bats: !wetNow && (o.season === "summer" || (o.season === "spring" && temp >= 10) || o.events.halloween)
+                  && sa < -2 && sa > -14 && temp >= 8,
+            butterflies: !wetNow && (o.season === "summer" || o.season === "spring") && sa > 15 && temp >= 17 && cloud < 60 && wind < 8
+        }
+        // a rainbow: low sun after (or in light) rain; steam off puddles; dew; heat shimmer
+        o.rainbow = (!wetNow && o.rainEndedMin < 30 && sa > 1 && sa < 41 && cloud < 80) ? Math.round((1 - o.rainEndedMin / 30) * 100) / 100
+                  : (e.kind === "rain" && e.intensity <= 0.4 && cloud < 60 && sa > 1 && sa < 41) ? 0.5 : 0
+        o.steam = (!wetNow && o.rainEndedMin < 60 && sa > 5 && cloud < 60 && temp >= 8) ? Math.round((1 - o.rainEndedMin / 60) * 100) / 100 : 0
+        o.dew = (!wetNow && am && sa > -3 && sa < 12 && cloud < 50 && temp > 1 && temp < 22 && o.humidity >= 85)
+                ? Math.round((1 - Math.max(0, sa) / 12) * 100) / 100 : 0
+        o.heat = (temp >= 28 && sa > 10 && cloud < 60) ? Math.round(Math.min(1, (temp - 27) / 6) * 100) / 100 : 0
+        if (m !== "none") { o.fog = false; o.thunder = false; o.severe = false; o.rainSoon = false; o.sunGlow = 0
+                            o.rainbow = 0; o.steam = 0; o.dew = 0; o.heat = 0; o.aurora = 0; o.hail = false; o.sleet = false
+                            o.freezing = false; o.solarEclipse = null; o.lunarEclipse = null
+                            o.life = { birds: false, murmuration: false, swifts: false, bats: false, butterflies: false }
+                            o.events = { fireworks: 0, occasion: "", halloween: false, christmas: false, santa: false }
+                            o.meteors = { rate: 6, shower: "" }
+                            if (main.testInDaylight && o.sun.alt < 8) o.sun = { x: 0.45, alt: 32, az: 175 } }
         if (m === "fog") { o.fog = true; o.cloudiness = 90 }
         else if (m === "frost") { o.temperature = -6; o.frostSpeed = 20 }
         else if (m === "thunder") { o.thunder = true; o.cloudiness = 95 }
@@ -898,7 +1042,10 @@ PlasmoidItem {
         else if (m === "sunset") { o.dayProgress = 0.96; o.nightProgress = -1; o.sunGlow = 1; o.cloudiness = 10 }
         else if (m === "clear") { o.dayProgress = 0.5; o.nightProgress = -1; o.cloudiness = 0 }
         else if (m === "overcast") { o.cloudiness = 100 }
-        else if (m === "night" || m === "moon") { o.dayProgress = -1; o.nightProgress = 0.5; o.cloudiness = 0 }
+        else if (m === "night" || m === "moon") {
+            o.dayProgress = -1; o.nightProgress = 0.5; o.cloudiness = 0
+            if (m === "moon" && o.moon.alt < 15) { o.moon.alt = 35; o.moon.x = 0.4 }   // make sure it's up
+        }
         else if (m === "autumn") { o.season = "autumn"; o.windSpeed = Math.max(o.windSpeed, 5) }
         else if (m === "spring") { o.season = "spring"; o.cloudiness = 20; o.dayProgress = 0.4; o.nightProgress = -1 }
         else if (m === "summernight") { o.season = "summer"; o.temperature = 18; o.dayProgress = -1; o.nightProgress = 0.3; o.cloudiness = 10 }
@@ -907,11 +1054,62 @@ PlasmoidItem {
         else if (m === "icicles") { o.temperature = -5; o.iceSpeed = 20 }
         else if (m === "windy") { o.windSpeed = 16 }
         else if (m === "rain" || m === "snow") { o.iceSpeed = 10 }      // puddles / drifts quicker
+        else if (m === "clouds") { o.cloudiness = 55; o.windSpeed = Math.max(o.windSpeed, 7); o.sun = { x: 0.3, alt: 30, az: 150 } }
+        else if (m === "meteors") { o.meteors = { rate: 900, shower: "Geminids" }; o.cloudiness = 0 }
+        else if (m === "rainbow") { o.rainbow = 1; o.cloudiness = 30; o.sun = { x: -0.08, alt: 14, az: 75 } }
+        else if (m === "planets") {
+            o.cloudiness = 0
+            o.planets = [{ name: "venus", x: 0.82, alt: 12, mag: -4.4 }, { name: "jupiter", x: 0.35, alt: 38, mag: -2.4 },
+                         { name: "mars", x: 0.55, alt: 26, mag: -0.6 }, { name: "saturn", x: 0.68, alt: 18, mag: 0.6 }] }
+        else if (m === "aurora") { o.aurora = 1; o.cloudiness = 0 }
+        else if (m === "hail") { o.hail = true; o.thunder = true; o.cloudiness = 95 }
+        else if (m === "sleet") { o.sleet = true; o.temperature = 1 }
+        else if (m === "freezing") { o.freezing = true; o.temperature = -2 }
+        else if (m === "heat") { o.heat = 1; o.temperature = 32; o.cloudiness = 5; o.sun = { x: 0.5, alt: 55, az: 180 } }
+        else if (m === "dew") { o.dew = 1; o.cloudiness = 10; o.sun = { x: 0.05, alt: 3, az: 95 } }
+        else if (m === "steam") { o.steam = 1; o.cloudiness = 30; o.sun = { x: 0.4, alt: 25, az: 160 } }
+        else if (m === "birds") { o.life.birds = true; o.cloudiness = 20; o.sun = { x: 0.95, alt: 4, az: 260 } }
+        else if (m === "murmuration") { o.life.murmuration = true; o.cloudiness = 30; o.sun = { x: 0.95, alt: 1, az: 255 } }
+        else if (m === "bats") { o.life.bats = true; o.season = "summer"; o.temperature = 16 }
+        else if (m === "butterflies") { o.life.butterflies = true; o.season = "summer"; o.temperature = 23; o.cloudiness = 10 }
+        else if (m === "fireworks") { o.events.fireworks = 1; o.events.occasion = "Test"; o.cloudiness = 10 }
+        else if (m === "halloween") { o.events.halloween = true; o.life.bats = true; o.season = "autumn" }
+        else if (m === "christmas") { o.events.christmas = true; o.events.santa = true; o.cloudiness = 0
+                                      if (o.moon.alt < 15) { o.moon.alt = 35; o.moon.x = 0.4 } }
+        else if (m === "solareclipse") { o.solarEclipse = { cover: 0.86, ratio: 1.03, angle: 60, sep: 0.15 }
+                                         o.sun = { x: 0.5, alt: 35, az: 180 }; o.cloudiness = 5 }
+        else if (m === "lunareclipse") { o.lunarEclipse = { type: "total", umbra: 1, dim: 0.2, side: 1 }; o.cloudiness = 0
+                                         if (o.moon.alt < 15) { o.moon.alt = 35; o.moon.x = 0.4 } }
+        // the opposite point to the sun (a rainbow's centre); sunrise / sunset glow from the sun's height
+        o.rainbowX = WeatherMap.skyScreenX((o.sun.az + 180) % 360, lat)
+        if (m === "none" || m === "rainbow") o.sunGlow = Math.round(Math.max(0, 1 - Math.abs(o.sun.alt - 1) / 8) * 100) / 100
         o.switches = {
             fogOn: cfgOn("fogEnabled"), frostOn: cfgOn("frostEnabled"), lightningOn: cfgOn("lightningEnabled"),
             sunOn: cfgOn("sunEffectsEnabled"), skyTintOn: cfgOn("skyTintEnabled"), seasonOn: cfgOn("seasonalEnabled"),
-            moonOn: cfgOn("moonStarsEnabled"), warningOn: cfgOn("warningGlowEnabled"), rainSoonOn: cfgOn("rainSoonEnabled"),
-            musicOn: cfgOn("musicReactEnabled"), shadowsOn: cfgOn("windowShadowsEnabled")
+            moonOn: cfgOn("moonStarsEnabled") && !main.skyOnDimLayer,   // drawn by the icon-dimming layer then
+            warningOn: cfgOn("warningGlowEnabled"), rainSoonOn: cfgOn("rainSoonEnabled"),
+            cloudsOn: cfgOn("cloudsEnabled"), cloudShadowsOn: cfgOn("cloudShadowsEnabled"), meteorsOn: cfgOn("meteorsEnabled"),
+            rainbowOn: cfgOn("rainbowEnabled"), planetsOn: cfgOn("planetsEnabled"), auroraOn: cfgOn("auroraEnabled"),
+            eclipseOn: cfgOn("eclipsesEnabled"), precipOn: cfgOn("hailSleetEnabled"), heatOn: cfgOn("heatShimmerEnabled"),
+            dewOn: cfgOn("dewEnabled"), steamOn: cfgOn("steamEnabled"), birdsOn: cfgOn("birdsEnabled"), batsOn: cfgOn("batsEnabled"),
+            insectsOn: cfgOn("insectsEnabled"), fireworksOn: cfgOn("fireworksEnabled"), holidayOn: cfgOn("holidayEnabled"),
+            musicOn: cfgOn("musicReactEnabled"), shadowsOn: cfgOn("windowShadowsEnabled"),
+            windGustsOn: cfgOn("windGustsEnabled"),
+            fast: m !== "none" || Date.now() - main.testLeftAt < 120000,
+            leafSet: leafRegion(),
+            fireflies: plasmoid.configuration.fireflyCount !== undefined ? Number(plasmoid.configuration.fireflyCount) : 30,
+            moon: o.moon,
+            // severe-weather edge glow
+            warnWidth: plasmoid.configuration.warnWidth !== undefined ? Number(plasmoid.configuration.warnWidth) : 70,
+            warnAlpha: (plasmoid.configuration.warnStrength !== undefined ? Number(plasmoid.configuration.warnStrength) : 55) / 100,
+            warnPulse: cfgOn("warnPulse"),
+            warnColour: plasmoid.configuration.warnColour || "red",
+            // night: how dark (0..1), how much colour goes (0..1), moonlight (0..1)
+            nightDark: (plasmoid.configuration.nightDarkness !== undefined ? Number(plasmoid.configuration.nightDarkness) : 85) / 100,
+            nightBlur: (plasmoid.configuration.nightBlur !== undefined ? Number(plasmoid.configuration.nightBlur) : 40) / 100,
+            nightColour: (plasmoid.configuration.nightColourFade !== undefined ? Number(plasmoid.configuration.nightColourFade) : 85) / 100,
+            moonLight: cfgOn("moonlightEnabled") && o.nightProgress >= 0
+                       ? Math.round((1 - Math.cos(2 * Math.PI * o.moonPhase)) / 2 * Math.max(0, 1 - o.cloudiness / 80) * 100) / 100 : 0
         }
         return o
     }
@@ -969,10 +1167,15 @@ PlasmoidItem {
                  + "[ \"$out\" = \"$cand\" ] && touch \"$cand\"; "
                  + "ls -t \"$dir\"/wallpaper-*.jpg 2>/dev/null | tail -n +13 | xargs -r rm -f; "
         }
-        if (wallpaperPluginActive)       // the Atmosphere wallpaper shows it (keeps the rain on it)
-            cmd += "printf '%s' \"$out\" > \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-dynamic-image\" # atmosphere-wallpaper"
-        else
-            cmd += "plasma-apply-wallpaperimage \"$out\" >/dev/null 2>&1 # atmosphere-wallpaper"
+        // The Atmosphere wallpaper shows it (keeps the weather on it). Only when no desktop uses the
+        // Atmosphere wallpaper is Plasma's own tool used - it switches the wallpaper type to
+        // "Image", so never call it just because the wallpaper hasn't said hello yet (at login the
+        // widget starts a few seconds before the wallpaper).
+        cmd += "printf '%s' \"$out\" > \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-dynamic-image\"; "
+        if (!wallpaperPluginActive)
+            cmd += "grep -q 'wallpaperplugin=org.xseti.atmosphere' \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\" 2>/dev/null "
+                 + "|| plasma-apply-wallpaperimage \"$out\" >/dev/null 2>&1; "
+        cmd += ": # atmosphere-wallpaper"
         executable.exec(cmd)
     }
 

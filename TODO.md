@@ -4,11 +4,9 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
 
 ## Next
 
-- [ ] **Idle: wet everything** - after a set time with no input (and only while it rains or
-  snows), a frosted layer with the effects covers *everything*, windows, icons and panels
-  included, using KWin's blur; moving the mouse or pressing a key removes it at once and only the
-  wallpaper stays wet. Idle time from `org.freedesktop.ScreenSaver.GetSessionIdleTime`; the layer
-  as a top-level (OSD) Plasma dialog with blur behind it, drawing `AtmosphereLayers`.
+- [ ] Idle wet screen: check on a real desktop that the layer covers panels (KWin keep-above),
+  that the mouse removes it within a second, and that Spectacle's background capture doesn't
+  copy to the clipboard or make a sound with your Spectacle settings.
 - [ ] Check on a real desktop: window shadows line up on multi-monitor setups, the lock screen
   picks up the Atmosphere wallpaper, notifications appear once per event.
 - [ ] Settling snow: check on a real desktop that the snow layer stays above windows and lets

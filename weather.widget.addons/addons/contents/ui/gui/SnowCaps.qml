@@ -278,7 +278,9 @@ Window {
                 if (!freezing) continue
                 var list = [], xx = 6 + Math.random() * 20
                 while (xx < e.w - 6) {
-                    list.push({ dx: xx, len: 0, max: 5 + Math.pow(Math.random(), 1.6) * 26 })
+                    list.push({ dx: xx, len: 0, max: 6 + Math.pow(Math.random(), 1.5) * 44,
+                                v: Math.floor(Math.random() * 30),          // which icicle (effects/ice/)
+                                fat: 0.75 + Math.random() * 0.5 })
                     xx += 10 + Math.random() * 34
                 }
                 ic = { x: e.ox, y: e.y, w: e.w, list: list }
@@ -351,6 +353,21 @@ Window {
     }
 
     // ---- water: beads hanging under window edges, drops falling, puddle ripples (GPU items)
+    // forget everything on the windows and the screen bottom at once (e.g. after a test preview,
+    // whose snow, ice and water weren't real weather); real weather builds it up again
+    function reset() {
+        piles = ({})
+        icicles = ({})
+        puddles = ({})
+        clumps = []
+        lastWet = 0
+        hasSnow = false
+        beads.clear()
+        drops.clear()
+        ripples.clear()
+        snowCanvas.requestPaint()
+    }
+
     ListModel { id: beads }      // { x, y, r, edge }
     ListModel { id: drops }      // { x, y, vy }
     ListModel { id: ripples }    // { x, y, r, a }
@@ -454,6 +471,9 @@ Window {
     Canvas {
         id: snowCanvas
         anchors.fill: parent
+        function iceUrl(v) { return Qt.resolvedUrl("../effects/ice/icicle-" + (v < 10 ? "0" : "") + v + ".png") }
+        Component.onCompleted: { for (var v = 0; v < 30; v++) loadImage(iceUrl(v)) }
+        onImageLoaded: requestPaint()
         onPaint: {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
@@ -498,7 +518,8 @@ Window {
                 ctx.lineWidth = 0.8
                 ctx.stroke()
             }
-            // icicles: tapering spikes, glassy with a bright edge
+            // icicles: one of 30 (effects/ice/), drawn at their current length, so they get
+            // longer and thicker as they grow
             var be = layer.bottomEdges()
             for (i = 0; i < be.length; i++) {
                 var ic = layer.icicles[be[i].key]
@@ -506,7 +527,14 @@ Window {
                 for (var m = 0; m < ic.list.length; m++) {
                     var c2 = ic.list[m], xa = ic.x + c2.dx
                     if (c2.len < 0.5 || xa < be[i].x1 || xa > be[i].x2) continue
-                    var wdt = Math.min(5, 1.6 + c2.len * 0.16)
+                    var v = c2.v !== undefined ? c2.v : (Math.round(c2.dx) % 30)
+                    var url = snowCanvas.iceUrl(v)
+                    if (snowCanvas.isImageLoaded(url)) {
+                        var iw = Math.max(3, c2.len * 0.25 * (c2.fat || 1))
+                        ctx.drawImage(url, xa - iw / 2, ic.y - 1, iw, c2.len + 1)
+                        continue
+                    }
+                    var wdt = Math.min(5, 1.6 + c2.len * 0.16)            // until the images load
                     var gi = ctx.createLinearGradient(xa - wdt, 0, xa + wdt, 0)
                     gi.addColorStop(0, "rgba(200,225,250,0.55)")
                     gi.addColorStop(0.45, "rgba(250,253,255,0.92)")

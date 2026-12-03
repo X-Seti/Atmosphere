@@ -270,6 +270,9 @@
         <entry name="hideEffectsOnFullscreen" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="testDaylight" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="testEffectMode" type="String">
             <default>none</default>
         </entry>
@@ -331,6 +334,102 @@
             <default>true</default>
         </entry>
         <entry name="notifyFog" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="idleWetEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="idleWetMinutes" type="Int">
+            <default>3</default>
+        </entry>
+        <entry name="idleSeeThrough" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="windGustsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="warnWidth" type="Int">
+            <default>70</default>
+        </entry>
+        <entry name="warnStrength" type="Int">
+            <default>55</default>
+        </entry>
+        <entry name="warnPulse" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="warnColour" type="String">
+            <default>red</default>
+        </entry>
+        <entry name="nightDarkness" type="Int">
+            <default>85</default>
+        </entry>
+        <entry name="nightBlur" type="Int">
+            <default>40</default>
+        </entry>
+        <entry name="nightIconDim" type="Int">
+            <default>30</default>
+        </entry>
+        <entry name="nightColourFade" type="Int">
+            <default>85</default>
+        </entry>
+        <entry name="nightCurve" type="String">
+            <default>dusk</default>
+        </entry>
+        <entry name="moonlightEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="fireflyCount" type="Int">
+            <default>30</default>
+        </entry>
+        <entry name="leafSet" type="String">
+            <default>auto</default>
+        </entry>
+        <entry name="cloudsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="cloudShadowsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="meteorsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="rainbowEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="planetsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="auroraEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="eclipsesEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="hailSleetEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="heatShimmerEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="dewEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="steamEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="birdsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="batsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="insectsEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="fireworksEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="holidayEnabled" type="Bool">
             <default>true</default>
         </entry>
         <entry name="snowSettleEnabled" type="Bool">

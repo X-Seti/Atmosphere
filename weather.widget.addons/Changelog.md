@@ -2,6 +2,143 @@
 
 All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Seti additions).
 
+## [2026-12-03] - Clouds, the real sun, planets, meteors, aurora, eclipses, rainbows, wildlife, fireworks
+
+### Added
+- **Drifting clouds** (`gui/SkyExtras.qml`, `effects/sky/clouds.frag`): as much of the sky covered
+  as the forecast cloud cover, drifting with the wind's direction and speed, lit by the sun (warm
+  at sunrise and sunset) or the moon, dark at night; their **shadows** pass over the wallpaper in
+  sunshine. Over windows (no Atmosphere wallpaper) they're only faint wisps.
+- **The sun where it really is**: its glow, the sun beams and the sunrise/sunset glow follow its
+  real position and height; night falls with real twilight (darkening as the sun sinks to 6
+  degrees below the horizon, dark by 12).
+- **Astronomy** (`weatherMapping.js`): the sun (Meeus, of date), a better moon (main
+  perturbations) and the planets (Paul Schlyter's method) - within 0.1 degrees of PyEphem;
+  the sidereal time now uses the standard formula (the old constant was 0.3 degrees off).
+- **Planets**: Venus (in twilight), Mars, Jupiter and Saturn where they really are, as steady
+  points sized by brightness.
+- **Shooting stars**: about six an hour on dark clear nights; up to ~150 an hour during the big
+  showers (Quadrantids, Lyrids, Eta Aquariids, Perseids, Draconids, Orionids, Leonids, Geminids,
+  Ursids), with the odd green fireball; moonlight hides the faint ones.
+- **Aurora** (`effects/sky/aurora.frag`): folding green curtains with violet tops when a
+  geomagnetic storm reaches your geomagnetic latitude - the planetary K-index is fetched from
+  NOAA's Space Weather Prediction Center every 30 minutes.
+- **Eclipses**: NASA's eclipse list for 2026-2030; how much of the sun the moon covers where you
+  are is worked out from their positions (the sky darkens, the corona shows when total); in a
+  lunar eclipse the moon goes dark and coppery red.
+- **Rainbow**: opposite a low sun (under 42 degrees) after rain, or in light rain with sun -
+  primary and faint secondary bows at their real 42 / 51 degree radii.
+- **Hail** (Open-Meteo / OpenWeatherMap report it) bouncing off the bottom of the screen; **sleet**
+  (wet flakes in the rain); **freezing rain** (or rain below 0 C) glazes the screen edges with clear
+  ice and little icicles.
+- **Heat shimmer** low on the wallpaper at 28 C and up (`effects/sky/shimmer.frag`); **morning
+  dew** on the glass after a clear, damp night; **steam** rising when the sun comes out after rain.
+- **Living things** (`gui/LifeLayer.qml`): bird flocks at dawn and dusk, a starling murmuration at
+  dusk in winter, swifts on summer evenings, bats at dusk on warm evenings, and butterflies (10
+  species, `tools/make_life_assets.py`) and bees on warm sunny calm days.
+- **Fireworks** on Bonfire Night (UK), New Year's Eve (a barrage at midnight), the 4th of July
+  (USA) and Canada Day; **holiday touches**: a Halloween evening glow with bats, Christmas fairy
+  lights along the top from 18 December, and a sleigh crossing the moon on Christmas Eve.
+- On/off for each in Desktop Effects > More effects, and 20 new test previews.
+
+### Fixed
+- The "Warnings" and "Rain coming" switches were ignored (always on).
+
+## [2026-12-03] - Idle: wet everything
+
+### Added
+- **When you're away** (Settings > Desktop Effects, on by default, after 3 minutes): while it
+  rains or snows and the computer is left alone, a click-through layer above everything
+  (`gui/IdleWet.qml`, "Weather Atmosphere Idle") covers windows, icons and panels: rain turns a
+  screenshot of the screen into wet glass (frost, lens drops, wiped channels); snow mists it
+  and falls in front. Moving the mouse removes it within a second; the screenshot (Spectacle,
+  background capture, in `$XDG_RUNTIME_DIR`) is deleted. Skipped for fullscreen / excluded
+  apps and while something inhibits the screen saver. Test preview: "Test idle wet screen".
+- `code/window-watch.py`: the KWin script reports mouse movement and window activation;
+  the helper writes `$XDG_RUNTIME_DIR/atmosphere-idle.json` (last activity, screen-saver
+  inhibit) and adds keyboard activity where `GetSessionIdleTime` works (X11). It also keeps the
+  idle layer above everything.
+
+### Fixed
+- Fog no longer shows a repeating tile pattern or dark bands: a smoother fog texture drawn
+  3-5x larger in two banks at scales that don't line up, plus thicker fog near the ground.
+  The frost edge keeps its own rougher noise (`effects/sky/noise.png`).
+- Effects no longer linger after a test preview: for two minutes after switching "Force
+  effect" back to Off, fog, frost, sun, mist and the wet glass clear in seconds instead of minutes.
+- Autumn leaves are real leaves, in three regional sets of 30 (`effects/sky/leaves/uk|us|ca/`,
+  made by `tools/make_leaf_assets.py`): UK & Europe (English oak, sycamore, horse chestnut,
+  beech, silver birch, ash, hawthorn, field maple, lime, hazel, rowan, sweet chestnut), USA (red
+  and white oak, red and sugar maple, sweetgum, tulip tree, sassafras, hickory, aspen, American
+  sycamore, dogwood, ginkgo, elm, birch) and Canada (mostly sugar and red maple, with silver
+  maple, trembling aspen, paper birch, red oak, basswood, ash, beech, elm, willow, mountain ash).
+  The set follows your weather location (Settings > Desktop Effects > Autumn leaves to choose
+  one). They fall in sizes from small to large, spinning and tumbling over.
+- Spring blossom is real blossom: 30 kinds falling together (`effects/sky/petals/`, made by
+  `tools/make_petal_assets.py`) - pink cherry, double cherry, almond, plum, peach, crab apple and
+  magnolia; white apple, pear, blackthorn, hawthorn, white cherry, star magnolia, elderflower,
+  horse chestnut and dogwood; blue and lilac ceanothus, wisteria, jacaranda, lilac and foxglove
+  tree - single petals and whole flowers, tumbling like the leaves.
+- Snow: 30 kinds of flake (`effects/sky/snow/`, `tools/make_snow_assets.py`) - soft fluffy
+  clumps and graupel for most small flakes, star and ferny dendrite crystals, sectored and
+  hexagonal plates, needles, columns and aggregates for the bigger, nearer ones; they turn as
+  they fall, and near flakes fall faster.
+- Icicles: 30 shapes (`effects/ice/`, `tools/make_ice_assets.py`) - needles, carrots, cones,
+  rippled and bumpy ones, twins, some with a drop at the tip - growing longer and thicker as they
+  freeze, up to about 50 px.
+- Rain: 30 drop outlines on the glass instead of 8 (round, oval, flattened, teardrop, running,
+  lopsided, merged pairs and triplets, satellite droplets) and 30 falling rain streaks when the
+  glass is off, with more of them in heavy rain (`tools/make_rain_assets.py`).
+- **Night** (Settings > Desktop Effects > Night): Darkness (default 75%) - with the Atmosphere
+  wallpaper the night can be close to black; Colour fades (default 85%) - the wallpaper goes
+  towards black and white with a faint blue-grey cast; Gets dark: after sunset like real
+  twilight (new default) or gradually, darkest around midnight; a bright moon on a clear night
+  lightens it a little. Over windows (overlay, no wallpaper) the darkness stays at most 45%.
+- Effects start in the right state: no slow 20 s fade from "daytime" when the widget or the
+  wallpaper starts at night.
+- *Preview in daylight* (next to Force effect, on by default): every test preview shows in
+  daylight - rain, snow, thunder, icicles and the rest no longer look dark when you test at
+  night - except the night previews (night dimming, moon and stars, summer night). Untick it to
+  see a preview at the real time of day.
+- Fixed: with Dynamic Wallpapers on, the widget could switch the desktop's wallpaper type from
+  Atmosphere back to plain "Image" at every login or plasmashell restart (it starts a few seconds
+  before the wallpaper reports in, and then used `plasma-apply-wallpaperimage`, which changes the
+  type). It now checks Plasma's desktop settings and never does that while a desktop uses the
+  Atmosphere wallpaper - so the night blur, colour fade and full darkness, which only the
+  wallpaper can do, stay on.
+- **Night, darker and softer**: default darkness 85%; new *Wallpaper blur* (default 40%) - the
+  picture goes out of focus at night while the moon and stars stay sharp; new *Icons dimmed*
+  (default 30%) - a faint click-through layer (`gui/NightDim.qml`, "Weather Atmosphere Dim") that
+  the KWin script keeps just above the desktop and below every window, so the desktop icons dim
+  with the night but windows and panels don't (with the Atmosphere wallpaper).
+  The moon and stars are drawn on that layer, above the dimming, so they stay bright (the
+  wallpaper leaves them out while it's in use).
+- **Fireflies** flash like real ones - a short burst of light every 3-7 s each, some double -
+  in a soft glow, thickest low down near the "ground"; *Fireflies* setting for how many (5-120,
+  default 30). They show on warm summer nights on top of the night darkness and blur.
+- **Wind shows what it carries** instead of thin grey lines (which looked like glitches,
+  especially at night): in a breeze (5 m/s and up, no rain or snow) dust specks and puffs,
+  dandelion and thistle fluff, twigs, grass, straw and bits of leaf tumble across with the
+  gusts - 30 kinds (`effects/sky/debris/`, made by `tools/make_debris_assets.py`), with your
+  region's leaves in autumn and blossom petals in spring; fewer at night. On/off in More effects.
+- **The moon where it really is**: its position is worked out for your place and time
+  (`moonSky()` in `weatherMapping.js`, low-precision formulas from Meeus' "Astronomical
+  Algorithms", within about a degree of PyEphem). The desktop is the half of the sky you face -
+  south, or north south of the equator - with the east horizon on one side and the west on the
+  other, 180 degrees between; the moon rises on the east side, climbs as high as it really does
+  and sets on the west, about 50 minutes later each day. It shows by day too (paler), and is
+  turned so its lit side faces the sun.
+- **A realistic moon**: 24 phase images (`effects/sky/moon/`, made by
+  `tools/make_moon_assets.py`) drawn from real lunar geography - the maria in their places,
+  Tycho and Copernicus with their rays, Aristarchus, Kepler, dark-floored Plato and Grimaldi,
+  craters with relief along the terminator, a soft terminator, earthshine on a crescent's dark
+  side - with a glow that grows with the phase.
+- Severe-weather edge glow settings (Desktop Effects > More effects, under Warnings): glow
+  width 10-300 px (default 70), strength 10-100% (default 55%), colour red / amber / yellow,
+  and pulse on or off.
+- Changing the test preview clears the settled snow, icicles, drips and puddles at once (they
+  used to stay as a line along the bottom of the screen and melt over minutes); a test also no
+  longer counts as real wet weather for growing icicles.
+
 ## [2026-12-02] - Sky, water and ice, seasons, notifications
 
 ### Added

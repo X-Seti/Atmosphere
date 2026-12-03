@@ -41,8 +41,8 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 rsync -a "$SRC/" "$STAGE/"
 mkdir -p "$STAGE/contents/ui/gui" "$STAGE/contents/ui/effects"
-cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$STAGE/contents/ui/gui/"
-rsync -a "$SHARED_UI/effects/rain" "$SHARED_UI/effects/sky" "$STAGE/contents/ui/effects/"
+cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$SHARED_UI/gui/SkyExtras.qml" "$SHARED_UI/gui/LifeLayer.qml" "$STAGE/contents/ui/gui/"
+rsync -a "$SHARED_UI/effects/rain" "$SHARED_UI/effects/sky" "$SHARED_UI/effects/ice" "$STAGE/contents/ui/effects/"
 
 # the shaders (drop lens, wet glass): compile with this system's qsb if there is one
 QSB="$(command -v qsb6 || command -v qsb || ls /usr/lib/qt6/bin/qsb /usr/lib/x86_64-linux-gnu/qt6/bin/qsb /usr/lib64/qt6/bin/qsb 2>/dev/null | head -1 || true)"

@@ -53,16 +53,32 @@ WallpaperItem {
 
     // overcast days drain some colour and light out of the picture
     readonly property bool fxOn: widgetAlive && weather.enabled === true
+    property bool settled: false               // first few seconds: no slow fades
+    Timer { interval: 10000; running: root.fxOn && !root.settled; onTriggered: root.settled = true }
     readonly property var sw: (weather.sky && weather.sky.switches) ? weather.sky.switches : ({})
     readonly property real overcast: (fxOn && sw.skyTintOn !== false && weather.day !== false)
                                      ? Math.max(0, (Number(weather.cloudiness) || 0) - 50) / 50 : 0
+    // at night colour goes (you can't see colour in the dark): towards black and white with a
+    // faint blue-grey cast; how much is set in the widget (Desktop Effects > Night)
+    readonly property real nightFade: fxOn ? (Number(weather.nightDepth) || 0)
+                                             * (sw.nightColour !== undefined ? Number(sw.nightColour) : 0.85)
+                                             * (1 - 0.3 * (Number(sw.moonLight) || 0)) : 0
+    readonly property real nightBlur: fxOn ? (Number(weather.nightDepth) || 0)
+                                             * (sw.nightBlur !== undefined ? Number(sw.nightBlur) : 0.4) : 0
     MultiEffect {
         anchors.fill: picture
         source: picture
-        visible: root.overcast > 0.01 && picture.status === Image.Ready
-        saturation: -0.45 * root.overcast
+        visible: (root.overcast > 0.01 || root.nightFade > 0.01 || root.nightBlur > 0.01) && picture.status === Image.Ready
+        // at night the picture goes soft, out of focus (the moon and stars stay sharp on top)
+        blurEnabled: root.nightBlur > 0.01
+        blur: root.nightBlur
+        blurMax: 48
+        autoPaddingEnabled: false
+        saturation: -Math.min(1, 0.45 * root.overcast + root.nightFade)
         brightness: -0.08 * root.overcast
-        Behavior on saturation { NumberAnimation { duration: 20000 } }
+        colorization: 0.22 * root.nightFade
+        colorizationColor: "#6d84b0"
+        Behavior on saturation { NumberAnimation { duration: (root.sw.fast === true || !root.settled) ? 1500 : 20000 } }
     }
 
     // ---- window shadows on the wallpaper when the sun is out ----
@@ -129,6 +145,8 @@ WallpaperItem {
         windSpeed: Number(root.weather.windSpeed) || 0
         cloudiness: Number(root.weather.cloudiness) || 0
 
+        onWallpaper: true
+        extra: root.sky
         // the rest of the sky (fog, frost, lightning, sun, moon, seasons, warnings ...)
         temperature: root.sky.temperature !== undefined ? Number(root.sky.temperature) : 10
         fog: root.sky.fog === true

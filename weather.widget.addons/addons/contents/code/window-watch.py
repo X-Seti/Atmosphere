@@ -7,8 +7,13 @@
 #                                             so effects can hide for excluded apps / fullscreen
 #   $XDG_RUNTIME_DIR/atmosphere-windows.json  every visible window and panel on the current
 #                                             desktop, bottom to top, for snow that settles on them
-# The KWin script also keeps the widget's snow layer ("Weather Atmosphere Snow") above other
-# windows, full screen, and out of the taskbar and window switcher.
+#   $XDG_RUNTIME_DIR/atmosphere-idle.json     when the mouse last moved (or a key was pressed,
+#                                             where the session reports it) and whether something
+#                                             (a video, a call) is keeping the screen awake
+# The KWin script also keeps the widget's snow and idle layers ("Weather Atmosphere Snow" /
+# "Weather Atmosphere Idle") above other windows, and its night layer for the desktop icons
+# ("Weather Atmosphere Dim") just above the desktop and below every window - all full screen
+# and out of the taskbar and window switcher.
 #
 # Started by the widget (ui/gui/DesktopAtmosphere.qml) when "hide for excluded / fullscreen
 # apps" is on; one copy runs per session. Stops when plasmashell goes, on SIGTERM, or when
@@ -35,12 +40,23 @@ PLUGIN = "atmosphere-window-watch"
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
 STATE_FILE = os.path.join(RUNTIME, "atmosphere-window.json")
 WINDOWS_FILE = os.path.join(RUNTIME, "atmosphere-windows.json")
+IDLE_FILE = os.path.join(RUNTIME, "atmosphere-idle.json")
 SCRIPT_FILE = os.path.join(RUNTIME, "atmosphere-window-watch.js")
 
 # KWin (Plasma 6) script: report the active window, and again when it goes (un)fullscreen
 KWIN_SCRIPT = """
 var NAME = "%(name)s", PATH = "%(path)s", IFACE = "%(iface)s";
-var SNOW_LAYER = "Weather Atmosphere Snow";
+var LAYERS = ["Weather Atmosphere Snow", "Weather Atmosphere Idle", "Weather Atmosphere Dim"];
+var BELOW = "Weather Atmosphere Dim";      // night dimming of the icons: just above the desktop, below windows
+
+// ---- user activity: the mouse moving or another window being activated (throttled)
+var lastPoke = 0;
+function poke() {
+    var now = Date.now();
+    if (now - lastPoke < 250) return;
+    lastPoke = now;
+    callDBus(NAME, PATH, IFACE, "Activity");
+}
 
 // ---- the active window and its fullscreen state
 var watched = null;
@@ -56,14 +72,17 @@ function track(w) {
     watched = w;
     if (w) { try { w.fullScreenChanged.connect(onFullScreen); } catch (e) {} }
     report(w);
+    poke();
 }
 
 // ---- every window and panel, for settling snow
 function ownLayer(w) { return String(w.caption || "").indexOf("Weather Atmosphere") === 0; }
 function claim(w) {                       // keep the snow layer above windows, over the whole screen
-    if (!w || String(w.caption || "") !== SNOW_LAYER) return;
+    if (!w || LAYERS.indexOf(String(w.caption || "")) < 0) return;
     try {
-        w.keepAbove = true;
+        var below = String(w.caption || "") === BELOW;
+        w.keepAbove = !below;
+        w.keepBelow = below;
         w.skipTaskbar = true;
         w.skipSwitcher = true;
         w.skipPager = true;
@@ -112,6 +131,7 @@ workspace.windowAdded.connect(function (w) { hook(w); sendWindows(); });
 workspace.windowRemoved.connect(function (w) { try { delete hooked[String(w.internalId)]; } catch (e) {} sendWindows(); });
 try { workspace.stackingOrderChanged.connect(sendWindows); } catch (e) {}
 try { workspace.currentDesktopChanged.connect(sendWindows); } catch (e) {}
+try { workspace.cursorPosChanged.connect(poke); } catch (e) {}
 var all = workspace.stackingOrder;
 for (var k = 0; k < all.length; k++) hook(all[k]);
 track(workspace.activeWindow);
@@ -125,6 +145,15 @@ def write_state(**changes):
     state.update(changes)
     state["t"] = time.time()
     write_json(STATE_FILE, json.dumps(state))
+
+
+idle = {"activity": time.time(), "inhibited": False, "keys": False, "t": 0}
+
+
+def write_idle(**changes):
+    idle.update(changes)
+    idle["t"] = time.time()
+    write_json(IDLE_FILE, json.dumps(idle))
 
 
 def write_json(path, data):
@@ -141,6 +170,10 @@ class Watch(dbus.service.Object):
     def Update(self, resource_class, resource_name, fullscreen):
         write_state(**{"class": str(resource_class).lower(), "name": str(resource_name).lower(),
                        "fullscreen": bool(fullscreen)})
+
+    @dbus.service.method(IFACE, in_signature="")
+    def Activity(self):
+        write_idle(activity=time.time())
 
     @dbus.service.method(IFACE, in_signature="s")
     def Windows(self, data):
@@ -184,6 +217,27 @@ def unload_kwin_script(bus):
             kw.unloadScript(PLUGIN)
     except dbus.DBusException:
         pass
+
+
+def session_idle_ms(bus):
+    """the session's idle time in ms (keyboard too), or None. Plasma on Wayland often says 0."""
+    for path in ("/ScreenSaver", "/org/freedesktop/ScreenSaver"):
+        try:
+            ss = dbus.Interface(bus.get_object("org.freedesktop.ScreenSaver", path), "org.freedesktop.ScreenSaver")
+            return int(ss.GetSessionIdleTime())
+        except dbus.DBusException:
+            continue
+    return None
+
+
+def inhibited(bus):
+    """something (video, presentation, call) is keeping the screen awake"""
+    try:
+        pm = dbus.Interface(bus.get_object("org.freedesktop.PowerManagement", "/org/freedesktop/PowerManagement/Inhibit"),
+                            "org.freedesktop.PowerManagement.Inhibit")
+        return bool(pm.HasInhibit())
+    except dbus.DBusException:
+        return False
 
 
 def plasmashell_ancestor():
@@ -246,7 +300,7 @@ def main():
 
     def stop(*_):
         unload_kwin_script(bus)
-        for f in (STATE_FILE, WINDOWS_FILE):
+        for f in (STATE_FILE, WINDOWS_FILE, IDLE_FILE):
             try:
                 os.remove(f)
             except OSError:
@@ -263,13 +317,30 @@ def main():
         except dbus.DBusException:
             pass
         write_state()                  # keeps "t" fresh so the widget knows we're alive
+        write_idle()
+        return True
+
+    def check_idle():
+        # keys: only where the session's idle time works (X11, newer Plasma); the mouse always
+        ms = session_idle_ms(bus)
+        if ms is not None and ms > 1500:
+            idle["keys"] = True
+        if idle["keys"] and ms is not None:
+            last = time.time() - ms / 1000.0
+            if last > idle["activity"] + 0.5:
+                write_idle(activity=last)
+        inh = inhibited(bus)
+        if inh != idle["inhibited"]:
+            write_idle(inhibited=inh)
         return True
 
     # GLib's own signal handling: Python handlers wouldn't run while the loop waits
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, stop)
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, stop)
     GLib.timeout_add_seconds(10, heartbeat)
+    GLib.timeout_add(1000, check_idle)
     write_state()
+    write_idle()
     loop.run()
     return 0
 

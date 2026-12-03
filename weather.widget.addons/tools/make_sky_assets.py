@@ -1,6 +1,7 @@
 # X-Seti - Dec 2026 - Atmosphere: frost and fog textures
 #   sky/frost.png   1024x1024 tileable ice-fern crystals (white, alpha) for frost.frag
-#   sky/fog.png     512x512 tileable soft noise (white, alpha) for drifting fog and frost edges
+#   sky/fog.png     512x512 tileable smooth noise (white, alpha) for drifting fog (drawn 3-5x)
+#   sky/noise.png   512x512 tileable rougher noise for the ragged frost edge
 # python3 make_sky_assets.py <out-dir>
 import math
 import os
@@ -19,10 +20,20 @@ white = rng.standard_normal((N, N))
 fy, fx = np.meshgrid(np.fft.fftfreq(N), np.fft.fftfreq(N), indexing="ij")
 f = np.sqrt(fx ** 2 + fy ** 2)
 f[0, 0] = 1
-spec = np.fft.fft2(white) / f ** 1.9
+# the original rougher noise: shapes the ragged edge of the frost (sky/noise.png)
+rough = np.real(np.fft.ifft2(np.fft.fft2(white) / f ** 1.9))
+rough = (rough - rough.min()) / (rough.max() - rough.min())
+ra = np.clip((rough - 0.25) / 0.75, 0, 1) ** 1.4
+nz = np.zeros((N, N, 4), np.uint8)
+nz[..., :3] = 255
+nz[..., 3] = (ra * 255).astype(np.uint8)
+Image.fromarray(nz, "RGBA").save(f"{out}/noise.png", optimize=True)
+
+spec = np.fft.fft2(white) / f ** 2.3          # smoother: mostly large, soft shapes
+spec[f > 0.12] = 0                            # no fine grain (it's drawn scaled up 3-5x)
 noise = np.real(np.fft.ifft2(spec))
 noise = (noise - noise.min()) / (noise.max() - noise.min())
-alpha = np.clip((noise - 0.25) / 0.75, 0, 1) ** 1.4
+alpha = 0.18 + 0.82 * np.clip((noise - 0.2) / 0.7, 0, 1) ** 1.2   # never fully clear: no dark gaps
 fog = np.zeros((N, N, 4), np.uint8)
 fog[..., :3] = 255
 fog[..., 3] = (alpha * 255).astype(np.uint8)

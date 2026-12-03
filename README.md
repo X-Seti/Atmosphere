@@ -17,7 +17,7 @@ any existing Weather Widget Plus, so the stock widget does **not** need installi
 | Weather diary: notations with current weather, 5 entry formats, open in editor | Done |
 | Daily diary reminder popup at a chosen time | Done |
 | Auto-log rain/snow start and stop to the diary (toggle in right-click menu / settings) | Done |
-| Desktop atmosphere: rain, snow, wind, sun glint | Done |
+| Desktop atmosphere: rain, snow, wind, sun glint - 30 kinds each of snowflake, raindrop, rain streak, icicle, leaf (per region) and blossom | Done |
 | Midnight dimming: none at sunset, deepest around midnight, gone by sunrise (real sun times) | Done |
 | Wet-glass rain (beads, reflections, rivulets) | Done |
 | Atmosphere wallpaper: effects under the icons and panel; rain on glass bends your picture, frosts it, and running drops wipe clear channels | Done |
@@ -27,7 +27,10 @@ any existing Weather Widget Plus, so the stock widget does **not** need installi
 | Seasons (hemisphere-aware): autumn leaves, spring petals, summer-night fireflies | Done |
 | Severe-weather edge glow, "rain coming" mist, optional notification popups | Done |
 | Wallpaper extras: window shadows in sunshine, overcast desaturation, rain that pulses with Global Player's bass, lock screen | Done |
-| Idle: after a while with no input, rain/snow cover everything until you move the mouse | Planned - see [TODO](TODO.md) |
+| Drifting clouds and their shadows, the sun and moon at their real places, planets, shooting stars (meteor showers), aurora (live NOAA data), solar and lunar eclipses, rainbows | Done |
+| Hail, sleet, freezing-rain glaze, heat shimmer, morning dew, steam after rain | Done |
+| Birds, murmurations, swifts, bats, butterflies and bees; fireworks and holiday touches on the right dates | Done |
+| Idle: after a while with no input, rain/snow cover everything (windows, icons, panels) until you move the mouse | Done |
 | Test previews for every effect (rain, snow, fog, frost, thunder, sunrise, moon, seasons, ...) | Done |
 | Hide effects for fullscreen apps or an exclude list (Wayland and X11, through KWin) | Done |
 | Theme-aware (light/dark) | Done |
@@ -111,8 +114,11 @@ Settings > **Desktop Effects**:
 - Rain and snow start by themselves when your weather provider reports them (checked every
   30 s and whenever new weather arrives); light rain, showers, drizzle and sleet count as rain.
   **Test effect** previews rain, snow, sunshine or night without waiting for the weather.
-- **Midnight dimming** darkens the desktop gradually after sunset, most around midnight, and
-  lifts before sunrise, using the sunrise/sunset times from your weather data.
+- **Night** gets dark about an hour after sunset and light again before sunrise (or, if you
+  choose, gradually, darkest around midnight), from your weather data's sunrise and sunset.
+  *Darkness* sets how dark (with the Atmosphere wallpaper it can be close to black), *Colour
+  fades* how far the wallpaper goes towards black and white - at night you can't see colour -
+  and a bright moon on a clear night lightens it a little.
 - **Auto-hide** for an exclude list (vlc, mpv, steam, ...) and for fullscreen apps. A small
   helper (`contents/code/window-watch.py`) asks KWin which window is active, so it works on
   Wayland and X11. To find an app's name: run
@@ -126,6 +132,15 @@ Settings > **Desktop Effects**:
   bottom of the screen; moving a window knocks it off, and it melts when the snow stops. It's drawn
   in a click-through layer above your windows, kept there by the same KWin helper. Desktop icons
   can't hold snow.
+- **When you're away**: leave the computer alone while it rains or snows (3 minutes by
+  default) and the weather covers everything - windows, icons and panels too. Rain turns the
+  whole screen into wet glass with your windows blurred behind it; snow mists the screen over
+  and falls in front. Move the mouse and it's gone at once. Keys count too where the session
+  reports them (X11; on Wayland Plasma only reports the mouse). Not shown during fullscreen or
+  excluded apps, or while a video / call keeps the screen awake. "See your windows through the
+  wet glass" takes a screenshot with Spectacle when you go idle, kept in `$XDG_RUNTIME_DIR`
+  (memory) and deleted as soon as you're back; without Spectacle the drops and snow are drawn
+  straight over the windows.
 - **More effects** (each can be switched off):
   - *Fog* drifts across the desktop in fog or mist.
   - *Frosted edges*: when it's freezing, ice ferns creep in from the screen edges over ~10 minutes.
@@ -136,7 +151,10 @@ Settings > **Desktop Effects**:
   - *Night sky*: on clear nights the moon, with today's real phase, crosses the sky among
     twinkling stars.
   - *Seasons*, from the date and your place's latitude (flipped south of the equator): autumn
-    leaves, spring petals, fireflies on warm summer nights.
+    leaves, spring blossom (30 kinds: pink cherry and almond, white apple, pear, hawthorn and
+    blackthorn, blue ceanothus and wisteria, lilac ...), fireflies on warm summer nights. The leaves come from the trees where
+    you are - UK & Europe, USA or Canada (30 kinds and colours each), picked from your weather
+    location or chosen under *Autumn leaves*.
   - *Warnings*: a pulsing red edge glow for thunderstorms, severe weather or gales (17 m/s+).
   - *Rain coming*: a faint mist when the forecast says rain or snow is next.
   - *Wind*: above 8 m/s snow is blown off windows and rain falls sideways.

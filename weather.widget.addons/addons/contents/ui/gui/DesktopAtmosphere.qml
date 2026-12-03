@@ -175,6 +175,7 @@ Window {
         frostSpeed: atmosphere.sky.frostSpeed || 1
         switches: atmosphere.sky.switches || ({})
         musicLevel: atmosphere.musicLevel
+        extra: atmosphere.sky
         dropContrast: atmosphere.dropContrast
         rainIntensity: atmosphere.rainIntensity
         windAngle: atmosphere.windAngle
