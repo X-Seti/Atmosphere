@@ -1,0 +1,15 @@
+#!/usr/bin/make -f
+# Atmosphere Weather - Debian/Ubuntu package. The source tree is the repo root; the build script
+# (weather.widget.addons/packaging/build-deb.sh) copies this folder to ./debian first.
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	# nothing to build
+
+override_dh_auto_install:
+	bash weather.widget.addons/packaging/install-system.sh $(CURDIR)/debian/plasma6-applets-atmosphere-weather /usr
+
+override_dh_auto_test:
+	# no test suite

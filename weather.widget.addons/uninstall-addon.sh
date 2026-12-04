@@ -61,6 +61,8 @@ else
 fi
 
 # the Atmosphere wallpaper goes too (switch the desktop to another wallpaper type first)
+rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg"
+
 for wp in org.mooheda.atmosphere.wallpaper org.xseti.atmosphere; do
     if [[ -d "$HOME/.local/share/plasma/wallpapers/$wp" ]]; then
         echo "[+] Removing the Atmosphere wallpaper - pick another wallpaper type in Desktop and Wallpaper settings"

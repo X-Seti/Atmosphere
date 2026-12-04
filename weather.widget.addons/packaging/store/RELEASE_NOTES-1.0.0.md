@@ -3,7 +3,12 @@ Atmosphere Weather 1.0.0 for KDE Plasma 6 - the weather where you live, on your 
 ### Install - pick one
 - **KDE Store:** right-click the panel or desktop > Add Widgets > Get New Widgets, search "Atmosphere Weather". For the wallpaper: Desktop and Wallpaper > Get New Plugins, search "Atmosphere".
 - **The files below:** `kpackagetool6 -t Plasma/Applet -i org.mooheda.atmosphere-1.0.0.plasmoid` and `kpackagetool6 -t Plasma/Wallpaper -i org.mooheda.atmosphere.wallpaper-1.0.0.zip`
+- **Debian 13+ / Ubuntu 25.04+:** `sudo apt install ./plasma6-applets-atmosphere-weather_1.0.0_all.deb`
+- **Fedora 40+ / openSUSE:** `sudo dnf install ./plasma6-applets-atmosphere-weather-1.0.0-1.noarch.rpm`
+- **Arch / Garuda:** `cd weather.widget.addons/packaging/arch && makepkg -si` in a clone of the repo (AUR package coming)
 - **From the repo:** `git clone https://github.com/X-Seti/Atmosphere && cd Atmosphere/weather.widget.addons && ./install-addon.sh` (installs both, and moves an older Atmosphere install over to the new id, keeping its settings)
+
+Used the older Atmosphere from git? After installing a package, run `/usr/share/atmosphere-weather/migrate-old-id.sh` once to move your placed widget and wallpaper over, keeping their settings.
 
 Then add **Atmosphere Weather** to a panel or the desktop, and for the effects under your icons choose Wallpaper type **Atmosphere** in Desktop and Wallpaper.
 

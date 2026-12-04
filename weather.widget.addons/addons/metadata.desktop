@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Atmosphere Weather
 Comment=Weather with a living desktop: meteogram, weather diary, and weather effects across the desktop
-Icon=weather-clouds
+Icon=org.mooheda.atmosphere
 Type=Service
 X-KDE-ServiceTypes=Plasma/Applet
 X-Plasma-API=declarativeappletscript

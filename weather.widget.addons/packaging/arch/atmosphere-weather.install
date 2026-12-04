@@ -1,0 +1,12 @@
+post_install() {
+  echo ":: Atmosphere Weather: right-click a panel or the desktop > Add Widgets > \"Atmosphere Weather\"."
+  echo "   For the effects under your icons: Desktop and Wallpaper > Wallpaper type \"Atmosphere\"."
+  echo "   Used the older Atmosphere from git (weather.widget.plus)? Run, as your user:"
+  echo "     /usr/share/atmosphere-weather/migrate-old-id.sh"
+  echo "   to move your placed widget and wallpaper over, keeping their settings."
+}
+
+post_upgrade() {
+  echo ":: Atmosphere Weather updated - restart plasmashell (or log out and in) to load it:"
+  echo "   systemctl --user restart plasma-plasmashell"
+}

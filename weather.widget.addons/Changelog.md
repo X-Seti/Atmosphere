@@ -10,6 +10,17 @@ addon to the meteogram's dew point and colours, is in this release. Packages are
 `packaging/build-release.sh` (dist/); release notes in `packaging/store/RELEASE_NOTES-1.0.0.md`, KDE Store
 text in `packaging/store/description.md`.
 
+- **App icon** (`contents/icons/org.mooheda.atmosphere.svg`): a twilight sky through wet glass - the
+  sun setting over the hills, a cloud, rain running down the pane. Used by the widget and the
+  wallpaper; installed into the icon theme by the installer and the distro packages, and copied to
+  `~/.local/share/icons` by the widget itself when installed from the KDE Store. Store images in
+  `packaging/store/` (256 and 512 px).
+- **Distro packages**: `packaging/build-deb.sh`, `build-rpm.sh` and `build-arch.sh` (PKGBUILD in
+  `packaging/arch/`), all installing the same layout through `packaging/install-system.sh`: the
+  widget and the wallpaper system-wide, the icon, and `/usr/share/atmosphere-weather/migrate-old-id.sh`.
+- Translations renamed to the new id (`plasma_applet_org.mooheda.atmosphere.mo`) so they keep
+  loading; the unused duplicate `Weather Widget Plus.mo` copies are gone.
+
 ## [2026-12-04] - Its own name and id: Atmosphere Weather (org.mooheda.atmosphere), 1.0.0
 
 ### Added

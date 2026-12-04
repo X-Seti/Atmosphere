@@ -1,0 +1,55 @@
+Name:           plasma6-applets-atmosphere-weather
+Version:        1.0.0
+Release:        1%{?dist}
+Summary:        Plasma 6 weather widget with the real weather across your desktop
+
+License:        GPL-2.0-or-later
+URL:            https://github.com/X-Seti/Atmosphere
+Source0:        https://github.com/X-Seti/Atmosphere/archive/refs/tags/v%{version}/Atmosphere-%{version}.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  bash
+BuildRequires:  python3
+
+Requires:       plasma-workspace >= 6
+Requires:       qt6-qtdeclarative
+Requires:       qt6-qt5compat
+Requires:       qt6-qtmultimedia
+Requires:       python3
+Recommends:     python3-dbus
+Recommends:     python3-gobject
+Recommends:     ImageMagick
+Suggests:       kate
+Suggests:       spectacle
+
+%description
+Atmosphere Weather is a forecast widget (met.no, Open-Meteo or OpenWeatherMap)
+with a colourful meteogram - dew point, humidity and "damp air" - and a weather
+diary. The weather where you live plays out across the screen: rain on glass,
+settling snow, fog, clouds, frost, icicles, lightning, the sun and moon at their
+real places, rainbows, stars, shooting stars, planets, aurora and eclipses,
+seasonal leaves and blossom, birds, bats and fireworks.
+
+The package also installs the "Atmosphere" wallpaper, which draws the effects
+under your icons and panels: choose it in Desktop and Wallpaper.
+
+%prep
+%autosetup -n Atmosphere-%{version}
+
+%build
+# nothing to build
+
+%install
+bash weather.widget.addons/packaging/install-system.sh %{buildroot} %{_prefix}
+
+%files
+%license weather.widget.addons/LICENSE.md
+%doc README.md weather.widget.addons/Changelog.md
+%{_datadir}/plasma/plasmoids/org.mooheda.atmosphere/
+%{_datadir}/plasma/wallpapers/org.mooheda.atmosphere.wallpaper/
+%{_datadir}/atmosphere-weather/
+%{_datadir}/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg
+
+%changelog
+* Fri Dec 04 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.0.0-1
+- First release as Atmosphere Weather (org.mooheda.atmosphere), with the Atmosphere wallpaper

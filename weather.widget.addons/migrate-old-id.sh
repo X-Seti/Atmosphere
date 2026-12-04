@@ -10,8 +10,9 @@
 #   - removes the old wallpaper folder (moved into the backups too)
 #   - points the widgets and wallpaper already on your desktop, panels and lock screen at the new
 #     ids, so they keep their settings (the config files are backed up first)
-# Plasmashell is stopped while the config is changed (it rewrites the file when it quits);
-# the calling script starts it again.
+# Plasmashell is stopped while the config is changed (it rewrites the file when it quits), and
+# started again afterwards (also when run on its own, e.g. after installing a distro package:
+# /usr/share/atmosphere-weather/migrate-old-id.sh).
 #
 #   ./migrate-old-id.sh            migrate if needed
 #   ./migrate-old-id.sh --check    say whether a migration is needed (exit 0 = needed)
@@ -52,7 +53,9 @@ BK="$BACKUPS/before-rename-$TS"
 mkdir -p "$BK"
 
 # plasmashell must not be running while its config is edited
+STOPPED=0
 if pgrep -x plasmashell >/dev/null 2>&1; then
+    STOPPED=1
     echo "    stopping plasmashell for a moment"
     if systemctl --user is-active plasma-plasmashell.service >/dev/null 2>&1; then
         systemctl --user stop plasma-plasmashell.service
@@ -90,4 +93,15 @@ echo "    desktop and lock screen settings updated (copies of the originals in $
 
 mkdir -p "$STATE"
 date > "$MARKER"
+
+# start plasmashell again if we stopped it
+if [[ "$STOPPED" = 1 ]]; then
+    rm -rf "$HOME/.cache/plasmashell/qmlcache" 2>/dev/null || true
+    if systemctl --user cat plasma-plasmashell.service >/dev/null 2>&1; then
+        systemctl --user start plasma-plasmashell.service
+    else
+        (command -v kstart >/dev/null 2>&1 && kstart plasmashell >/dev/null 2>&1) \
+            || nohup plasmashell >/dev/null 2>&1 &
+    fi
+fi
 echo "    done - add widgets as \"Atmosphere Weather\" from now on"

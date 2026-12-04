@@ -93,7 +93,8 @@ def check(path, kind, need, ident):
 check(widget, "widget", ["metadata.json", "contents/ui/main.qml", "contents/config/main.xml", "contents/config/config.qml",
       "contents/ui/Meteogram.qml", "contents/ui/gui/AtmosphereLayers.qml", "contents/ui/gui/SkyExtras.qml",
       "contents/ui/config/ConfigEffects.qml", "contents/code/window-watch.py", "contents/code/weatherMapping.js",
-      "contents/ui/effects/sky/clouds.frag.qsb", "contents/ui/effects/sky/glow.frag.qsb"],
+      "contents/ui/effects/sky/clouds.frag.qsb", "contents/ui/effects/sky/glow.frag.qsb",
+      "contents/icons/org.mooheda.atmosphere.svg", "contents/locale/de/LC_MESSAGES/plasma_applet_org.mooheda.atmosphere.mo"],
       "org.mooheda.atmosphere")
 check(wallpaper, "wallpaper", ["metadata.json", "contents/ui/main.qml", "contents/ui/gui/AtmosphereLayers.qml",
       "contents/ui/gui/SkyLayers.qml", "contents/ui/effects/sky/fog.frag.qsb", "contents/ui/effects/rain/glass.frag.qsb"],

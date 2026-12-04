@@ -70,6 +70,10 @@ mkdir -p "$DST"
 rsync -a --delete --delete-excluded --exclude-from="$EXCLUDE_FILE" "$SRC/" "$DST/"
 echo "    ✓ $(find "$DST" -type f | wc -l) files installed"
 
+# ---- the app icon --------------------------------------------------------
+install -Dm644 "$SRC/contents/icons/org.mooheda.atmosphere.svg" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg"
+
 # ---- Atmosphere wallpaper (draws the effects under the desktop icons) ------
 "$HERE/install-wallpaper.sh" | grep -v '^WALLPAPER-CHANGED$' || true
 

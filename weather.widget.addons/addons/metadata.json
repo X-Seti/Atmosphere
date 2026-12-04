@@ -12,7 +12,7 @@
         ],
         "Category": "Environment and Weather",
         "Description": "Weather with a living desktop: meteogram with dew point and humidity, weather diary, and rain, snow, fog, sun, moon, clouds, aurora and more across your desktop and wallpaper.",
-        "Icon": "weather-clouds",
+        "Icon": "org.mooheda.atmosphere",
         "Id": "org.mooheda.atmosphere",
         "Name": "Atmosphere Weather",
         "Version": "1.0.0",

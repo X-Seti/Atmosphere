@@ -1,0 +1,41 @@
+Source: plasma6-applets-atmosphere-weather
+Section: kde
+Priority: optional
+Maintainer: X-Seti (Mooheda) <keithvc1972.dev@gmail.com>
+Build-Depends: debhelper-compat (= 13), python3
+Standards-Version: 4.7.0
+Homepage: https://github.com/X-Seti/Atmosphere
+Vcs-Browser: https://github.com/X-Seti/Atmosphere
+Vcs-Git: https://github.com/X-Seti/Atmosphere.git
+Rules-Requires-Root: no
+
+Package: plasma6-applets-atmosphere-weather
+Architecture: all
+Depends: plasma-workspace (>= 4:6.0),
+         qml6-module-qt5compat-graphicaleffects,
+         qml6-module-qtquick-effects,
+         qml6-module-qtquick-dialogs,
+         qml6-module-qtquick-shapes,
+         qml6-module-qtqml-xmllistmodel,
+         qml6-module-qtmultimedia,
+         qml6-module-qt-labs-qmlmodels,
+         python3,
+         ${misc:Depends}
+Recommends: python3-dbus,
+            python3-gi,
+            imagemagick
+Suggests: kate,
+          kde-spectacle
+Description: Plasma 6 weather widget with the real weather across your desktop
+ Atmosphere Weather is a forecast widget (met.no, Open-Meteo or OpenWeatherMap)
+ with a colourful meteogram - dew point, humidity and "damp air" - and a
+ weather diary. The weather where you live plays out across the screen: rain
+ on glass, settling snow, fog, clouds, frost, icicles, lightning, the sun and
+ moon at their real places, rainbows, stars, shooting stars, planets, aurora
+ and eclipses, seasonal leaves and blossom, birds, bats and fireworks.
+ .
+ The package also installs the "Atmosphere" wallpaper, which draws the
+ effects under your icons and panels: choose it in Desktop and Wallpaper.
+ .
+ python3-dbus and python3-gi let it hide the effects over fullscreen or
+ excluded apps; ImageMagick darkens the dynamic wallpapers.

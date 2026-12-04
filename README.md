@@ -67,6 +67,8 @@ to the backup folder first. A stock Weather Widget Plus is never touched.
 | `./verify-addon.sh` | check the install and that it matches the repo |
 | `./uninstall-addon.sh` | restore the latest backup, or remove the widget (and the wallpaper) |
 | `./install-wallpaper.sh` | install / update only the wallpaper (the scripts above call it) |
+| `packaging/build-release.sh` | build the KDE Store packages into `dist/` |
+| `packaging/build-deb.sh` / `build-rpm.sh` / `build-arch.sh` | build the Debian/Ubuntu, Fedora/openSUSE and Arch packages |
 
 Uninstalling never touches your diary file.
 
@@ -359,6 +361,7 @@ Christmas, solar eclipse, lunar eclipse.
 |---|---|
 | `~/.local/share/plasma/plasmoids/org.mooheda.atmosphere` | the widget |
 | `~/.local/share/plasma/wallpapers/org.mooheda.atmosphere.wallpaper` | the wallpaper |
+| `~/.local/share/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg` | the app icon |
 | `~/weather_diary.txt` (or your choice) | the diary |
 | `~/.local/share/atmosphere-widget/backups/` | backups from the installer and the id move |
 | `~/.cache/atmosphere/` | darkened dynamic wallpapers (newest 12) |

@@ -1,0 +1,8 @@
+plasma6-applets-atmosphere-weather (1.0.0) unstable; urgency=medium
+
+  * First release as Atmosphere Weather (org.mooheda.atmosphere): a weather
+    widget with a colourful meteogram (dew point, humidity, damp air) and a
+    weather diary, with the real weather drawn across the desktop and the
+    Atmosphere wallpaper.
+
+ -- X-Seti (Mooheda) <keithvc1972.dev@gmail.com>  Fri, 04 Dec 2026 20:00:00 +0000

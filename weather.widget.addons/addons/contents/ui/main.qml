@@ -502,6 +502,12 @@ PlasmoidItem {
     }
 
     Component.onCompleted: {
+        // the app icon (contents/icons/): a KDE Store install doesn't put it in the icon theme, so the
+        // widget copies it to ~/.local/share/icons once (unless a distro package installed it)
+        var iconSrc = Qt.resolvedUrl("../icons/org.mooheda.atmosphere.svg").toString().replace(/^file:\/\//, "")
+        executable.exec("d=\"${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps\"; "
+            + "[ -f /usr/share/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg ] || cmp -s " + shQuote(iconSrc)
+            + " \"$d/org.mooheda.atmosphere.svg\" || { mkdir -p \"$d\" && cp " + shQuote(iconSrc) + " \"$d/\"; } # atmosphere-icon")
         if (plasmoid.configuration.firstRun) {
             let URL = Qt.resolvedUrl("../code/db/GI.csv")
             var xhr = new XMLHttpRequest()

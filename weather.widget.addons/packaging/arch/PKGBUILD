@@ -1,0 +1,34 @@
+# Maintainer: X-Seti (Mooheda) <keithvc1972 dot dev at gmail dot com>
+pkgname=plasma6-applets-atmosphere-weather
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Plasma 6 weather widget with a colourful meteogram, weather diary and the real weather across your desktop"
+arch=('any')
+url="https://github.com/X-Seti/Atmosphere"
+license=('GPL-2.0-or-later')
+options=('!debug')
+depends=(
+  'plasma-workspace'
+  'qt6-declarative'
+  'qt6-5compat'
+  'qt6-multimedia'
+  'python'
+)
+optdepends=(
+  'python-dbus: hide the effects over fullscreen or excluded apps'
+  'python-gobject: hide the effects over fullscreen or excluded apps'
+  'imagemagick: darkened dynamic wallpapers'
+  'qt6-shadertools: compile the shaders for your Qt (the bundled ones are used otherwise)'
+  'kate: open the weather diary'
+  'spectacle: see your windows through the wet glass when you are away'
+)
+install=atmosphere-weather.install
+source=("$pkgname-$pkgver.tar.gz::https://github.com/X-Seti/Atmosphere/archive/refs/tags/v$pkgver.tar.gz")
+# after tagging v1.0.0 on GitHub: run  updpkgsums  here to fill this in
+sha256sums=('SKIP')
+
+package() {
+  cd "Atmosphere-$pkgver"
+  bash weather.widget.addons/packaging/install-system.sh "$pkgdir" /usr
+  install -Dm644 weather.widget.addons/LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -30,6 +30,8 @@ First release as Atmosphere Weather: dew point, humidity and damp air on a colou
 
 **File:** org.mooheda.atmosphere-1.0.0.plasmoid
 
+**Images:** atmosphere-logo-512.png (logo), atmosphere-icon-256.png, plus screenshots (tools/samples.webp, a meteogram capture)
+
 ## Wallpaper - category: Plasma 6 Wallpaper Plugins
 
 **Name:** Atmosphere
