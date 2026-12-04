@@ -7,7 +7,7 @@
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/addons"
 EXCLUDE_FILE="$HERE/install-exclude.txt"
-DST="$HOME/.local/share/plasma/plasmoids/weather.widget.plus"
+DST="$HOME/.local/share/plasma/plasmoids/org.mooheda.atmosphere"
 fail=0
 
 ok()  { echo "  ✓ $*"; }
@@ -17,7 +17,7 @@ echo "=== Atmosphere weather widget verifier ==="
 
 echo "[1] Install location"
 if [[ -d "$DST" ]]; then ok "$DST"; else bad "not installed at $DST (run ./install-addon.sh)"; echo "=== Verification FAILED ==="; exit 1; fi
-grep -q '"Id": *"weather.widget.plus"' "$DST/metadata.json" 2>/dev/null && ok "metadata.json id weather.widget.plus" || bad "metadata.json missing or wrong id"
+grep -q '"Id": *"org.mooheda.atmosphere"' "$DST/metadata.json" 2>/dev/null && ok "metadata.json id org.mooheda.atmosphere" || bad "metadata.json missing or wrong id"
 
 echo "[2] Atmosphere files"
 for f in contents/code/diary.js contents/ui/gui/DiaryDialog.qml contents/ui/gui/DesktopAtmosphere.qml \

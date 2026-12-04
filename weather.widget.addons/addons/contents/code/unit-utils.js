@@ -155,3 +155,16 @@ function convertDate(date, timezoneType, offset) {
 function localTime(gmtDate, offsetinSeconds) {
     return new Date(Date.parse(gmtDate) + (offsetinSeconds*1000))
 }
+
+
+/*
+ * DEW POINT (Celsius) from air temperature (Celsius) and relative humidity (%), Magnus formula
+ * (Sonntag constants; within ~0.4 C from -40 to 50 C). NaN when it can't be worked out.
+ */
+function dewPointC(tempC, rh) {
+    var t = Number(tempC), h = Number(rh)
+    if (!isFinite(t) || !isFinite(h) || h <= 0) return NaN
+    var a = 17.62, b = 243.12
+    var g = Math.log(Math.min(100, h) / 100) + a * t / (b + t)
+    return b * g / (a - g)
+}

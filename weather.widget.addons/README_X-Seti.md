@@ -1,4 +1,4 @@
-# Atmosphere Weather Widget - X-Seti
+# Atmosphere Weather - X-Seti (Mooheda)
 
 See the main [README](../README.md) for features, install, update and uninstall, and
 [TODO](../TODO.md) for what's still to do.
@@ -12,8 +12,9 @@ See the main [README](../README.md) for features, install, update and uninstall,
 ./uninstall-addon.sh   # restore backup or remove
 ```
 
-`addons/` is the complete widget (plugin id `weather.widget.plus`). It replaces any installed
-Weather Widget Plus; the stock widget doesn't need installing first.
+`addons/` is the complete widget (plugin id `org.mooheda.atmosphere`, "Atmosphere Weather").
+It installs alongside any stock Weather Widget Plus; an older Atmosphere install under the old
+id `weather.widget.plus` is moved over automatically (`migrate-old-id.sh`), keeping its settings.
 
 ## Stock widget note
 
@@ -28,4 +29,4 @@ sed -i '/`.*\${.*}`/d' ~/.local/share/plasma/plasmoids/weather.widget.plus/conte
 
 ## Credits
 Based on https://github.com/tully-t/weather-widget-plus and https://github.com/blackadderkate/weather-widget-2.
-X-Seti (2025-2026).
+X-Seti (Mooheda) (2025-2026).

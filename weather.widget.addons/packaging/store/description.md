@@ -1,0 +1,45 @@
+# KDE Store text - Atmosphere Weather 1.0.0
+
+## Widget - category: Plasma 6 Widgets
+
+**Name:** Atmosphere Weather
+
+**Source (git repo):** https://github.com/X-Seti/Atmosphere
+
+**Description:**
+
+The weather where you live, on your desktop.
+
+Atmosphere Weather is a forecast widget (met.no, Open-Meteo or OpenWeatherMap) with a colourful meteogram and a weather diary - and the real weather plays out across your screen: rain on the glass, settling snow, fog, drifting clouds, frost and icicles, lightning, hail and sleet, heat shimmer, dew, steam after rain. The sun and moon sit where they really are in your sky, with real moon phases, rainbows, stars, shooting stars, planets, aurora (live NOAA data) and eclipses. Autumn leaves come from your region's trees; there's blossom in spring, fireflies on summer nights, birds and murmurations, bats, butterflies and bees, and fireworks on the right nights.
+
+Meteogram: dew point, humidity, shaded "damp air" where mist or condensation is likely, and colours that mean something - temperature from blue to red with a colour bar, humidity from dry to damp, rain by intensity, wind by strength. Or use your theme's colours, and set a colour for any part.
+
+Hover for a summary: dew point, how the air feels, daylight, the moon's phase, meteor showers and aurora chances.
+
+Every effect can be switched off or tuned (strength, amount, speed, size), with optional depth (near things larger, far things smaller), and you can try any of 41 effects at once from the settings.
+
+For the effects *under* your icons and panels, install the companion wallpaper "Atmosphere" (Plasma 6 Wallpaper Plugins) and choose it in Desktop and Wallpaper.
+
+Optional: python-dbus and python-gobject (hide effects over fullscreen or excluded apps), qt6-shadertools, ImageMagick.
+
+Based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik (https://github.com/tully-t/weather-widget-plus). By X-Seti (Mooheda). GPL-2.0-or-later. It has its own id, so it installs alongside Weather Widget Plus.
+
+**Changelog (1.0.0):**
+
+First release as Atmosphere Weather: dew point, humidity and damp air on a colourful meteogram with a temperature colour bar; a fuller hover summary with the moon's phase; soft shader sun rays, sun and moon glow, fog, lightning, clouds and rainbow; optional depth; rain and snow speed; settings in ten tabs; fixes from Weather Widget Plus 4.7.
+
+**File:** org.mooheda.atmosphere-1.0.0.plasmoid
+
+## Wallpaper - category: Plasma 6 Wallpaper Plugins
+
+**Name:** Atmosphere
+
+**Description:**
+
+Your picture as the desktop background, with the live weather from the Atmosphere Weather widget drawn on it - under your icons, desktop widgets and panels, so they stay sharp. Rain on glass bends and frosts your picture; windows and clouds cast shadows in sunshine; the night darkens, softens and loses colour; and it can show the weather on your lock screen too.
+
+Needs the Atmosphere Weather widget (Plasma 6 Widgets) - add it to a panel or the desktop, then choose Wallpaper type "Atmosphere" in Desktop and Wallpaper and pick your picture.
+
+By X-Seti (Mooheda). GPL-2.0-or-later.
+
+**File:** org.mooheda.atmosphere.wallpaper-1.0.0.zip

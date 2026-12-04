@@ -38,6 +38,13 @@ Item {
     property real sunGlow: 0             // 0..1, strongest at sunrise / sunset
     property real moonPhase: 0           // 0 new, 0.5 full
     property string season: "winter"
+    // where the sky sits on the screen (settings: Sun and moon): the horizon line and the point
+    // straight overhead, as fractions of the height; and how big the moon is drawn
+    property real horizonY: 0.70
+    property real zenithY: 0.08
+    property real moonScale: 1
+    property real moonHalo: 1            // halo strength (settings)
+    function skyFracY(alt) { return horizonY - (horizonY - zenithY) * Math.sin(alt * Math.PI / 180) }
 
     // ---- switches ----
     property bool fogOn: true
@@ -124,16 +131,16 @@ Item {
     // face (south, or north south of the equator) - the east horizon on one side, the west on the
     // other, 180 degrees between - and as high as it is above the horizon. It's up by day too
     // (paler), and its lit side faces the sun.
-    Canvas {
+    Item {
         id: moon
         readonly property bool real: sky.moonPos !== null && sky.moonPos !== undefined && sky.moonPos.alt !== undefined
         readonly property real q: sky.nightProgress < 0 ? 0.5 : sky.nightProgress
         readonly property real alt: real ? sky.moonPos.alt : 30
         readonly property real across: real ? sky.moonPos.x : 0.12 + 0.76 * q
-        width: 110
-        height: 110
+        width: 150 * sky.moonScale
+        height: width
         x: sky.width * (0.04 + 0.92 * across) - width / 2
-        y: real ? sky.height * (0.70 - 0.62 * Math.sin(Math.max(0, alt) * Math.PI / 180)) - height / 2
+        y: real ? sky.height * sky.skyFracY(Math.max(0, alt)) - height / 2
                 : sky.height * (0.30 - 0.18 * Math.sin(Math.PI * q)) - height / 2
         Behavior on x { NumberAnimation { duration: sky.settled && !sky.fast ? 30000 : 0 } }
         Behavior on y { NumberAnimation { duration: sky.settled && !sky.fast ? 30000 : 0 } }
@@ -146,27 +153,26 @@ Item {
                  * (sky.wet || sky.fog ? 0 : 1) * (Math.abs(sky.moonPhase - 0.0) < 0.03 || sky.moonPhase > 0.97 ? 0 : 1)
         Behavior on opacity { NumberAnimation { duration: 15000 * sky.fade } }
         property real phase: sky.moonPhase
-        onPhaseChanged: requestPaint()
         property real shadowed: sky.lunar ? sky.lunar.umbra : 0         // in the earth's shadow: no glow
-        onShadowedChanged: requestPaint()
-        // a soft glow, stronger the more of it is lit
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.clearRect(0, 0, width, height)
-            var lit = (1 - Math.cos(phase * 2 * Math.PI)) / 2 * (1 - 0.9 * shadowed)
-            var cx = width / 2, cy = height / 2, r = moonImage.width / 2
-            var g = ctx.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 2.0)
-            g.addColorStop(0, "rgba(255,250,230," + (0.05 + 0.2 * lit) + ")")
-            g.addColorStop(1, "rgba(255,250,230,0)")
-            ctx.fillStyle = g
-            ctx.fillRect(0, 0, width, height)
+        // a soft halo, stronger the more of it is lit; through thin cloud, a faint coloured corona
+        ShaderEffect {
+            anchors.fill: parent
+            readonly property real lit: (1 - Math.cos(moon.phase * 2 * Math.PI)) / 2 * (1 - 0.9 * moon.shadowed)
+            property color tint: Qt.rgba(1, 0.98, 0.9, 1)
+            property real core: 0.22
+            property real coreI: 0.05 + 0.12 * lit
+            property real haloI: (0.06 + 0.20 * lit) * sky.moonHalo
+            property real haloK: 2.6
+            property real ring: Math.max(0, Math.min(1, (sky.cloudiness - 12) / 15)) * Math.max(0, 1 - (sky.cloudiness - 45) / 20) * lit * sky.moonHalo
+            property real ringR: 0.62
+            fragmentShader: "../effects/sky/glow.frag.qsb"
         }
         // the moon itself: one of 24 phases (effects/sky/moon/), drawn from real lunar geography
         Image {
             id: moonImage
             anchors.centerIn: parent
-            width: 54
-            height: 54
+            width: 54 * sky.moonScale
+            height: width
             source: "../effects/sky/moon/moon-" + ("0" + (Math.round(moon.phase * 24) % 24)).slice(-2) + ".png"
             sourceSize.width: 256; sourceSize.height: 256
             smooth: true
@@ -179,97 +185,65 @@ Item {
                 brightness: sky.lunar ? -(0.35 * sky.lunar.umbra + (sky.lunar.dim || 0)) : 0
             }
         }
-        Component.onCompleted: requestPaint()
     }
 
-    // sun beams on a clear day, coming from where the sun is (left in the morning, right later)
-    Item {
+    // sun rays on a clear day: soft shafts of light from where the sun really is (effects/sky/sunrays.frag),
+    // stronger pointing down the screen, fading with distance; added light only, drifting slowly
+    property real sunAlt: -90            // the sun's real height (degrees); -90: unknown
+    property real sunRays: 1             // strength (settings)
+    ShaderEffect {
         id: beams
         anchors.fill: parent
-        clip: true
         visible: sky.back && sky.sunOn && opacity > 0.01
-        readonly property real p: sky.sunX >= 0 ? Math.min(1, Math.max(0, sky.sunX)) : sky.dayProgress < 0 ? 0.5 : sky.dayProgress
-        opacity: (sky.isDaytime && (sky.isClearSky || sky.cloudiness < 45) && !sky.wet && !sky.fog ? 1 : 0)
-                 * (0.55 + 0.45 * Math.sin(Math.PI * p)) * Math.max(0.2, 1 - sky.cloudiness / 60)
-        Behavior on opacity { NumberAnimation { duration: 20000 * sky.fade } }
-        Item {
-            id: sun
-            x: beams.width * (0.08 + 0.84 * beams.p)
-            y: -beams.height * 0.25
-            Repeater {
-                model: 5
-                Rectangle {
-                    property real spread: (index - 2) * 9 + (beams.p - 0.5) * 50
-                    width: 90 + index * 23 % 70
-                    height: beams.height * 1.6
-                    x: -width / 2
-                    transformOrigin: Item.Top
-                    rotation: spread
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(1.0, 0.93, 0.7, 0.0) }
-                        GradientStop { position: 0.5; color: Qt.rgba(1.0, 0.93, 0.7, 0.15 + 0.05 * (index % 2)) }
-                        GradientStop { position: 1.0; color: Qt.rgba(1.0, 0.93, 0.7, 0.0) }
-                    }
-                    SequentialAnimation on opacity {
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.55; duration: 7000 + index * 1300; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1.0; duration: 7000 + index * 1300; easing.type: Easing.InOutSine }
-                    }
-                }
-            }
+        readonly property real p: sky.sunX >= 0 ? Math.min(1.1, Math.max(-0.1, sky.sunX)) : sky.dayProgress < 0 ? 0.5 : sky.dayProgress
+        // the same place the sun's glow is drawn (SkyExtras)
+        property point sun: Qt.point(width * (0.04 + 0.92 * p),
+                                     sky.sunAlt > -90 ? height * sky.skyFracY(Math.max(-0.05, sky.sunAlt)) : -height * 0.1)
+        property size size: Qt.size(width, height)
+        property real strength: sky.sunRays
+        property real warm: Math.min(1, sky.sunGlow * 1.2)
+        property real time: 0
+        NumberAnimation on time { from: 0; to: 100000; duration: 100000000; loops: Animation.Infinite; running: beams.visible }   // ~27 h before it loops
+        property real breathe: 1
+        SequentialAnimation on breathe {
+            loops: Animation.Infinite
+            running: beams.visible
+            NumberAnimation { to: 0.75; duration: 11000; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 1.0; duration: 11000; easing.type: Easing.InOutSine }
         }
+        opacity: (sky.isDaytime && (sky.isClearSky || sky.cloudiness < 45) && !sky.wet && !sky.fog ? 1 : 0)
+                 * (sky.sunAlt > -90 ? Math.min(1, Math.max(0, (sky.sunAlt + 2) / 6)) : 1)
+                 * Math.max(0.2, 1 - sky.cloudiness / 60) * breathe
+        Behavior on opacity { NumberAnimation { duration: 4000 } }
+        fragmentShader: "../effects/sky/sunrays.frag.qsb"
     }
 
-    // fog: two banks of soft noise, drawn large at scales that don't line up (so the tile
-    // never shows), drifting with the wind; thicker near the ground
-    Item {
+    // fog: rolling, drifting banks of soft noise (effects/sky/fog.frag), thicker near the ground;
+    // pale by day, a dim blue-grey at night
+    property real fogDensity: 1          // settings
+    // depth (settings): 0 off; leaves, petals and fireflies get a distance, near ones bigger and faster
+    property real depthAmt: 0
+    function dScale(d) { return Math.pow(6, depthAmt * (d - 0.5)) }   // ~0.4x far .. ~2.5x near at full
+    function dFade(d) { return 1 - depthAmt * 0.55 * (1 - d) }
+    Image { id: fogNoiseImg; source: "../effects/sky/cloudnoise.png"; visible: false; smooth: true }
+    ShaderEffectSource { id: fogNoise; sourceItem: fogNoiseImg; hideSource: true; wrapMode: ShaderEffectSource.Repeat; visible: false }
+    ShaderEffect {
         id: fogLayer
         anchors.fill: parent
-        clip: true
         visible: sky.back && sky.fogOn && opacity > 0.01
         opacity: sky.fog ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 25000 * sky.fade } }
-        Rectangle { anchors.fill: parent; color: Qt.rgba(0.85, 0.88, 0.92, 0.1) }
-        Repeater {
-            model: 2
-            Item {
-                id: bank
-                readonly property real zoom: index === 0 ? 3.3 : 4.9      // one 512 tile = 1700 / 2500 px
-                readonly property real tile: 512 * zoom
-                readonly property real dir: (index === 0 ? 1 : -1) * (sky.windX >= 0 ? 1 : -1)
-                property real shift: 0
-                width: fogLayer.width + tile
-                height: fogLayer.height + tile
-                x: dir > 0 ? -tile + (shift % tile) : -(shift % tile)
-                y: index === 0 ? -tile * 0.31 : -tile * 0.62
-                opacity: index === 0 ? 0.36 : 0.26
-                Image {
-                    width: parent.width / bank.zoom
-                    height: parent.height / bank.zoom
-                    scale: bank.zoom
-                    transformOrigin: Item.TopLeft
-                    source: "../effects/sky/fog.png"
-                    fillMode: Image.Tile
-                    smooth: true
-                }
-                NumberAnimation on shift {
-                    running: fogLayer.visible
-                    from: 0; to: bank.tile
-                    duration: (index === 0 ? 260000 : 190000) / (0.4 + Math.min(1.6, Math.abs(sky.windX) + sky.windSpeed / 10))
-                    loops: Animation.Infinite
-                }
-            }
-        }
-        // ground fog
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.86, 0.89, 0.93, 0.0) }
-                GradientStop { position: 0.55; color: Qt.rgba(0.86, 0.89, 0.93, 0.08) }
-                GradientStop { position: 1.0; color: Qt.rgba(0.86, 0.89, 0.93, 0.26) }
-            }
-        }
+        property real aspect: width / Math.max(1, height)
+        property real time: 0
+        NumberAnimation on time { from: 0; to: 100000; duration: 100000000; loops: Animation.Infinite; running: fogLayer.visible }
+        readonly property real speed: 0.4 + Math.min(1.6, Math.abs(sky.windX) + sky.windSpeed / 10)
+        property point wind: Qt.point((sky.windX >= 0 ? 1 : -1) * speed * 4, -0.3 * speed)
+        property real density: sky.fogDensity
+        property real ground: 0.8
+        readonly property real day: sky.isDaytime ? 1 - sky.nightDepth * 0.5 : Math.max(0, 0.35 - sky.nightDepth)
+        property color tint: Qt.rgba(0.20 + 0.66 * day, 0.22 + 0.67 * day, 0.27 + 0.66 * day, 1)
+        property variant noiseTex: fogNoise
+        fragmentShader: "../effects/sky/fog.frag.qsb"
     }
 
     // rain coming within the hour: the glass starts to mist faintly
@@ -301,17 +275,20 @@ Item {
             var k = sky.seasonKind
             var leafColours = ["#c2551f", "#d98a2b", "#a8401c", "#e0b13a", "#8f3a17", "#b8762a"]
             var petalColours = ["#ffd6e6", "#ffffff", "#ffc2da", "#fbe3ee"]
+            var dz = sky.depthAmt > 0 ? Math.random() : 0.5, ds = sky.dScale(dz)
             bits.append({
                 "x": Math.random() * seasonLayer.width,
                 // fireflies keep low, thickest near the ground
                 "y": k === "fireflies" ? seasonLayer.height * (1 - 0.6 * Math.pow(Math.random(), 1.8)) - 10
                    : anywhere ? Math.random() * seasonLayer.height
                                                    : -20,
-                "vy": k === "leaves" ? 0.6 + Math.random() * 0.8 : k === "petals" ? 0.35 + Math.random() * 0.4 : 0,
+                "vy": (k === "leaves" ? 0.6 + Math.random() * 0.8 : k === "petals" ? 0.35 + Math.random() * 0.4 : 0) * ds,
                 "ph": Math.random() * 6.28,
                 "rot": Math.random() * 360,
                 "spin": (Math.random() - 0.5) * (k === "leaves" ? 4 : 2),
-                "sz": k === "leaves" ? 30 + Math.pow(Math.random(), 1.3) * 42 : k === "petals" ? 14 + Math.pow(Math.random(), 1.3) * 24 : 3 + Math.random() * 2,
+                "sz": (k === "leaves" ? 30 + Math.pow(Math.random(), 1.3) * 42 : k === "petals" ? 14 + Math.pow(Math.random(), 1.3) * 24 : 3 + Math.random() * 2) * ds,
+                "dz": dz,
+                "dop": sky.dFade(dz),
                 "leaf": Math.floor(Math.random() * 30),
                 "flip": Math.random() * 6.28,                       // tumbling: turns edge-on and over
                 "flipSpeed": 0.03 + Math.random() * 0.07,
@@ -345,7 +322,7 @@ Item {
                         else if (b.rot > 250 && f > 0.5 && f < 0.8) g = 0.7 * Math.sin(Math.PI * (f - 0.5) / 0.3)   // some flash twice
                         bits.setProperty(i, "glow", g)
                     } else {                               // fall, sway, spin, drift with the wind
-                        x += Math.sin(ph) * (k === "leaves" ? 1.2 : 0.9) + sky.windX * 2.2
+                        x += (Math.sin(ph) * (k === "leaves" ? 1.2 : 0.9) + sky.windX * 2.2) * sky.dScale(b.dz)
                         y += b.vy
                         bits.setProperty(i, "rot", b.rot + b.spin)
                         if (k === "leaves" || k === "petals") {
@@ -366,6 +343,8 @@ Item {
             Item {
                 x: model.x
                 y: model.y
+                z: model.dz
+                opacity: model.dop
                 // a leaf: one of 30 from the region's set (effects/sky/leaves/<set>/), spinning and tumbling over as it falls
                 Image {
                     visible: sky.seasonKind === "leaves"
@@ -456,73 +435,49 @@ Item {
         fragmentShader: "../effects/sky/frost.frag.qsb"
     }
 
-    // lightning: a flash now and then (sometimes with a bolt) while there's thunder
+    // lightning: a flash now and then (often with a bolt) while there's thunder - drawn by a shader
+    // (effects/sky/lightning.frag): a jagged bolt with branches, and the sky lit up unevenly
+    property real lightningStrength: 1   // settings
     Item {
         id: lightning
         anchors.fill: parent
         visible: sky.front && sky.lightningOn && sky.thunder
-        Rectangle {
-            id: flash
-            anchors.fill: parent
-            color: "#eef3ff"
-            opacity: 0
-        }
-        Canvas {
+        ShaderEffect {
             id: bolt
             anchors.fill: parent
-            opacity: 0
-            property var path: []
-            onPaint: {
-                var ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-                if (!path.length) return
-                for (var pass = 0; pass < 2; pass++) {
-                    ctx.strokeStyle = pass === 0 ? "rgba(180,200,255,0.35)" : "rgba(255,255,255,0.95)"
-                    ctx.lineWidth = pass === 0 ? 7 : 2
-                    for (var b = 0; b < path.length; b++) {
-                        var pts = path[b]
-                        ctx.beginPath()
-                        ctx.moveTo(pts[0][0], pts[0][1])
-                        for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
-                        ctx.stroke()
-                    }
-                }
-            }
+            visible: boltI > 0.002 || flashI > 0.002           // nothing to draw between strikes
+            property size size: Qt.size(width, height)
+            property real seed: 1
+            property real x0: 0.5
+            property real yEnd: 0.6
+            property real boltI: 0
+            property real flashI: 0
+            opacity: sky.lightningStrength
+            property variant noiseTex: fogNoise
+            fragmentShader: "../effects/sky/lightning.frag.qsb"
         }
         function strike() {
-            // sometimes a visible bolt from the top, with a branch or two
-            if (Math.random() < 0.45) {
-                var paths = [], x = width * (0.15 + Math.random() * 0.7), y = 0, pts = [[x, y]]
-                var end = height * (0.35 + Math.random() * 0.35)
-                while (y < end) {
-                    x += (Math.random() - 0.5) * 38
-                    y += 12 + Math.random() * 22
-                    pts.push([x, y])
-                    if (Math.random() < 0.12) {
-                        var bx = x, by = y, br = [[bx, by]]
-                        for (var j = 0; j < 6; j++) { bx += (Math.random() - 0.3) * 30; by += 10 + Math.random() * 16; br.push([bx, by]) }
-                        paths.push(br)
-                    }
-                }
-                paths.unshift(pts)
-                bolt.path = paths
-            } else {
-                bolt.path = []
-            }
-            bolt.requestPaint()
+            bolt.seed = Math.random() * 100
+            bolt.x0 = 0.12 + Math.random() * 0.76
+            bolt.yEnd = 0.35 + Math.random() * 0.45
+            strikeAnim.boltPeak = Math.random() < 0.6 ? 1 : 0     // sometimes only a flash in the clouds
             strikeAnim.restart()
         }
         SequentialAnimation {
             id: strikeAnim
+            property real boltPeak: 1
             ParallelAnimation {
-                NumberAnimation { target: flash; property: "opacity"; to: 0.45; duration: 45 }
-                NumberAnimation { target: bolt; property: "opacity"; to: 1; duration: 30 }
+                NumberAnimation { target: bolt; property: "flashI"; to: 0.9; duration: 45 }
+                NumberAnimation { target: bolt; property: "boltI"; to: strikeAnim.boltPeak; duration: 30 }
             }
-            NumberAnimation { target: flash; property: "opacity"; to: 0.08; duration: 90 }
-            NumberAnimation { target: flash; property: "opacity"; to: 0.35; duration: 40 }
+            NumberAnimation { target: bolt; property: "flashI"; to: 0.15; duration: 90 }
+            ParallelAnimation {      // the return stroke: a second, brighter pulse
+                NumberAnimation { target: bolt; property: "flashI"; to: 0.7; duration: 40 }
+                NumberAnimation { target: bolt; property: "boltI"; to: strikeAnim.boltPeak; duration: 40 }
+            }
             ParallelAnimation {
-                NumberAnimation { target: flash; property: "opacity"; to: 0; duration: 520; easing.type: Easing.OutQuad }
-                NumberAnimation { target: bolt; property: "opacity"; to: 0; duration: 380 }
+                NumberAnimation { target: bolt; property: "flashI"; to: 0; duration: 520; easing.type: Easing.OutQuad }
+                NumberAnimation { target: bolt; property: "boltI"; to: 0; duration: 380; easing.type: Easing.InQuad }
             }
         }
         Timer {

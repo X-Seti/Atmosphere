@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # X-Seti - Nov 2026 - Atmosphere weather widget installer
 #
-# addons/ is a complete Weather Widget Plus (plugin id weather.widget.plus) with the
-# Atmosphere additions built in: weather diary, desktop effects, wet glass, etc.
-# This installs it to ~/.local/share/plasma/plasmoids/weather.widget.plus,
-# replacing whatever is there. The previous install is backed up first.
-# The stock widget does NOT need to be installed beforehand.
+# addons/ is the complete Atmosphere Weather widget (plugin id org.mooheda.atmosphere), based on
+# Weather Widget Plus with the Atmosphere additions built in: weather diary, desktop effects,
+# wet glass, etc. This installs it to ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere.
+# The previous install is backed up first. It has its own id, so a stock Weather Widget Plus
+# can be installed alongside; an older Atmosphere install (under weather.widget.plus) is moved
+# over to the new id automatically, keeping its settings (migrate-old-id.sh).
 #
 # Usage:
 #   ./install-addon.sh               install / reinstall (backs up the current install)
@@ -17,7 +18,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/addons"
 EXCLUDE_FILE="$HERE/install-exclude.txt"
-PLUGIN_ID="weather.widget.plus"
+PLUGIN_ID="org.mooheda.atmosphere"
 DST="$HOME/.local/share/plasma/plasmoids/$PLUGIN_ID"
 BACKUP_ROOT="$HOME/.local/share/atmosphere-widget/backups"
 KEEP_BACKUPS=5
@@ -44,6 +45,9 @@ if [[ -d "/usr/share/plasma/plasmoids/$PLUGIN_ID" ]]; then
     echo "[i] A system copy exists in /usr/share/plasma/plasmoids/$PLUGIN_ID."
     echo "    The local install in ~/.local takes priority, so that's fine."
 fi
+
+# ---- older install under the old id: move it over (once) -------------------
+"$HERE/migrate-old-id.sh"
 
 # ---- backup ----------------------------------------------------------------
 if [[ -d "$DST" ]]; then
@@ -95,7 +99,7 @@ if [[ "$RESTART" = 1 ]]; then
 fi
 
 echo "== Install complete =="
-echo "Add it via right-click desktop/panel > Add Widgets > \"Weather Widget Plus\"."
+echo "Add it via right-click desktop/panel > Add Widgets > \"Atmosphere Weather\"."
 echo "For effects under the desktop icons: right-click the desktop > Desktop and Wallpaper >"
 echo "Wallpaper type \"Atmosphere\", and choose your picture there."
 echo "Undo with ./uninstall-addon.sh (restores the backup)."

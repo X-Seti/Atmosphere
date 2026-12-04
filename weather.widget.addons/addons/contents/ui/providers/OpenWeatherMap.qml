@@ -412,6 +412,8 @@ dbgprint2("***************************************************")
                                 windDirection: parseFloat(obj.windDirection),
                                 windSpeedMps: parseFloat(obj.windSpeedMps),
                                 pressureHpa: parseFloat(obj.pressureHpa),
+                                humidity: parseFloat(obj.humidity),
+                                dewPoint: UnitUtils.dewPointC(parseFloat(obj.temperature), parseFloat(obj.humidity)),
                                 iconName: obj.iconName
             })
             if (new Date(dateTo).getTime() - firstFromMs > limitMsDifference) {
@@ -619,6 +621,7 @@ dbgprint2("***************************************************")
         XmlListModelRole { name: "windDirection"; elementName: "windDirection"; attributeName: "deg"  }
         XmlListModelRole { name: "windSpeedMps"; elementName: "windSpeed"; attributeName: "mps"  }
         XmlListModelRole { name: "pressureHpa"; elementName: "pressure"; attributeName: "value"  }
+        XmlListModelRole { name: "humidity"; elementName: "humidity"; attributeName: "value"  }
         XmlListModelRole { name: "precipitation"; elementName: "precipitation"; attributeName: "value"  }
         // XmlListModelRole { name: "precipitationChance"; elementName: "precipitation"; attributeName: "probability"  }
 

@@ -23,9 +23,9 @@ layout(binding = 1) uniform sampler2D noiseTex;   // sky/cloudnoise.png: three o
 
 float density(vec2 uv)
 {
-    float n = texture(noiseTex, uv * 0.55 + drift1).r * 0.50
-            + texture(noiseTex, uv * 1.40 + drift2).g * 0.35
-            + texture(noiseTex, uv * 3.20 + drift2 * 1.6).b * 0.15;
+    float n = texture(noiseTex, uv * 0.30 + drift1).r * 0.55
+            + texture(noiseTex, uv * 0.75 + drift2).g * 0.30
+            + texture(noiseTex, uv * 1.90 + drift2 * 2.0).b * 0.15;
     return n;
 }
 
@@ -34,18 +34,23 @@ void main()
     vec2 uv = qt_TexCoord0 * vec2(aspect, 1.0);
     float n = density(uv);
     float edge = 1.0 - cover;
-    float c = smoothstep(edge, edge + 0.13, n);                     // soft-edged clouds
+    float c = smoothstep(edge - 0.02, edge + 0.16, n);              // soft-edged clouds
     // fewer, flatter clouds low down (towards the horizon) - more sky near the top
     c *= mix(1.0, 0.55, smoothstep(0.35, 1.0, qt_TexCoord0.y) * (1.0 - cover));
     if (shadow > 0.5) {
         fragColor = vec4(0.0, 0.0, 0.03, 1.0) * c * strength * qt_Opacity;
         return;
     }
-    // thicker parts are darker underneath; the side towards the light is brighter
+    // thicker parts are darker underneath (but never black); the side towards the light is
+    // brighter - a smooth blend from the broad octaves only (a hard test made blocky speckles)
     float thick = smoothstep(edge, 1.0, n);
-    float lit = density(uv - sunDir * 0.04) < n ? 0.0 : 1.0;
+    float nb = texture(noiseTex, uv * 0.30 + drift1).r * 0.65 + texture(noiseTex, uv * 0.75 + drift2).g * 0.35;
+    vec2 us = uv - sunDir * 0.05;
+    float nbs = texture(noiseTex, us * 0.30 + drift1).r * 0.65 + texture(noiseTex, us * 0.75 + drift2).g * 0.35;
+    float lit = smoothstep(-0.04, 0.04, nb - nbs);          // 1 on the side facing the light
     vec3 col = mix(litColour.rgb, shadeColour.rgb, thick * 0.7);
-    col = mix(col, litColour.rgb * 1.08, (1.0 - lit) * 0.35 * (1.0 - thick));
-    float a = c * strength;
+    col = mix(col, litColour.rgb * 1.08, lit * 0.35 * (1.0 - thick));
+    // the wallpaper still shows through: thinner cloud is see-through, and even overcast isn't a solid sheet
+    float a = c * strength * mix(0.55, 1.0, thick) * (1.0 - 0.3 * smoothstep(0.6, 1.0, cover));
     fragColor = vec4(col * a, a) * qt_Opacity;
 }

@@ -53,6 +53,18 @@ Item {
     property real frostSpeed: 1      // test mode speeds frost up
     property var switches: ({})      // fogOn, frostOn, lightningOn, sunOn, skyTintOn, seasonOn, moonOn, warningOn, rainSoonOn
     function sw(name) { return switches[name] !== false }
+    // a number from the settings (strengths and amounts, 1 = normal)
+    function num(name, def) { var v = switches[name]; return v === undefined || isNaN(Number(v)) ? def : Number(v) }
+
+    // ---- depth (settings, off by default): each falling thing gets a distance d, 0 far .. 1 near.
+    // Near ones are bigger and move faster (parallax), far ones smaller, slower and fainter, and the
+    // near ones are drawn in front. depthAmt 0 = off (everything at the middle distance, as before).
+    readonly property real depthAmt: switches.depthOn === true ? Math.max(0, Math.min(1, num("depthAmount", 0.7))) : 0
+    function depthPick() { return depthAmt > 0 ? Math.random() : 0.5 }
+    // on a curve (equal steps in, equal steps out): at full strength the nearest are ~2.5x their
+    // normal size and the furthest ~0.4x; the middle distance stays as before
+    function dScale(d) { return Math.pow(6, depthAmt * (d - 0.5)) }
+    function dFade(d) { return 1 - depthAmt * 0.55 * (1 - d) }            // far: up to half as bright
 
     // ---- music (Global Player): 0..1, smoothed ----
     property real musicLevel: 0
@@ -92,37 +104,25 @@ Item {
             }
         }
 
-        // Soft glow where the sun is (left in the morning, right later), a real radial fade
-        Canvas {
-            id: sunGlowCanvas
-            anchors.fill: parent
-            property real p: atmosphere.dayProgress < 0 ? 0.75 : atmosphere.dayProgress
-            onPChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            onPaint: {
-                var ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-                var cx = width * (0.08 + 0.84 * p), cy = -height * 0.08, r = Math.max(width, height) * 0.45
-                var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
-                g.addColorStop(0.0, "rgba(255,242,190,0.20)")
-                g.addColorStop(0.4, "rgba(255,238,180,0.08)")
-                g.addColorStop(1.0, "rgba(255,235,170,0.0)")
-                ctx.fillStyle = g
-                ctx.fillRect(0, 0, width, height)
-            }
-        }
     }
 
     SkyLayers {
         anchors.fill: parent
         part: "back"
         masterEnabled: atmosphere.masterEnabled
+        sunRays: atmosphere.num("sunRays", 1)
+        moonHalo: atmosphere.num("moonHalo", 1)
+        fogDensity: atmosphere.num("fogDensity", 1)
+        depthAmt: atmosphere.depthAmt
         fast: atmosphere.switches.fast === true
         leafSet: atmosphere.switches.leafSet || "uk"
         fireflyCount: atmosphere.switches.fireflies !== undefined ? Number(atmosphere.switches.fireflies) : 30
         moonPos: atmosphere.switches.moon || null
         sunX: atmosphere.extra && atmosphere.extra.sun ? atmosphere.extra.sun.x : -1
+        sunAlt: atmosphere.extra && atmosphere.extra.sun ? atmosphere.extra.sun.alt : -90
+        horizonY: atmosphere.extra && atmosphere.extra.switches && atmosphere.extra.switches.skyHorizon !== undefined ? atmosphere.extra.switches.skyHorizon : 0.70
+        zenithY: atmosphere.extra && atmosphere.extra.switches && atmosphere.extra.switches.skyTop !== undefined ? atmosphere.extra.switches.skyTop : 0.08
+        moonScale: atmosphere.extra && atmosphere.extra.switches && atmosphere.extra.switches.moonScale !== undefined ? atmosphere.extra.switches.moonScale : 1
         lunar: atmosphere.extra && atmosphere.extra.lunarEclipse && atmosphere.sw("eclipseOn") ? atmosphere.extra.lunarEclipse : null
         particlesEnabled: atmosphere.particlesEnabled
         isRaining: atmosphere.isRaining
@@ -200,14 +200,16 @@ Item {
             // sizes: dust specks small, puffs big, the rest in between
             var sz = kind === "leaf" ? 16 + Math.random() * 16 : kind === "petal" ? 12 + Math.random() * 10
                    : v < 4 ? 10 + Math.random() * 8 : v < 8 ? 34 + Math.random() * 30 : 22 + Math.random() * 20
+            var dz = atmosphere.depthPick()
+            sz *= atmosphere.dScale(dz)
             windModel.append({
-                "kind": kind, "v": v, "sz": sz,
+                "kind": kind, "v": v, "sz": sz, "dz": dz,
                 "px": anywhere ? Math.random() * atmosphere.width : (windLayer.dir > 0 ? -sz : atmosphere.width + sz),
                 "py": Math.random() * atmosphere.height,
-                "vx": (2.5 + Math.random() * 4) * (0.6 + atmosphere.windEffect),
+                "vx": (2.5 + Math.random() * 4) * (0.6 + atmosphere.windEffect) * atmosphere.dScale(dz),
                 "ph": Math.random() * 6.28, "rot": Math.random() * 360,
                 "spin": (Math.random() - 0.5) * (v < 8 && kind === "bit" ? 1 : 9),
-                "op": v >= 4 && v < 8 && kind === "bit" ? 0.5 : 0.85
+                "op": (v >= 4 && v < 8 && kind === "bit" ? 0.5 : 0.85) * atmosphere.dFade(dz)
             })
         }
         onVisibleChanged: if (!visible) windModel.clear()
@@ -239,6 +241,7 @@ Item {
             Image {
                 x: px - sz / 2
                 y: py - sz / 2
+                z: dz
                 width: sz
                 height: sz
                 source: kind === "leaf" ? "../effects/sky/leaves/" + (atmosphere.switches.leafSet || "uk") + "/leaf-" + (v < 10 ? "0" : "") + v + ".png"
@@ -309,10 +312,11 @@ Item {
         id: rainLayer
         anchors.fill: parent
         visible: atmosphere.particlesEnabled && atmosphere.isRaining && !atmosphere.glassMode
-        property int maxDrops: Math.round(60 + atmosphere.rainIntensity * 160)
+        property int maxDrops: Math.round((60 + atmosphere.rainIntensity * 160) * atmosphere.num("rainAmount", 1))
         // Wind angle is where the wind blows FROM (met. convention): a west wind (270) pushes right
         property real fallX: -Math.sin(atmosphere.windAngle * Math.PI / 180) * atmosphere.windSpeed * 0.35
         property real fallY: 6 + atmosphere.rainIntensity * 10 + atmosphere.windSpeed * 0.15
+        readonly property real speed: atmosphere.num("rainSpeed", 1)     // settings: how fast drops fall
 
         ListModel { id: rainModel }
 
@@ -322,16 +326,19 @@ Item {
             repeat: true
             onTriggered: {
                 // several per tick, more in heavier rain
-                for (var k = 0; k < 1 + Math.round(atmosphere.rainIntensity * 4) && rainModel.count < rainLayer.maxDrops; k++)
-                rainModel.append({
-                    "px": Math.random() * atmosphere.width,
-                    "py": -10 - Math.random() * 40,
-                    "len": 10 + Math.random() * 22 * (0.4 + atmosphere.rainIntensity),
-                    "spd": rainLayer.fallY * (0.7 + Math.random() * 0.6),
-                    "op": 0.55 + Math.random() * 0.45,
-                    "v": Math.floor(Math.random() * 30),            // which streak (effects/rain/streak-NN)
-                    "w": 4 + Math.random() * 4
-                })
+                for (var k = 0; k < 1 + Math.round(atmosphere.rainIntensity * 4) && rainModel.count < rainLayer.maxDrops; k++) {
+                    var dz = atmosphere.depthPick(), ds = atmosphere.dScale(dz)
+                    rainModel.append({
+                        "px": Math.random() * atmosphere.width,
+                        "py": -10 - Math.random() * 40,
+                        "len": (10 + Math.random() * 22 * (0.4 + atmosphere.rainIntensity)) * ds,
+                        "spd": rainLayer.fallY * (0.7 + Math.random() * 0.6) * ds,
+                        "op": (0.55 + Math.random() * 0.45) * atmosphere.dFade(dz),
+                        "v": Math.floor(Math.random() * 30),            // which streak (effects/rain/streak-NN)
+                        "w": (4 + Math.random() * 4) * ds,
+                        "dz": dz
+                    })
+                }
             }
         }
 
@@ -342,8 +349,8 @@ Item {
             onTriggered: {
                 for (var i = rainModel.count - 1; i >= 0; i--) {
                     var d = rainModel.get(i)
-                    var nx = d.px + rainLayer.fallX
-                    var ny = d.py + d.spd
+                    var nx = d.px + rainLayer.fallX * atmosphere.dScale(d.dz) * rainLayer.speed
+                    var ny = d.py + d.spd * rainLayer.speed
                     if (ny > atmosphere.height + 20 || nx < -20 || nx > atmosphere.width + 20) {
                         rainModel.remove(i)
                     } else {
@@ -360,6 +367,7 @@ Item {
             Image {
                 x: px
                 y: py
+                z: dz
                 width: w
                 height: len * 1.6
                 source: "../effects/rain/streak-" + (v < 10 ? "0" : "") + v + ".png"
@@ -786,11 +794,12 @@ Item {
     // ---- Snow ----
     Item {
         id: snowLayer
+        readonly property real speed: atmosphere.num("snowSpeed", 1)     // settings: how fast flakes fall
         anchors.fill: parent
         visible: atmosphere.particlesEnabled && (atmosphere.isSnowing || snowLayer.sleet)
         // sleet: wet flakes mixed into the rain - fewer, smaller, falling faster
         readonly property bool sleet: atmosphere.isRaining && !!(atmosphere.extra && atmosphere.extra.sleet) && atmosphere.sw("precipOn")
-        property int maxFlakes: sleet && !atmosphere.isSnowing ? 35 : Math.round(30 + 50 * Math.min(1, atmosphere.rainIntensity + 0.3))
+        property int maxFlakes: Math.round((sleet && !atmosphere.isSnowing ? 35 : 30 + 50 * Math.min(1, atmosphere.rainIntensity + 0.3)) * atmosphere.num("snowAmount", 1))
         property real drift: -Math.sin(atmosphere.windAngle * Math.PI / 180) * atmosphere.windSpeed * 0.25
 
         ListModel { id: snowModel }
@@ -803,6 +812,8 @@ Item {
                 // mostly small soft flakes; the bigger (nearer) ones show their crystals
                 var wetFlake = snowLayer.sleet && !atmosphere.isSnowing
                 var sz = wetFlake ? 3 + Math.random() * 6 : 3 + Math.pow(Math.random(), 2.4) * 19
+                var dz = atmosphere.depthPick(), ds = atmosphere.dScale(dz)
+                sz *= ds
                 var v = wetFlake ? Math.floor(Math.random() * 10)
                       : sz > 9 ? 10 + Math.floor(Math.random() * 20)
                       : (Math.random() < 0.7 ? Math.floor(Math.random() * 10) : 10 + Math.floor(Math.random() * 20))
@@ -813,9 +824,10 @@ Item {
                     "px": Math.random() * atmosphere.width,
                     "py": -10,
                     "sz": sz,
-                    "spd": (0.8 + Math.random() * 1.8) * (0.7 + sz / 22) * (wetFlake ? 2.6 : 1),   // near (and wet) flakes fall faster
+                    "spd": (0.8 + Math.random() * 1.8) * (0.7 + sz / ds / 22) * (wetFlake ? 2.6 : 1) * ds,   // near (and wet) flakes fall faster
                     "wob": Math.random() * Math.PI * 2,
-                    "op": 0.5 + Math.random() * 0.4
+                    "op": (0.5 + Math.random() * 0.4) * atmosphere.dFade(dz),
+                    "dz": dz
                 })
             }
         }
@@ -828,8 +840,8 @@ Item {
                 for (var i = snowModel.count - 1; i >= 0; i--) {
                     var f = snowModel.get(i)
                     var wob = f.wob + 0.04
-                    var nx = f.px + snowLayer.drift + Math.sin(wob) * 0.8
-                    var ny = f.py + f.spd
+                    var nx = f.px + (snowLayer.drift + Math.sin(wob) * 0.8) * atmosphere.dScale(f.dz) * snowLayer.speed
+                    var ny = f.py + f.spd * snowLayer.speed
                     if (ny > atmosphere.height + 10) {
                         snowModel.remove(i)
                     } else {
@@ -848,6 +860,7 @@ Item {
             Image {
                 x: px - sz / 2
                 y: py - sz / 2
+                z: dz
                 width: sz
                 height: sz
                 source: "../effects/sky/snow/flake-" + (v < 10 ? "0" : "") + v + ".png"
@@ -891,6 +904,7 @@ Item {
         anchors.fill: parent
         part: "front"
         masterEnabled: atmosphere.masterEnabled
+        lightningStrength: atmosphere.num("lightningStrength", 1)
         fast: atmosphere.switches.fast === true
         temperature: atmosphere.temperature
         thunder: atmosphere.thunder

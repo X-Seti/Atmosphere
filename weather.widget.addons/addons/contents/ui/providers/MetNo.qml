@@ -250,6 +250,9 @@ Item {
                 var ws = obj.data.instant.details["wind_speed"]
                 var ap = obj.data.instant.details["air_pressure_at_sea_level"]
                 var airtmp = parseFloat(obj.data.instant.details["air_temperature"])
+                var rh = parseFloat(obj.data.instant.details["relative_humidity"])
+                var dew = obj.data.instant.details["dew_point_temperature"] !== undefined
+                          ? parseFloat(obj.data.instant.details["dew_point_temperature"]) : UnitUtils.dewPointC(airtmp, rh)
                 var icon = obj.data.next_1_hours.summary["symbol_code"]
                 var prec = obj.data.next_1_hours.details["precipitation_amount"]
                 counter = (prec > 0) ? counter + 1 : 0
@@ -275,6 +278,8 @@ Item {
                                       windDirection: parseFloat(wd),
                                       windSpeedMps: parseFloat(ws),
                                       pressureHpa: parseFloat(ap),
+                                      humidity: rh,
+                                      dewPoint: dew,
                                       iconName: geticonNumber(icon)
                 })
                 dateFrom = dateTo

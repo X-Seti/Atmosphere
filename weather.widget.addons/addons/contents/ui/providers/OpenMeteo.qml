@@ -13,7 +13,7 @@ Item {
     property string providerId: 'om'
     // property string creditLink: 'https://open-meteo.com/'
     property string urlPrefixOm: 'https://api.open-meteo.com/v1/forecast?'
-    property string urlSuffixOm: '&daily=sunrise,sunset&hourly=temperature_2m,pressure_msl,precipitation,wind_speed_10m,wind_direction_10m,weather_code&current=temperature_2m,weather_code,pressure_msl,cloud_cover,relative_humidity_2m,wind_speed_10m,wind_direction_10m&timezone=GMT&forecast_days=8&wind_speed_unit=ms'
+    property string urlSuffixOm: '&daily=sunrise,sunset&hourly=temperature_2m,pressure_msl,precipitation,wind_speed_10m,wind_direction_10m,weather_code,relative_humidity_2m,dew_point_2m&current=temperature_2m,weather_code,pressure_msl,cloud_cover,relative_humidity_2m,wind_speed_10m,wind_direction_10m&timezone=GMT&forecast_days=8&wind_speed_unit=ms'
 
     property bool weatherDataFlag: false
     property bool sunRiseSetFlag: false
@@ -291,7 +291,7 @@ Item {
                 //omPtr++
             }
 
-            if ((y < 3) && (x < 7)) {
+            if ((y < 3) && (x < 6)) {          // upstream 4.7 fix: no extra day at the end
                 nextDaysModel.append(nextDaysData)
             }
             dbgprint("nextDaysModel Count:" + nextDaysModel.count)
@@ -345,6 +345,8 @@ Item {
                     var ws = obj.wind_speed_10m[i]
                     var ap = obj.pressure_msl[i]
                     var airtmp = parseFloat(obj.temperature_2m[i])
+                    var rh = obj.relative_humidity_2m ? parseFloat(obj.relative_humidity_2m[i]) : NaN
+                    var dew = obj.dew_point_2m ? parseFloat(obj.dew_point_2m[i]) : UnitUtils.dewPointC(airtmp, rh)
                     var icon = obj.weather_code[i] + 1
                     var prec = obj.precipitation[i]
                     counter = (prec > 0) ? counter + 1 : 0
@@ -373,6 +375,8 @@ Item {
                                         windDirection: parseFloat(wd),
                                         windSpeedMps: parseFloat(ws),
                                         pressureHpa: parseFloat(ap),
+                                        humidity: rh,
+                                        dewPoint: dew,
                                         iconName: icon.toString()
                     })
                     dateFrom = dateTo

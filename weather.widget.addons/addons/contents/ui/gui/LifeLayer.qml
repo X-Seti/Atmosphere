@@ -159,17 +159,25 @@ Item {
                 ctx.quadraticCurveTo(s.x - c * 2, s.y - sn * 2, s.x - c * 4 + sn * 11, s.y - sn * 4 - c * 11)
                 ctx.stroke()
             }
-            // bats: a scalloped wing shape, flapping (with the light edge)
-            ctx.strokeStyle = life.rim
-            ctx.lineWidth = 2.5
+            // bats: body with ears, scalloped wings that beat (with the light edge)
             for (i = 0; i < life.bats.length; i++) {
-                var bt = life.bats[i], fl = Math.sin(bt.ph) * 6
+                var bt = life.bats[i], up = Math.sin(bt.ph), sp = 15, x = bt.x, y = bt.y
                 ctx.beginPath()
-                ctx.moveTo(bt.x, bt.y)
-                ctx.lineTo(bt.x - 12, bt.y - fl); ctx.lineTo(bt.x - 9, bt.y + 2 - fl * 0.3); ctx.lineTo(bt.x - 5, bt.y + 1)
-                ctx.lineTo(bt.x - 2, bt.y + 4); ctx.lineTo(bt.x + 2, bt.y + 4)
-                ctx.lineTo(bt.x + 5, bt.y + 1); ctx.lineTo(bt.x + 9, bt.y + 2 - fl * 0.3); ctx.lineTo(bt.x + 12, bt.y - fl)
-                ctx.closePath(); ctx.stroke(); ctx.fill()
+                ctx.moveTo(x - 3, y - 4); ctx.lineTo(x - 4, y - 9); ctx.lineTo(x - 1.5, y - 6)       // ears
+                ctx.lineTo(x + 1.5, y - 6); ctx.lineTo(x + 4, y - 9); ctx.lineTo(x + 3, y - 4)
+                // right wing: out to the tip, then the scalloped trailing edge back to the body
+                ctx.lineTo(x + sp * 0.5, y - 3 - up * 7); ctx.lineTo(x + sp, y - up * 10)
+                ctx.quadraticCurveTo(x + sp * 0.8, y + 3 - up * 6, x + sp * 0.66, y + 4 - up * 5)
+                ctx.quadraticCurveTo(x + sp * 0.5, y + 1 - up * 4, x + sp * 0.33, y + 5 - up * 2)
+                ctx.quadraticCurveTo(x + sp * 0.2, y + 3, x + 2, y + 7)
+                ctx.lineTo(x - 2, y + 7)
+                ctx.quadraticCurveTo(x - sp * 0.2, y + 3, x - sp * 0.33, y + 5 - up * 2)
+                ctx.quadraticCurveTo(x - sp * 0.5, y + 1 - up * 4, x - sp * 0.66, y + 4 - up * 5)
+                ctx.quadraticCurveTo(x - sp * 0.8, y + 3 - up * 6, x - sp, y - up * 10)
+                ctx.lineTo(x - sp * 0.5, y - 3 - up * 7)
+                ctx.closePath()
+                ctx.strokeStyle = life.rim; ctx.lineWidth = 2.4; ctx.stroke()
+                ctx.fillStyle = life.ink; ctx.fill()
             }
         }
     }
@@ -191,7 +199,7 @@ Item {
             rotation: Math.sin(ph * 0.3) * 25
             transform: Scale { origin.x: fly.width / 2; xScale: 0.25 + 0.75 * Math.abs(Math.cos(fly.ph * 3.2)) }
             Timer {
-                interval: 33; running: true; repeat: true
+                interval: 33; running: life.visible; repeat: true
                 onTriggered: {
                     fly.ph += 0.11
                     fly.fx += Math.cos(fly.ph * 0.37) * 1.6 + Math.sin(fly.ph * 0.13 + index) * 0.8
@@ -216,7 +224,7 @@ Item {
             x: bx - 8; y: by - 8
             rotation: Math.atan2(Math.sin(ph * 0.8), Math.cos(ph * 0.5)) * 57.3 + 90
             Timer {
-                interval: 33; running: true; repeat: true
+                interval: 33; running: life.visible; repeat: true
                 onTriggered: {
                     bee.ph += 0.09
                     bee.bx += Math.cos(bee.ph * 0.5) * 2.2 + (Math.random() - 0.5) * 1.5

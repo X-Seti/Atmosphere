@@ -37,8 +37,8 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
 
 ## Ideas / later
 
-- [ ] Give the widget its own plugin id and name (e.g. `org.xseti.atmosphere`) so it can sit
-  alongside stock Weather Widget Plus and isn't replaced by a KDE Store update of it.
+- [x] Give the widget its own plugin id and name (`org.mooheda.atmosphere`, "Atmosphere Weather") so
+  it sits alongside stock Weather Widget Plus and isn't replaced by a KDE Store update of it.
 - [ ] Rain/snow transition times are detection times (provider update cadence, checked every 30 s),
   not exact onset - consider noting the provider's last update time in the diary entry.
 - [ ] `icons.js` uses fallback icons for several conditions (snow thunderstorm, sleet storm,

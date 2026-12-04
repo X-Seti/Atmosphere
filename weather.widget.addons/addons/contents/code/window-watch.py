@@ -33,9 +33,9 @@ import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
 
-BUS_NAME = "org.xseti.atmosphere.WindowWatch"
+BUS_NAME = "org.mooheda.atmosphere.WindowWatch"
 OBJ_PATH = "/Watch"
-IFACE = "org.xseti.atmosphere.WindowWatch"
+IFACE = "org.mooheda.atmosphere.WindowWatch"
 PLUGIN = "atmosphere-window-watch"
 RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
 STATE_FILE = os.path.join(RUNTIME, "atmosphere-window.json")

@@ -66,6 +66,10 @@ Window {
         moonPhase: layer.skyInfo.moonPhase || 0
         moonPos: layer.skyInfo.moon || null
         lunar: layer.skyInfo.lunarEclipse || null
+        horizonY: (layer.skyInfo.switches || {}).skyHorizon !== undefined ? layer.skyInfo.switches.skyHorizon : 0.70
+        zenithY: (layer.skyInfo.switches || {}).skyTop !== undefined ? layer.skyInfo.switches.skyTop : 0.08
+        moonScale: (layer.skyInfo.switches || {}).moonScale !== undefined ? layer.skyInfo.switches.moonScale : 1
+        moonHalo: (layer.skyInfo.switches || {}).moonHalo !== undefined ? layer.skyInfo.switches.moonHalo : 1
         fast: (layer.skyInfo.switches || {}).fast === true
         fogOn: false; sunOn: false; skyTintOn: false; seasonOn: false; rainSoonOn: false
         moonOn: layer.moonStarsOn

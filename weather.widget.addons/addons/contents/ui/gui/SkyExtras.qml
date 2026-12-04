@@ -30,10 +30,15 @@ Item {
 
     readonly property var sw: ex && ex.switches ? ex.switches : ({})
     function on(name) { return sw[name] !== false }
+    function num(name, def) { var v = sw[name]; return v === undefined || isNaN(Number(v)) ? def : Number(v) }
     readonly property var sun: ex && ex.sun ? ex.sun : ({ x: 0.5, alt: isDaytime ? 30 : -30, az: 180 })
     // screen position for a place in the sky (same mapping as the moon)
     function skyX(x) { return width * (0.04 + 0.92 * x) }
-    function skyY(alt) { return height * (0.70 - 0.62 * Math.sin(Math.max(-0.2, alt) * Math.PI / 180)) }
+    // where the sky sits on the screen (settings: Sun and moon): horizon line and overhead point
+    readonly property real horizonY: sw.skyHorizon !== undefined ? Number(sw.skyHorizon) : 0.70
+    readonly property real zenithY: sw.skyTop !== undefined ? Number(sw.skyTop) : 0.08
+    readonly property real sunScale: sw.sunScale !== undefined ? Number(sw.sunScale) : 1
+    function skyY(alt) { return height * (horizonY - (horizonY - zenithY) * Math.sin(Math.max(-0.2, alt) * Math.PI / 180)) }
     readonly property real degPx: width / 180
     readonly property real windX: -Math.sin(windAngle * Math.PI / 180)
     // light: 1 full day .. 0 night (from the sun's height)
@@ -42,16 +47,21 @@ Item {
 
     visible: masterEnabled
     property real time: 0
+    // 25 fps only while heat shimmer (which needs it) is on; clouds, aurora and the rainbow move
+    // slowly enough that 12 fps looks the same and costs half the GPU time
     Timer {
-        interval: 40
-        running: sx.visible && (clouds.visible || shimmer.visible || aurora.visible)
+        interval: shimmer.visible ? 40 : 80
+        running: sx.visible && (clouds.visible || shimmer.visible || aurora.visible || rainbow.visible)
         repeat: true
         onTriggered: {
-            sx.time += 0.04
-            // clouds drift with the wind; the faster layer is the lower, nearer one
-            var v = (0.004 + sx.windSpeed * 0.0011) * 0.04 * (sx.windX >= 0 ? -1 : 1)
-            clouds.d1 = Qt.point(clouds.d1.x + v, clouds.d1.y + v * 0.08)
-            clouds.d2 = Qt.point(clouds.d2.x + v * 1.45, clouds.d2.y + v * 0.12)
+            var dt = interval / 1000
+            sx.time = (sx.time + dt) % 36000                   // wraps every 10 hours
+            // clouds drift with the wind; the faster layer is the lower, nearer one. The noise
+            // repeats every 1.0, so wrapping keeps the numbers small (no precision jitter after days)
+            var v = (0.004 + sx.windSpeed * 0.0011) * dt * (sx.windX >= 0 ? -1 : 1)
+            function wrap(t) { return t - Math.floor(t) }
+            clouds.d1 = Qt.point(wrap(clouds.d1.x + v), wrap(clouds.d1.y + v * 0.08))
+            clouds.d2 = Qt.point(wrap(clouds.d2.x + v * 1.45), wrap(clouds.d2.y + v * 0.12))
         }
     }
 
@@ -107,7 +117,7 @@ Item {
         opacity: Math.min(1, (sx.nightDepth - 0.5) * 3) * (1 - sx.cloudiness / 80)
         property variant noiseTex: cloudTex
         property real time: sx.time
-        property real strength: sx.ex.aurora || 0
+        property real strength: (sx.ex.aurora || 0) * sx.num("auroraAmount", 1)
         property real aspect: width / Math.max(1, height)
         fragmentShader: "../effects/sky/aurora.frag.qsb"
     }
@@ -143,7 +153,7 @@ Item {
         id: meteors
         anchors.fill: parent
         visible: sx.on("meteorsOn") && sx.nightDepth > 0.6 && sx.cloudiness < 55 && !sx.wet
-        readonly property real rate: sx.ex.meteors ? sx.ex.meteors.rate : 6        // per hour
+        readonly property real rate: sx.ex.meteors && Number(sx.ex.meteors.rate) > 0 ? Number(sx.ex.meteors.rate) * sx.num("meteorAmount", 1) : 6 * sx.num("meteorAmount", 1)   // per hour
         Timer {
             id: meteorTimer
             running: meteors.visible
@@ -192,35 +202,30 @@ Item {
     }
 
     // ---- the sun: a soft glow where it really is (and its disc in an eclipse) ----
-    Canvas {
+    ShaderEffect {
         id: sunGlow
-        width: 520; height: 520
+        width: 520 * sx.sunScale; height: width
         x: sx.skyX(sx.sun.x) - width / 2
         y: sx.skyY(sx.sun.alt) - height / 2
         visible: sx.on("sunOn") && sx.sun.alt > -3 && !sx.wet && sx.cloudiness < 90
         opacity: Math.min(1, (sx.sun.alt + 3) / 6) * (1 - sx.cloudiness / 100) * (sx.eclipse ? 1 - sx.eclipse.cover * 0.9 : 1)
-        property real warm: sx.dusk
-        onWarmChanged: requestPaint()
-        onPaint: {
-            var ctx = getContext("2d"), c = width / 2
-            ctx.clearRect(0, 0, width, height)
-            var g = ctx.createRadialGradient(c, c, 4, c, c, c)
-            var r = 255, gg = Math.round(246 - 70 * warm), b = Math.round(220 - 130 * warm)
-            g.addColorStop(0, "rgba(" + r + "," + gg + "," + b + ",0.55)")
-            g.addColorStop(0.12, "rgba(" + r + "," + gg + "," + b + ",0.22)")
-            g.addColorStop(0.45, "rgba(" + r + "," + gg + "," + b + ",0.06)")
-            g.addColorStop(1, "rgba(" + r + "," + gg + "," + b + ",0)")
-            ctx.fillStyle = g
-            ctx.fillRect(0, 0, width, height)
-        }
-        Component.onCompleted: requestPaint()
+                 * (sx.sw.sunGlow !== undefined ? Number(sx.sw.sunGlow) : 1)
+        // white at midday, golden as it gets low
+        property color tint: Qt.rgba(1, (246 - 70 * sx.dusk) / 255, (220 - 130 * sx.dusk) / 255, 1)
+        property real core: 0.11
+        property real coreI: 0.55
+        property real haloI: 0.42
+        property real haloK: 3.4
+        property real ring: 0
+        property real ringR: 0.5
+        fragmentShader: "../effects/sky/glow.frag.qsb"
     }
     // the eclipse itself: the sun's disc with the moon across it (and the corona when total)
     Item {
         visible: !!sx.eclipse && sx.sun.alt > -1
         x: sx.skyX(sx.sun.x)
         y: sx.skyY(sx.sun.alt)
-        readonly property real rad: 30
+        readonly property real rad: 30 * sx.sunScale
         Rectangle {      // corona, when (nearly) total
             width: parent.rad * 5; height: width; radius: width / 2
             x: -width / 2; y: -height / 2
@@ -248,38 +253,32 @@ Item {
     }
 
     // ---- a rainbow opposite the sun, after (or in light) rain with the sun low ----
-    Canvas {
+    // drawn per pixel from the angle to the point opposite the sun (effects/sky/rainbow.frag):
+    // soft spectral bands, the secondary bow, supernumerary bands, the bright sky inside and the
+    // dark band between the bows; patchy along the arc; width from the settings
+    ShaderEffect {
         id: rainbow
         anchors.fill: parent
         visible: sx.on("rainbowOn") && (sx.ex.rainbow || 0) > 0.02
-        opacity: (sx.ex.rainbow || 0) * 0.55
+        opacity: Math.min(1, (sx.ex.rainbow || 0) * 1.1)
         Behavior on opacity { NumberAnimation { duration: 8000 } }
-        property real cx: sx.skyX(sx.ex.rainbowX !== undefined ? sx.ex.rainbowX : 0.8)
-        property real cy: sx.height * 0.70 + sx.sun.alt * sx.degPx
-        onCxChanged: requestPaint()
-        onCyChanged: requestPaint()
-        onWidthChanged: requestPaint()
-        onPaint: {
-            var ctx = getContext("2d")
-            ctx.clearRect(0, 0, width, height)
-            var k = sx.degPx
-            // primary bow: red outside (42.3) .. violet inside (40.6); secondary: reversed, fainter
-            var bands = [["255,40,40", 42.2], ["255,140,0", 41.9], ["255,235,60", 41.6], ["70,220,80", 41.3],
-                         ["60,140,255", 41.0], ["120,70,220", 40.7]]
-            ctx.lineWidth = Math.max(2, 0.34 * k)
-            for (var i = 0; i < bands.length; i++) {
-                ctx.strokeStyle = "rgba(" + bands[i][0] + ",0.7)"
-                ctx.beginPath(); ctx.arc(cx, cy, bands[i][1] * k, Math.PI, 2 * Math.PI); ctx.stroke()
-                ctx.strokeStyle = "rgba(" + bands[i][0] + ",0.22)"
-                ctx.beginPath(); ctx.arc(cx, cy, (50.4 + 42.2 - bands[i][1]) * k * 1.0, Math.PI, 2 * Math.PI); ctx.stroke()
-            }
-            // the sky inside the bow is a little brighter
-            var g = ctx.createRadialGradient(cx, cy, 30 * k, cx, cy, 40.5 * k)
-            g.addColorStop(0, "rgba(255,255,255,0)")
-            g.addColorStop(1, "rgba(255,255,255,0.10)")
-            ctx.fillStyle = g
-            ctx.beginPath(); ctx.arc(cx, cy, 40.5 * k, Math.PI, 2 * Math.PI); ctx.fill()
-        }
+        property size size: Qt.size(width, height)
+        // where: opposite the sun (real), or a fixed place from the settings (across, and how far
+        // down the screen the bow's centre is - below the bottom edge gives a low, flat arc)
+        readonly property bool fixedPlace: sx.sw.rainbowFixed === true
+        property point centre: fixedPlace
+            ? Qt.point(sx.width * (sx.sw.rainbowAcross !== undefined ? Number(sx.sw.rainbowAcross) : 0.5),
+                       sx.height * (sx.sw.rainbowHeight !== undefined ? Number(sx.sw.rainbowHeight) : 0.9))
+            : Qt.point(sx.skyX(sx.ex.rainbowX !== undefined ? sx.ex.rainbowX : 0.8),
+                       sx.height * sx.horizonY + sx.sun.alt * sx.degPx)
+        // size: how big the whole bow is on the screen (100%: a real rainbow's size)
+        property real degPx: sx.degPx * (sx.sw.rainbowSize !== undefined ? Number(sx.sw.rainbowSize) : 1)
+        property real bandScale: sx.sw.rainbowWidth !== undefined ? Number(sx.sw.rainbowWidth) : 1
+        property real strength: sx.onWallpaper ? 0.85 : 0.6
+        property real fadeFrom: Math.min(sx.height * 0.55, centre.y)
+        property real time: sx.time
+        property variant noiseTex: cloudTex
+        fragmentShader: "../effects/sky/rainbow.frag.qsb"
     }
 
     // ---- clouds: as much sky covered as the forecast says, drifting with the wind ----
@@ -297,30 +296,70 @@ Item {
         property real aspect: width / Math.max(1, height)
         property real shadow: 0
         // over windows (no Atmosphere wallpaper) only wisps, so you can still see your work
-        property real strength: (sx.onWallpaper ? 0.85 : 0.28) * (sx.wet ? 0.6 : 1)
-        // lit by the sun (warm near sunrise and sunset), by the moon, or dark at night
+        readonly property real density: { var d = sx.sw.cloudDensity !== undefined ? Number(sx.sw.cloudDensity) : 0.85; return d > 1 ? d / 100 : d }   // 0..1 (a percentage is accepted too)
+        readonly property string colourMode: sx.sw.cloudColour || "natural"
+        property real strength: (sx.onWallpaper ? density : Math.min(density, 0.28)) * (sx.wet ? 0.7 : 1)
+                                * (0.55 + 0.45 * sx.daylight)          // fainter at night, not a black sheet
+        // lit by the sun (golden-pink near sunrise and sunset), by the moon, or dark at night - or a
+        // fixed colour from the settings (white, grey, storm)
         readonly property real day: sx.daylight
-        property color litColour: Qt.rgba(
-            0.16 + 0.1 * sx.moonLight + day * (0.80 + 0.04 * (1 - sx.dusk)) + sx.dusk * 0.1,
-            0.17 + 0.1 * sx.moonLight + day * (0.78 - 0.25 * sx.dusk),
-            0.22 + 0.1 * sx.moonLight + day * (0.76 - 0.42 * sx.dusk), 1)
-        property color shadeColour: Qt.rgba(0.06 + day * 0.54, 0.06 + day * 0.56, 0.09 + day * 0.6, 1)
+        function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] }
+        readonly property var litRGB: {
+            if (colourMode === "white") return [0.97, 0.97, 0.98]
+            if (colourMode === "grey") return [0.68, 0.70, 0.74]
+            if (colourMode === "storm") return [0.38, 0.40, 0.45]
+            var night = [0.16 + 0.12 * sx.moonLight, 0.17 + 0.12 * sx.moonLight, 0.22 + 0.12 * sx.moonLight]
+            var c = mixc(night, [0.97, 0.97, 0.98], day)
+            return mixc(c, [1.0, 0.80, 0.66], sx.dusk * 0.65)
+        }
+        readonly property var shadeRGB: {
+            if (colourMode === "white") return [0.80, 0.82, 0.86]
+            if (colourMode === "grey") return [0.42, 0.44, 0.48]
+            if (colourMode === "storm") return [0.14, 0.15, 0.18]
+            var c = mixc([0.06, 0.06, 0.09], [0.60, 0.62, 0.68], day)
+            return mixc(c, [0.62, 0.50, 0.58], sx.dusk * 0.6)
+        }
+        property color litColour: Qt.rgba(litRGB[0], litRGB[1], litRGB[2], 1)
+        property color shadeColour: Qt.rgba(shadeRGB[0], shadeRGB[1], shadeRGB[2], 1)
         property point sunDir: Qt.point(sx.sun.x - 0.5, 0.3)
         fragmentShader: "../effects/sky/clouds.frag.qsb"
     }
 
     // ---- steam rising off wet ground when the sun comes out after rain ----
+    // 12 wisps, each picking one of 30 plumes (effects/sky/wisp-00..29.png) and a new place, size,
+    // flip and lean every time it rises; they drift with the wind, spread and fade as they go up
     Repeater {
-        model: sx.on("steamOn") && (sx.ex.steam || 0) > 0.02 ? 9 : 0
+        model: sx.on("steamOn") && (sx.ex.steam || 0) > 0.02 ? 12 : 0
         Image {
             id: wisp
-            source: "../effects/sky/fog.png"
-            width: 240 + index * 17 % 90; height: width * 0.6
-            x: sx.width * ((index * 0.137 + 0.05) % 1)
-            property real t: (index * 0.29) % 1
-            y: sx.height - height * 0.6 - t * sx.height * 0.32
-            opacity: (sx.ex.steam || 0) * 0.55 * Math.sin(Math.PI * t)
-            NumberAnimation on t { from: 0; to: 1; duration: 9000 + index * 1300; loops: Animation.Infinite }
+            property int kind: 0
+            property real px: 0
+            property real scale0: 1
+            property real lean: 0
+            property real t: 0
+            property int dur: 10000
+            function reseed() {
+                kind = Math.floor(Math.random() * 30)
+                px = Math.random()
+                scale0 = 0.7 + Math.random() * 0.8
+                lean = (Math.random() - 0.5) * 16
+                dur = 8000 + Math.random() * 9000
+            }
+            source: "../effects/sky/wisp-" + ("0" + kind).slice(-2) + ".png"
+            width: 175 * scale0 * (1 + 0.5 * t)
+            height: width * 1.5
+            mirror: index % 2 === 1
+            rotation: lean + sx.windX * 10 * t
+            x: sx.width * px - width / 2 + sx.windX * t * 120
+            y: sx.height - height * 0.75 - t * sx.height * 0.28
+            opacity: Math.min(1, (sx.ex.steam || 0) * 0.95 * sx.num("steamAmount", 1)) * Math.sin(Math.PI * Math.min(1, t * 1.15))
+            SequentialAnimation on t {
+                loops: Animation.Infinite
+                PauseAnimation { duration: index * 900 }
+                NumberAnimation { from: 0; to: 1; duration: wisp.dur }
+                ScriptAction { script: wisp.reseed() }
+            }
+            Component.onCompleted: reseed()
         }
     }
 

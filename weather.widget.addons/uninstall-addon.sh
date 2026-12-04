@@ -11,7 +11,7 @@
 # Your diary file is never touched.
 set -euo pipefail
 
-DST="$HOME/.local/share/plasma/plasmoids/weather.widget.plus"
+DST="$HOME/.local/share/plasma/plasmoids/org.mooheda.atmosphere"
 BACKUP_ROOT="$HOME/.local/share/atmosphere-widget/backups"
 MODE=""
 
@@ -48,7 +48,9 @@ if [[ "$MODE" = "restore" ]]; then
     [[ -n "$LATEST" ]] || { echo "✗ No backup in $BACKUP_ROOT"; exit 1; }
     echo "[+] Restoring $LATEST"
     rm -rf "$DST"
-    cp -a "$LATEST" "$DST"
+    # a backup from before the rename goes back under the id it was made with
+    BID="$(grep -o '"Id": *"[^"]*"' "$LATEST/metadata.json" 2>/dev/null | sed 's/.*"\([^"]*\)"$/\1/')"
+    cp -a "$LATEST" "$HOME/.local/share/plasma/plasmoids/${BID:-org.mooheda.atmosphere}"
 else
     if [[ -d "$DST" ]]; then
         echo "[+] Removing $DST"
@@ -59,10 +61,12 @@ else
 fi
 
 # the Atmosphere wallpaper goes too (switch the desktop to another wallpaper type first)
-if [[ -d "$HOME/.local/share/plasma/wallpapers/org.xseti.atmosphere" ]]; then
-    echo "[+] Removing the Atmosphere wallpaper - pick another wallpaper type in Desktop and Wallpaper settings"
-    rm -rf "$HOME/.local/share/plasma/wallpapers/org.xseti.atmosphere"
-fi
+for wp in org.mooheda.atmosphere.wallpaper org.xseti.atmosphere; do
+    if [[ -d "$HOME/.local/share/plasma/wallpapers/$wp" ]]; then
+        echo "[+] Removing the Atmosphere wallpaper - pick another wallpaper type in Desktop and Wallpaper settings"
+        rm -rf "$HOME/.local/share/plasma/wallpapers/$wp"
+    fi
+done
 
 echo "[+] Restarting plasmashell"
 rm -rf "$HOME/.cache/plasmashell/qmlcache" 2>/dev/null || true

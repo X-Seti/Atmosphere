@@ -3,7 +3,7 @@
 
 set -e
 
-MAINQML="$HOME/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml"
+MAINQML="$HOME/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml"
 BACKUP="$MAINQML.backup-waterphysics.$(date +%s)"
 
 echo "== WaterPhysics Installer =="

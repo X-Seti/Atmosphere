@@ -2,7 +2,7 @@
 # X-Seti - Dec 2026 - Atmosphere wallpaper installer / updater
 #
 # Installs the "Atmosphere" wallpaper plugin (wallpaper-plugin/) to
-# ~/.local/share/plasma/wallpapers/org.xseti.atmosphere, together with the files it shares
+# ~/.local/share/plasma/wallpapers/org.mooheda.atmosphere.wallpaper, together with the files it shares
 # with the widget (addons/contents/ui/gui/AtmosphereLayers.qml and the rain images and shaders
 # in addons/contents/ui/effects/rain/). Recompiles the shaders with this system's Qt when
 # `qsb` is available (Arch: qt6-shadertools), so it matches your Qt version.
@@ -19,7 +19,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/wallpaper-plugin"
 SHARED_UI="$HERE/addons/contents/ui"
-ID="org.xseti.atmosphere"
+ID="org.mooheda.atmosphere.wallpaper"
 DST="$HOME/.local/share/plasma/wallpapers/$ID"
 DRY=0
 

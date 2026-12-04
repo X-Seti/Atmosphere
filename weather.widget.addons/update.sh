@@ -14,7 +14,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="$HERE/addons"
 EXCLUDE_FILE="$HERE/install-exclude.txt"
-DST="$HOME/.local/share/plasma/plasmoids/weather.widget.plus"
+DST="$HOME/.local/share/plasma/plasmoids/org.mooheda.atmosphere"
 DRY_RUN=0
 RESTART=1
 
@@ -29,6 +29,11 @@ done
 
 echo "== Atmosphere weather widget update =="
 
+# an install under the old id (weather.widget.plus): move it over (once), then install fresh
+if [[ "$DRY_RUN" = 0 ]] && "$HERE/migrate-old-id.sh" --check >/dev/null 2>&1; then
+    "$HERE/migrate-old-id.sh"
+    mkdir -p "$DST"
+fi
 if [[ ! -d "$DST" ]]; then
     echo "✗ Not installed at $DST - run ./install-addon.sh first"
     exit 1

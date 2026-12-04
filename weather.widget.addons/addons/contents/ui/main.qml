@@ -384,7 +384,8 @@ PlasmoidItem {
     function updateCompactItem(){
         let icon = currentWeatherModel.iconName
         iconNameStr = (icon > 0) ? IconTools.getIconCode(icon, currentPlace.providerId, currentWeatherModel.isDay) : '\uf07b'
-        temperatureStr = currentWeatherModel.temperature !== 9999 ? UnitUtils.getTemperatureNumberExt(currentWeatherModel.temperature, temperatureType) : '--'
+        // only a plausible reading is shown (upstream 4.7 fix: catches -9999 and other bad values, not just 9999)
+        temperatureStr = -200 < currentWeatherModel.temperature && currentWeatherModel.temperature < 200 ? UnitUtils.getTemperatureNumberExt(currentWeatherModel.temperature, temperatureType) : '--'
     }
 
     // "Feels like" (apparent temperature, Steadman / Australian BoM formula) from temperature,
@@ -400,6 +401,34 @@ PlasmoidItem {
         if (!isFinite(ws) || ws < 0) ws = 0
         var e = rh / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t))     // vapour pressure, hPa
         return t + 0.33 * e - 0.70 * ws - 4.0
+    }
+
+    // "07:56:00 GMT+0000 (Greenwich Mean Time)" (what the providers store) -> "07:56", or "7:56 AM"
+    // with a 12-hour clock (upstream 4.7 formats these too)
+    function shortTime(s) {
+        var m = String(s).match(/(\d{1,2}):(\d{2})/)
+        if (!m) return String(s)
+        var h = Number(m[1]), mm = m[2]
+        if (twelveHourClockEnabled) return ((h + 11) % 12 + 1) + ":" + mm + " " + (h < 12 ? "AM" : "PM")
+        return (h < 10 ? "0" : "") + h + ":" + mm
+    }
+    function minutesOf(s) { var m = String(s).match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN }
+    // the moon: its phase name, how much is lit, and the matching Weather Icons glyph (28 phases)
+    function moonInfo(date) {
+        var p = WeatherMap.moonPhase(date)
+        var names = [i18n("New moon"), i18n("Waxing crescent"), i18n("First quarter"), i18n("Waxing gibbous"),
+                     i18n("Full moon"), i18n("Waning gibbous"), i18n("Last quarter"), i18n("Waning crescent")]
+        return { name: names[Math.round(p * 8) % 8], lit: Math.round((1 - Math.cos(2 * Math.PI * p)) / 2 * 100),
+                 glyph: String.fromCharCode(0xf095 + Math.round(p * 28) % 28) }
+    }
+    // how the air feels from the gap between temperature and dew point (and the humidity)
+    function airState(t, dew, rh) {
+        var gap = t - dew
+        if (gap <= 1) return i18n("Saturated - mist or fog likely")
+        if (gap <= 2.5) return i18n("Damp - dew and condensation likely")
+        if (rh >= 75) return i18n("Humid")
+        if (rh < 35) return i18n("Dry")
+        return i18n("Comfortable")
     }
 
     function refreshTooltipSubText() {
@@ -425,6 +454,14 @@ PlasmoidItem {
             subText += "<td><font size=\"4\"><font style=\"font-family: weathericons\">\uf07a</font>&nbsp;" + currentWeatherModel.humidity + "%</font></td>"
             subText += "<td><font size=\"4\"><font style=\"font-family: weathericons\">\uf013</font>&nbsp;" + currentWeatherModel.cloudiness + "%</font></td>"
             subText += "</tr>"
+            // dew point, and what the air is like (damp air: dew, condensation, mist)
+            var tNow = Number(currentWeatherModel.temperature), rhNow = Number(currentWeatherModel.humidity)
+            var dewNow = UnitUtils.dewPointC(tNow, rhNow)
+            if (-200 < tNow && tNow < 200 && isFinite(dewNow)) {
+                subText += "<tr><td colspan=\"2\"><font size=\"4\"><font style=\"font-family: weathericons\">\uf078</font>&nbsp;"
+                         + i18n("Dew point %1", UnitUtils.getTemperatureNumberExt(dewNow, temperatureType)) + "</font></td></tr>"
+                subText += "<tr><td colspan=\"2\"><font size=\"4\">" + i18n("Air: %1", airState(tNow, dewNow, rhNow)) + "</font></td></tr>"
+            }
             subText += "<tr><td>&nbsp;</td><td></td></tr>"
         }
         subText += "<tr>"
@@ -432,11 +469,26 @@ PlasmoidItem {
         if (timezoneType === 0) tzName = getLocalTimeZone()
         if (timezoneType === 1) tzName = "GMT"
         if (timezoneType === 2) tzName = currentPlace.timezoneShortName
-        subText += "<td><font size=\"4\"><font style=\"font-family: weathericons\">\uf051</font>&nbsp;" + currentWeatherModel.sunRiseTime + " " + tzName + "&nbsp;&nbsp;&nbsp;</font></td>"
+        subText += "<td><font size=\"4\"><font style=\"font-family: weathericons\">\uf051</font>&nbsp;" + shortTime(currentWeatherModel.sunRiseTime) + " " + tzName + "&nbsp;&nbsp;&nbsp;</font></td>"
         subText += "</tr>"
         subText += "<tr>"
-        subText += "<td><font size=\"4\"><font style=\"font-family: weathericons\">\uf052</font>&nbsp;" + currentWeatherModel.sunSetTime + " " + tzName + "</font></td>"
+        subText += "<td><font size=\"4\"><font style=\"font-family: weathericons\">\uf052</font>&nbsp;" + shortTime(currentWeatherModel.sunSetTime) + " " + tzName + "</font></td>"
         subText += "</tr>"
+        // day length
+        var dayMin = minutesOf(currentWeatherModel.sunSetTime) - minutesOf(currentWeatherModel.sunRiseTime)
+        if (isFinite(dayMin) && dayMin > 0)
+            subText += "<tr><td><font size=\"4\">" + i18n("Daylight %1h %2m", Math.floor(dayMin / 60), ("0" + (dayMin % 60)).slice(-2)) + "</font></td></tr>"
+        // the moon
+        var moon = moonInfo(new Date())
+        subText += "<tr><td colspan=\"2\"><font size=\"4\"><font style=\"font-family: weathericons\">" + moon.glyph + "</font>&nbsp;"
+                 + i18n("%1, %2% lit", moon.name, moon.lit) + "</font></td></tr>"
+        // sky events worth a look, only when there's one
+        var showerNow = WeatherMap.meteorRate(new Date())
+        if (showerNow && showerNow.shower && showerNow.rate >= 20)
+            subText += "<tr><td colspan=\"2\"><font size=\"4\">" + i18n("%1 meteor shower: about %2 an hour on a dark night", showerNow.shower, showerNow.rate) + "</font></td></tr>"
+        var auroraNow = WeatherMap.auroraStrength(main.kpIndex, placeLatitude(), placeLongitude())
+        if (auroraNow >= 0.15)
+            subText += "<tr><td colspan=\"2\"><font size=\"4\">" + (auroraNow >= 0.5 ? i18n("Aurora likely tonight (Kp %1)", main.kpIndex) : i18n("Aurora possible tonight (Kp %1)", main.kpIndex)) + "</font></td></tr>"
         subText += "</table>"
 
         subText += "<br /><br />"
@@ -606,7 +658,7 @@ PlasmoidItem {
     // test previews show in daylight (setting, on by default) - except the night ones
     readonly property bool testInDaylight: testEffectMode !== "none" && !testIs(["night", "moon", "summernight", "meteors", "planets", "aurora", "bats", "fireworks", "halloween", "christmas", "lunareclipse"])
                                            && (plasmoid.configuration.testDaylight !== false
-                                               || testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast"]))
+                                               || testIs(["clear", "sunrise", "sunset", "spring", "autumn", "fog", "frost", "overcast", "depth"]))
     property bool isDaytime: { weatherTick
                                return testIs(["night", "moon", "summernight", "meteors", "planets", "aurora", "bats", "fireworks", "halloween", "christmas", "lunareclipse"]) ? false
                                     : testInDaylight ? true
@@ -679,8 +731,8 @@ PlasmoidItem {
             var now = Date.now()
             var cmd = "d=\"${XDG_RUNTIME_DIR:-/tmp}\"; "
             if (json !== main.lastWeatherJson || now - main.lastWeatherWrite > 30000) {
-                // numbers, booleans and plain words (season) only - no single quotes to escape
-                var withTime = json.replace(/^\{/, "{\"t\":" + Math.floor(now / 1000) + ",")
+                // shell-quoted: any ' in the data (a holiday name, say) is escaped as '\''
+                var withTime = json.replace(/^\{/, "{\"t\":" + Math.floor(now / 1000) + ",").replace(/'/g, "'\\''")
                 cmd += "printf '%s' '" + withTime + "' > \"$d/atmosphere-weather.json.tmp\" && "
                      + "mv -f \"$d/atmosphere-weather.json.tmp\" \"$d/atmosphere-weather.json\"; "
                 main.lastWeatherJson = json
@@ -971,6 +1023,7 @@ PlasmoidItem {
         return "uk"
     }
     function cfgOn(key) { return plasmoid.configuration[key] !== false }
+    function cfgNum(key, def) { var v = Number(plasmoid.configuration[key]); return isNaN(v) || plasmoid.configuration[key] === undefined ? def : v }
     property var sky: { weatherTick
         var now = new Date(), m = testEffectMode, cm = currentWeatherModel, e = effectNow
         var temp = cm ? Number(cm.temperature) : NaN
@@ -1073,7 +1126,8 @@ PlasmoidItem {
         else if (m === "steam") { o.steam = 1; o.cloudiness = 30; o.sun = { x: 0.4, alt: 25, az: 160 } }
         else if (m === "birds") { o.life.birds = true; o.cloudiness = 20; o.sun = { x: 0.95, alt: 4, az: 260 } }
         else if (m === "murmuration") { o.life.murmuration = true; o.cloudiness = 30; o.sun = { x: 0.95, alt: 1, az: 255 } }
-        else if (m === "bats") { o.life.bats = true; o.season = "summer"; o.temperature = 16 }
+        else if (m === "bats") { o.life.bats = true; o.season = "summer"; o.temperature = 10 }   // too cool for fireflies
+        else if (m === "depth") { o.season = "autumn"; o.windSpeed = Math.max(o.windSpeed, 7); o.cloudiness = 15 }   // leaves and wind-blown bits, depth at full
         else if (m === "butterflies") { o.life.butterflies = true; o.season = "summer"; o.temperature = 23; o.cloudiness = 10 }
         else if (m === "fireworks") { o.events.fireworks = 1; o.events.occasion = "Test"; o.cloudiness = 10 }
         else if (m === "halloween") { o.events.halloween = true; o.life.bats = true; o.season = "autumn" }
@@ -1091,8 +1145,22 @@ PlasmoidItem {
             sunOn: cfgOn("sunEffectsEnabled"), skyTintOn: cfgOn("skyTintEnabled"), seasonOn: cfgOn("seasonalEnabled"),
             moonOn: cfgOn("moonStarsEnabled") && !main.skyOnDimLayer,   // drawn by the icon-dimming layer then
             warningOn: cfgOn("warningGlowEnabled"), rainSoonOn: cfgOn("rainSoonEnabled"),
-            cloudsOn: cfgOn("cloudsEnabled"), cloudShadowsOn: cfgOn("cloudShadowsEnabled"), meteorsOn: cfgOn("meteorsEnabled"),
-            rainbowOn: cfgOn("rainbowEnabled"), planetsOn: cfgOn("planetsEnabled"), auroraOn: cfgOn("auroraEnabled"),
+            cloudsOn: cfgOn("cloudsEnabled"),
+            skyHorizon: cfgNum("skyHorizon", 70) / 100, skyTop: Math.min(cfgNum("skyTop", 8), cfgNum("skyHorizon", 70) - 15) / 100,
+            sunScale: cfgNum("sunSize", 100) / 100, moonScale: cfgNum("moonSize", 100) / 100,
+            // the "depth" test shows it at full strength whatever the setting
+            depthOn: plasmoid.configuration.depthEnabled === true || m === "depth", depthAmount: m === "depth" ? 1 : cfgNum("depthAmount", 70) / 100,
+            // strengths and amounts (1 = normal)
+            sunGlow: cfgNum("sunGlowStrength", 100) / 100, sunRays: cfgNum("sunRayStrength", 100) / 100,
+            moonHalo: cfgNum("moonHaloStrength", 100) / 100, fogDensity: cfgNum("fogDensity", 100) / 100,
+            lightningStrength: cfgNum("lightningStrength", 100) / 100, rainAmount: cfgNum("rainAmount", 100) / 100,
+            snowAmount: cfgNum("snowAmount", 100) / 100, rainSpeed: cfgNum("rainSpeed", 100) / 100, snowSpeed: cfgNum("snowSpeed", 100) / 100, auroraAmount: cfgNum("auroraStrength", 100) / 100,
+            meteorAmount: cfgNum("meteorAmount", 100) / 100, steamAmount: cfgNum("steamAmount", 100) / 100,
+            cloudDensity: (plasmoid.configuration.cloudDensity !== undefined ? Number(plasmoid.configuration.cloudDensity) : 85) / 100,
+            cloudColour: plasmoid.configuration.cloudColour || "natural", cloudShadowsOn: cfgOn("cloudShadowsEnabled"), meteorsOn: cfgOn("meteorsEnabled"),
+            rainbowOn: cfgOn("rainbowEnabled"), rainbowWidth: cfgNum("rainbowWidth", 100) / 100,
+            rainbowSize: cfgNum("rainbowSize", 100) / 100, rainbowFixed: plasmoid.configuration.rainbowFixed === true,
+            rainbowAcross: cfgNum("rainbowAcross", 50) / 100, rainbowHeight: cfgNum("rainbowHeight", 90) / 100, planetsOn: cfgOn("planetsEnabled"), auroraOn: cfgOn("auroraEnabled"),
             eclipseOn: cfgOn("eclipsesEnabled"), precipOn: cfgOn("hailSleetEnabled"), heatOn: cfgOn("heatShimmerEnabled"),
             dewOn: cfgOn("dewEnabled"), steamOn: cfgOn("steamEnabled"), birdsOn: cfgOn("birdsEnabled"), batsOn: cfgOn("batsEnabled"),
             insectsOn: cfgOn("insectsEnabled"), fireworksOn: cfgOn("fireworksEnabled"), holidayOn: cfgOn("holidayEnabled"),
@@ -1176,7 +1244,7 @@ PlasmoidItem {
         // widget starts a few seconds before the wallpaper).
         cmd += "printf '%s' \"$out\" > \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-dynamic-image\"; "
         if (!wallpaperPluginActive)
-            cmd += "grep -q 'wallpaperplugin=org.xseti.atmosphere' \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\" 2>/dev/null "
+            cmd += "grep -q 'wallpaperplugin=org.mooheda.atmosphere.wallpaper' \"${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc\" 2>/dev/null "
                  + "|| plasma-apply-wallpaperimage \"$out\" >/dev/null 2>&1; "
         cmd += ": # atmosphere-wallpaper"
         executable.exec(cmd)
@@ -1342,42 +1410,12 @@ PlasmoidItem {
         PlasmaCore.Action {
             isSeparator: true
         },
+        // previews are started from Settings > Desktop Effects > Force effect; this stops one from
+        // the menu, and only shows while one is running
         PlasmaCore.Action {
-            text: testEffectMode === "rain" ? i18n("Stop test: Rain") : i18n("Preview: Rain")
-            icon.name: "weather-showers-scattered"
-            onTriggered: {
-                plasmoid.configuration.testEffectMode =
-                    (plasmoid.configuration.testEffectMode === "rain") ? "none" : "rain"
-            }
-        },
-        PlasmaCore.Action {
-            text: testEffectMode === "snow" ? i18n("Stop test: Snow") : i18n("Preview: Snow")
-            icon.name: "weather-snow"
-            onTriggered: {
-                plasmoid.configuration.testEffectMode =
-                    (plasmoid.configuration.testEffectMode === "snow") ? "none" : "snow"
-            }
-        },
-        PlasmaCore.Action {
-            text: testEffectMode === "clear" ? i18n("Stop test: Sunshine") : i18n("Preview: Sunshine")
-            icon.name: "weather-clear"
-            onTriggered: {
-                plasmoid.configuration.testEffectMode =
-                    (plasmoid.configuration.testEffectMode === "clear") ? "none" : "clear"
-            }
-        },
-        PlasmaCore.Action {
-            text: testEffectMode === "night" ? i18n("Stop test: Night dim") : i18n("Preview: Night dim")
-            icon.name: "weather-clear-night"
-            onTriggered: {
-                plasmoid.configuration.testEffectMode =
-                    (plasmoid.configuration.testEffectMode === "night") ? "none" : "night"
-            }
-        },
-        PlasmaCore.Action {
-            text: i18n("Stop all previews")
+            text: i18n("Stop effect test")
             icon.name: "process-stop"
-            enabled: testEffectMode !== "none"
+            visible: testEffectMode !== "none"
             onTriggered: plasmoid.configuration.testEffectMode = "none"
         },
         PlasmaCore.Action {

@@ -133,6 +133,72 @@
         <entry name="hourSpanOm" type="Int">
             <default>60</default>
         </entry>
+        <entry name="mgScheme" type="String">
+            <default>colourful</default>
+        </entry>
+        <entry name="mgWindColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgShowTempBar" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="mgShowDewPoint" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="mgShowHumidity" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="mgShowDamp" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="mgGridColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgDayLineColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgTempWarmColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgTempColdColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgPressureColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgRainColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgDewColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgDampColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgHumidityColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgAxisColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgHourColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgIconColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgPrecTextColour" type="String">
+            <default></default>
+        </entry>
+        <entry name="mgTempWidth" type="Int">
+            <default>2</default>
+        </entry>
+        <entry name="mgPressureWidth" type="Int">
+            <default>1</default>
+        </entry>
+        <entry name="mgDewWidth" type="Int">
+            <default>2</default>
+        </entry>
         <entry name="mgAxisFontSize" type="Int">
             <default>11</default>
         </entry>
@@ -384,6 +450,66 @@
         <entry name="leafSet" type="String">
             <default>auto</default>
         </entry>
+        <entry name="sunGlowStrength" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="sunRayStrength" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="moonHaloStrength" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="fogDensity" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="lightningStrength" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="rainSpeed" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="snowSpeed" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="rainAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="snowAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="auroraStrength" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="meteorAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="steamAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="depthEnabled" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="depthAmount" type="Int">
+            <default>70</default>
+        </entry>
+        <entry name="skyHorizon" type="Int">
+            <default>70</default>
+        </entry>
+        <entry name="skyTop" type="Int">
+            <default>8</default>
+        </entry>
+        <entry name="sunSize" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="moonSize" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="cloudDensity" type="Int">
+            <default>85</default>
+        </entry>
+        <entry name="cloudColour" type="String">
+            <default>natural</default>
+        </entry>
         <entry name="cloudsEnabled" type="Bool">
             <default>true</default>
         </entry>
@@ -392,6 +518,21 @@
         </entry>
         <entry name="meteorsEnabled" type="Bool">
             <default>true</default>
+        </entry>
+        <entry name="rainbowSize" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="rainbowFixed" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="rainbowAcross" type="Int">
+            <default>50</default>
+        </entry>
+        <entry name="rainbowHeight" type="Int">
+            <default>90</default>
+        </entry>
+        <entry name="rainbowWidth" type="Int">
+            <default>100</default>
         </entry>
         <entry name="rainbowEnabled" type="Bool">
             <default>true</default>

@@ -1,6 +1,7 @@
 import QtQuick 2.2
 import QtQuick.Controls
 import QtQuick.Layouts 1.1
+import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 // import "../"
@@ -35,6 +36,59 @@ KCM.SimpleKCM {
     property int cfg_widgetHeight
     property int cfg_widgetOrder
     property int cfg_desktopMode
+    property string cfg_mgGridColour: ""
+    property string cfg_mgWindColour: ""
+    property string cfg_mgScheme: "colourful"
+    property string cfg_mgDayLineColour: ""
+    property string cfg_mgTempWarmColour: ""
+    property string cfg_mgTempColdColour: ""
+    property string cfg_mgPressureColour: ""
+    property string cfg_mgDewColour: ""
+    property string cfg_mgDampColour: ""
+    property string cfg_mgHumidityColour: ""
+    property string cfg_mgRainColour: ""
+    property string cfg_mgPrecTextColour: ""
+    property string cfg_mgAxisColour: ""
+    property string cfg_mgHourColour: ""
+    property string cfg_mgIconColour: ""
+    property alias cfg_mgShowDewPoint: showDewBox.checked
+    property alias cfg_mgShowTempBar: showTempBarBox.checked
+    property alias cfg_mgShowHumidity: showHumidityBox.checked
+    property alias cfg_mgShowDamp: showDampBox.checked
+    property alias cfg_mgTempWidth: tempWidthBox.value
+    property alias cfg_mgPressureWidth: pressureWidthBox.value
+    property alias cfg_mgDewWidth: dewWidthBox.value
+
+    // a colour setting: a swatch that opens a colour picker, and a button back to the theme colour
+    // (an empty setting means "follow the Plasma theme")
+    component ColourRow: RowLayout {
+        id: crow
+        property string key
+        property color fallback
+        readonly property string value: appearancePage["cfg_" + key] || ""
+        Button {
+            implicitWidth: Kirigami.Units.gridUnit * 3
+            contentItem: Rectangle {
+                color: crow.value || crow.fallback
+                radius: 3
+                border.width: 1
+                border.color: Kirigami.Theme.textColor
+            }
+            onClicked: picker.open()
+        }
+        Button {
+            icon.name: "edit-undo"
+            text: i18n("Theme colour")
+            enabled: crow.value !== ""
+            onClicked: appearancePage["cfg_" + crow.key] = ""
+        }
+        ColorDialog {
+            id: picker
+            selectedColor: crow.value || crow.fallback
+            options: ColorDialog.ShowAlphaChannel
+            onAccepted: appearancePage["cfg_" + crow.key] = selectedColor.toString()
+        }
+    }
 
 
 
@@ -104,9 +158,9 @@ KCM.SimpleKCM {
         }
     }
 
+    ColumnLayout {
     GridLayout {
-        anchors.left: parent.left
-        anchors.right: parent.right
+        Layout.fillWidth: true
         columns: 3
 
         // Label {
@@ -903,5 +957,91 @@ KCM.SimpleKCM {
         //     Layout.columnSpan: 3
         // }
 
+    }
+
+
+    // ---- dew point, humidity, lines and colours ----
+    Kirigami.FormLayout {
+        Layout.fillWidth: true
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Dew point and humidity")
+        }
+        CheckBox {
+            id: showDewBox
+            Kirigami.FormData.label: i18n("Dew point:")
+            text: i18n("A line on the graph, on the temperature scale")
+        }
+        CheckBox {
+            id: showHumidityBox
+            Kirigami.FormData.label: i18n("Humidity:")
+            text: i18n("Relative humidity (%) along the top, with a droplet when the air is damp")
+        }
+        CheckBox {
+            id: showDampBox
+            Kirigami.FormData.label: i18n("Damp air:")
+            text: i18n("Shade where the air is near saturation (within 2.5 degrees of its dew point)")
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Lines")
+        }
+        SpinBox { id: tempWidthBox; from: 1; to: 6; Kirigami.FormData.label: i18n("Temperature width:") }
+        SpinBox { id: pressureWidthBox; from: 1; to: 6; Kirigami.FormData.label: i18n("Pressure width:") }
+        SpinBox { id: dewWidthBox; from: 1; to: 6; Kirigami.FormData.label: i18n("Dew point width:") }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Colours")
+        }
+        ComboBox {
+            id: schemeCombo
+            Kirigami.FormData.label: i18n("Colour scheme:")
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: i18n("Colourful - colours follow the weather"), value: "colourful" },
+                { text: i18n("Plasma theme"), value: "theme" }
+            ]
+            Component.onCompleted: currentIndex = (cfg_mgScheme === "theme" ? 1 : 0)
+            onActivated: cfg_mgScheme = currentValue
+        }
+        CheckBox {
+            id: showTempBarBox
+            Kirigami.FormData.label: i18n("Colour bar:")
+            text: i18n("Temperature colour bar beside the scale (blue, green, yellow, orange, red)")
+            enabled: schemeCombo.currentIndex === 0
+        }
+        Label {
+            text: schemeCombo.currentIndex === 0
+                  ? i18n("Colourful: temperature runs from icy blue to red, humidity from dry (sandy) to damp (blue), rain deepens with intensity, wind arrows go green to red with strength, icons are coloured by the weather, and night hours are tinted.")
+                  : i18n("Plasma theme: the meteogram uses your theme's colours.")
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+        }
+        Label {
+            text: i18n("Pick a colour below to fix any part to one colour (it overrides the scheme); \"Theme colour\" undoes it.")
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+        }
+        ColourRow { key: "mgGridColour"; fallback: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.5); Kirigami.FormData.label: i18n("Grid lines:") }
+        ColourRow { key: "mgDayLineColour"; fallback: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.7); Kirigami.FormData.label: i18n("Midnight lines:") }
+        ColourRow { key: "mgTempWarmColour"; fallback: Kirigami.Theme.negativeTextColor; Kirigami.FormData.label: i18n("Temperature, above 0:") }
+        ColourRow { key: "mgTempColdColour"; fallback: Kirigami.Theme.activeTextColor; Kirigami.FormData.label: i18n("Temperature, below 0:") }
+        ColourRow { key: "mgPressureColour"; fallback: Kirigami.Theme.positiveTextColor; Kirigami.FormData.label: i18n("Pressure:") }
+        ColourRow { key: "mgDewColour"; fallback: "#3cb8c8"; Kirigami.FormData.label: i18n("Dew point:") }
+        ColourRow { key: "mgDampColour"; fallback: "#6aa8ff"; Kirigami.FormData.label: i18n("Damp air:") }
+        ColourRow { key: "mgHumidityColour"; fallback: "#3cb8c8"; Kirigami.FormData.label: i18n("Humidity numbers:") }
+        ColourRow { key: "mgRainColour"; fallback: Kirigami.Theme.linkColor; Kirigami.FormData.label: i18n("Rain bars:") }
+        ColourRow { key: "mgPrecTextColour"; fallback: Kirigami.Theme.textColor; Kirigami.FormData.label: i18n("Rain amounts:") }
+        ColourRow { key: "mgAxisColour"; fallback: Kirigami.Theme.textColor; Kirigami.FormData.label: i18n("Temperature scale:") }
+        ColourRow { key: "mgHourColour"; fallback: Kirigami.Theme.textColor; Kirigami.FormData.label: i18n("Hours and days:") }
+        ColourRow { key: "mgIconColour"; fallback: Kirigami.Theme.textColor; Kirigami.FormData.label: i18n("Weather icons:") }
+        ColourRow { key: "mgWindColour"; fallback: Kirigami.Theme.textColor; Kirigami.FormData.label: i18n("Wind arrows:") }
+    }
     }
 }

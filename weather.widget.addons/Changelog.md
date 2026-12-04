@@ -1,10 +1,118 @@
-# Changelog - X-Seti Atmosphere Weather Widget
+# Changelog - Atmosphere Weather, X-Seti (Mooheda)
 
-All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Seti additions).
+All notable changes to Atmosphere Weather (based on Weather Widget Plus), by X-Seti (Mooheda).
+
+## [1.0.0] - 2026-12-04 - First release as Atmosphere Weather
+
+The first release under its own name and plugin id, `org.mooheda.atmosphere` (wallpaper:
+`org.mooheda.atmosphere.wallpaper`). Everything in the entries below, from the first diary
+addon to the meteogram's dew point and colours, is in this release. Packages are built with
+`packaging/build-release.sh` (dist/); release notes in `packaging/store/RELEASE_NOTES-1.0.0.md`, KDE Store
+text in `packaging/store/description.md`.
+
+## [2026-12-04] - Its own name and id: Atmosphere Weather (org.mooheda.atmosphere), 1.0.0
+
+### Added
+- The hover summary (tooltip over the widget) now shows the **dew point**, what the **air** is like
+  (dry, comfortable, humid, damp - dew and condensation likely, or saturated - mist or fog likely),
+  **daylight** length, the **moon** (its phase icon, name and how much is lit), and - only when there
+  is one - an active **meteor shower** or an **aurora** chance tonight.
+
+### Fixed (from upstream Weather Widget Plus 4.7)
+- Sunrise and sunset in the summary show as plain times ("07:56", or "7:56 AM" with a 12-hour clock)
+  instead of "07:56:00 GMT+0000 (Greenwich Mean Time)".
+- The current temperature shows "--" for any implausible reading, not only for 9999.
+- Open-Meteo: the daily forecast no longer gets an extra day at the end.
+- (Kept as they are on purpose: the OpenWeatherMap provider - updated only if it breaks - and the
+  "near future" wording.)
+
+### Changed
+- The widget is now **Atmosphere Weather**, plugin id `org.mooheda.atmosphere`, version 1.0.0, by
+  X-Seti (Mooheda) - based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik
+  (still credited). It no longer shares the id `weather.widget.plus`, so it installs alongside a
+  stock Weather Widget Plus and a KDE Store update of that can't overwrite it.
+- The wallpaper's id is now `org.mooheda.atmosphere.wallpaper` (was `org.xseti.atmosphere`); the
+  window-watch helper's D-Bus name is `org.mooheda.atmosphere.WindowWatch`.
+- `migrate-old-id.sh` (run once by `install-addon.sh` and `update.sh`) moves an older install over:
+  the old widget and wallpaper folders go into the backups, and the widgets and wallpaper already
+  on the desktop, panels and lock screen are pointed at the new ids, keeping their settings (the
+  Plasma config files are backed up first). A stock Weather Widget Plus is left alone.
+- Scripts, README and docs updated for the new ids; credits read X-Seti (Mooheda).
+
+## [2026-12-04] - Meteogram: dew point, humidity, damp air, colours
+
+### Added
+- **Depth** (Desktop Effects > General, off by default, with a strength slider): leaves, petals, snow,
+  rain, wind-blown bits and fireflies each get a distance - near ones bigger and faster (parallax),
+  far ones smaller, slower and fainter, and the near ones pass in front. At full strength the nearest
+  are ~2.5x normal size and the furthest ~0.4x. Force effect has a "Test depth" entry (autumn leaves
+  and wind-blown bits, depth at full) to see it without turning it on.
+- **Rain speed** and **Snow speed** (25-250%) under the amount sliders in the Rain & glass and Snow & ice
+  tabs; the slant from the wind stays the same at any speed.
+
+### Removed
+- The widget menu's Preview: Rain / Snow / Sunshine / Night dim entries - Settings > Desktop Effects >
+  Force effect tests these and every other effect. "Stop effect test" shows in the menu while a test runs.
+- **Dew point** on the meteogram: a line on the temperature scale (`Meteogram.qml`). All three providers
+  now pass humidity and dew point for each forecast hour: Open-Meteo sends both, OpenWeatherMap and
+  MET Norway send humidity and the dew point is worked out (Magnus formula, `UnitUtils.dewPointC`).
+- **Humidity** (RH %) every two hours along the top of the graph, with a droplet where the air is
+  damp (90 % or more, or within 2 degrees of its dew point).
+- **Damp air** shading between the temperature and dew-point lines where the air is near saturation
+  (mist, dew, fog, condensation likely), stronger the closer they get. A small key in the corner.
+- Meteogram settings: show or hide the dew point, humidity and damp air; line widths for temperature,
+  pressure and dew point; and a colour for every part - grid, midnight lines, temperature above and
+  below 0, pressure, dew point, damp air, humidity numbers, rain bars, rain amounts, temperature scale,
+  hours and days, weather icons. Each can go back to the theme colour.
+- **Colourful meteogram** (new default; Settings > Meteogram > Colour scheme, or "Plasma theme" for the
+  old look): the temperature line and scale run from icy blue through green and yellow to red by
+  temperature; humidity numbers go from sandy (dry) to blue (damp); rain bars deepen with intensity;
+  wind arrows go green to red with strength; weather icons are coloured by the weather (sun gold, rain
+  blue, snow ice-white, thunder violet, fog grey); night hours get a faint blue wash; hours are gold
+  by day and blue at night; pressure is lavender. Any colour picked in the settings overrides it.
+  New colour setting for the wind arrows.
+- **Temperature colour bar** down the left edge of the meteogram, beside the scale: blue (freezing),
+  green (mild), yellow (warm), orange, red (hot), each height the colour the temperature line takes
+  there. On by default in the colourful scheme; Settings > Meteogram > Colour bar.
+
+### Changed
+- Desktop Effects settings: the ten tabs are in two rows of five, so they all fit without scrolling.
+
+## [2026-12-03] - Shaders, effect settings in tabs, fixes
+
+### Added
+- **Desktop Effects settings in tabs**: General, Rain & glass, Snow & ice, Sun & moon, Night sky,
+  Clouds & fog, Storms, Wildlife & seasons, Holidays, Wallpapers & alerts - each effect with its own
+  section and settings.
+- New settings (all 100% = as before): sun glow, sun rays, moon halo, fog thickness, lightning
+  brightness, rain amount, snow amount, aurora brightness, how many shooting stars, steam amount.
+- Sun glow and moon halo are a shader (`effects/sky/glow.frag`): a soft core and halo; through thin
+  cloud the moon gets a faint coloured corona.
+- Fog is a shader (`effects/sky/fog.frag`): rolling, drifting banks, thicker near the ground, pale by
+  day and a dim blue-grey at night.
+- Lightning is a shader (`effects/sky/lightning.frag`): a jagged bolt with a hot core, blue glow and
+  branches, different every strike, and a flash that lights the sky unevenly as if inside the clouds.
+  Only drawn during a strike.
+
+### Fixed
+- A second, old sun glow sat above the top of the screen whatever the sun's real position; removed.
+- Heavy cloud covered the wallpaper with a near-solid sheet and a blocky camouflage pattern (and a
+  dark smudge); overcast is now a soft veil the wallpaper shows through, and clouds are fainter at night.
+- Cloud drift and the sun-ray clock grew without limit; after days of uptime the clouds would start to
+  jitter. They now wrap seamlessly.
+- The weather state shared with the wallpaper is shell-quoted properly (a ' in any text would have
+  stopped the wallpaper updating).
+- A missing meteor rate no longer breaks the shooting-star timer.
+
+### Changed
+- Clouds, aurora and the rainbow animate at 12 fps (25 only while heat shimmer is on) - half the GPU
+  time, no visible difference. Butterflies and bees stop moving when their layer is hidden.
 
 ## [2026-12-03] - Clouds, the real sun, planets, meteors, aurora, eclipses, rainbows, wildlife, fireworks
 
 ### Added
+- Sun and moon settings (Effects): horizon line and overhead point (where the sky sits on your wallpaper, so the sun and moon aren't stuck mid-screen), sun size and moon size. Planets, the eclipse, the rainbow and sun beams follow the same horizon.
+- Rainbow redone as a shader, the way games draw it: soft spectral bands with a little white in them, the fainter reversed secondary bow, pastel supernumerary bands inside, brighter sky inside the bow and the darker band between the bows, patchy along the arc. New Rainbow width (50-300%) and size (40-200%) settings, and a choice to place it yourself (across, and centre height) instead of opposite the sun.
 - **Drifting clouds** (`gui/SkyExtras.qml`, `effects/sky/clouds.frag`): as much of the sky covered
   as the forecast cloud cover, drifting with the wind's direction and speed, lit by the sun (warm
   at sunrise and sunset) or the moon, dark at night; their **shadows** pass over the wallpaper in
@@ -42,6 +150,11 @@ All notable changes to the Atmosphere weather widget (Weather Widget Plus + X-Se
 - On/off for each in Desktop Effects > More effects, and 20 new test previews.
 
 ### Fixed
+- Sun beams now come from where the sun really is, not the top of the screen, and are a soft shader (effects/sky/sunrays.frag): wide, hazy shafts of added light that drift slowly and turn golden when the sun is low, in place of the hard-edged drawn rays.
+- The rainbow fades out towards the bottom of the screen instead of stopping dead at the horizon line, and its inner brightening no longer leaves a hard horizontal edge.
+- Steam after rain: 30 different soft plumes (effects/sky/wisp-00..29.png: leaning, curling, split, puffy, thin) instead of the hard-edged fog texture; each wisp picks a new plume, place, size, flip and lean every time it rises, and drifts with the wind.
+- Bats look like bats (ears, scalloped wings with a light edge) and the bats test no longer brings up fireflies.
+- Clouds: new density slider and colour choice (natural, white, grey, storm) under Effects. The cloud shader on disk was an older, blobbier version; replaced with the retuned one.
 - The "Warnings" and "Rain coming" switches were ignored (always on).
 
 ## [2026-12-03] - Idle: wet everything

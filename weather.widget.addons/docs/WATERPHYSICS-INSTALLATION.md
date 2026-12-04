@@ -108,8 +108,8 @@ Add the WaterPhysics component **after the DiaryDialog** (around line 661).
 
 ```bash
 # Backup first
-cp ~/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml \
-   ~/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml.backup
+cp ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml \
+   ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml.backup
 
 # Insert WaterPhysics after DiaryDialog
 sed -i '/DiaryUI.DiaryDialog/,/^    }/a\
@@ -151,7 +151,7 @@ sed -i '/DiaryUI.DiaryDialog/,/^    }/a\
         if (code >= 300 && code <= 321) return 0.2\
         return 0.5\
     }
-' ~/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml
+' ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml
 
 # Restart Plasma
 kquitapp6 plasmashell && kstart plasmashell &
@@ -230,17 +230,17 @@ After adding, check that:
 
 1. **File has no syntax errors:**
    ```bash
-   qmlscene ~/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml
+   qmlscene ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml
    ```
 
 2. **WaterPhysics is imported:**
    ```bash
-   grep -n "WaterPhysics" ~/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml
+   grep -n "WaterPhysics" ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml
    ```
 
 3. **Helper functions are present:**
    ```bash
-   grep -n "isRaining\|calculateRainIntensity" ~/.local/share/plasma/plasmoids/weather.widget.plus/contents/ui/main.qml
+   grep -n "isRaining\|calculateRainIntensity" ~/.local/share/plasma/plasmoids/org.mooheda.atmosphere/contents/ui/main.qml
    ```
 
 ---
