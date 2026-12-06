@@ -9,4 +9,6 @@ __pycache__/
 
 # makepkg / packaging output
 dist/
+# ...except the release packages, kept in the repo next to the source they were built from
+!/weather.widget.addons/dist/
 /weather.widget.addons/bugs

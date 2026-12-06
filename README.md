@@ -387,6 +387,7 @@ weather.widget.addons/
   migrate-old-id.sh       move an install from the old ids
   install-exclude.txt     dev-only files that aren't installed
   packaging/              build-release.sh (builds the KDE Store packages into dist/), store text, release notes
+  dist/                   the release packages: .plasmoid, wallpaper .zip, .deb, .rpm, checksums, release notes
   Changelog.md
   docs/                   icon mapping, water physics notes, the original upstream README
   tools/                  asset generators (clouds, steam, rain, life ...), helpers
