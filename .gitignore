@@ -12,3 +12,9 @@ dist/
 # ...except the release packages, kept in the repo next to the source they were built from
 !/weather.widget.addons/dist/
 /weather.widget.addons/bugs
+
+# makepkg downloads
+/weather.widget.addons/packaging/arch/*.tar.gz
+/weather.widget.addons/packaging/arch/src/
+/weather.widget.addons/packaging/arch/pkg/
+/weather.widget.addons/packaging/arch/*.pkg.tar.*
