@@ -4,7 +4,8 @@
 # The PKGBUILD (packaging/arch/) downloads the tagged release from GitHub, as the AUR does. This
 # builds the same package from your working copy instead, so you can test before tagging:
 # Makes dist/plasma6-applets-atmosphere-weather-<version>-1-any.pkg.tar.zst
-# (checksums are skipped: the PKGBUILD's sha256 is for the GitHub tag download, not this local copy)
+# (checksums are skipped: the PKGBUILD's sha256 is for the GitHub tag download, not this local copy;
+#  dependency checks are skipped: nothing is compiled, and pacman checks them when you install)
 # Install:  sudo pacman -U dist/plasma6-applets-atmosphere-weather-*-any.pkg.tar.zst
 set -euo pipefail
 
@@ -23,7 +24,7 @@ else
 fi
 cp "$HERE/packaging/arch/PKGBUILD" "$HERE/packaging/arch/atmosphere-weather.install" "$STAGE/"
 tar -czf "$STAGE/plasma6-applets-atmosphere-weather-$VER.tar.gz" -C "$STAGE/src" "Atmosphere-$VER"
-( cd "$STAGE" && makepkg -f --noconfirm --skipchecksums >"$STAGE/build.log" 2>&1 ) || { tail -30 "$STAGE/build.log"; exit 1; }
+( cd "$STAGE" && makepkg -f --noconfirm --skipchecksums --nodeps >"$STAGE/build.log" 2>&1 ) || { tail -30 "$STAGE/build.log"; exit 1; }
 mkdir -p "$HERE/dist"
 mv "$STAGE"/*.pkg.tar.* "$HERE/dist/"
 ls -1 "$HERE"/dist/*.pkg.tar.* | sed 's/^/✅ Built /'
