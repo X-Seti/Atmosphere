@@ -11,7 +11,9 @@ really are in the sky, rainbows, aurora, birds at dusk, and much more.
   Kate Buckley and Martin Kotelnik. Atmosphere Weather has its own id, so it installs alongside a
   stock Weather Widget Plus, and a KDE Store update of that widget can't overwrite it.
 
-![samples](weather.widget.addons/tools/samples.webp)
+![The Atmosphere Weather widget: meteogram with dew point and damp air, and the 9-day forecast](docs/screenshots/meteogram.png)
+
+More screenshots: [docs/screenshots](docs/screenshots/)
 
 ---
 

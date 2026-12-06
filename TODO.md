@@ -1,6 +1,6 @@
 # TODO - Atmosphere Weather Widget
 
-Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`.
+Last reviewed: 6 Dec 2026. Paths are relative to `weather.widget.addons/addons/`.
 
 ## Next
 
@@ -11,6 +11,18 @@ Last reviewed: 2 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
   picks up the Atmosphere wallpaper, notifications appear once per event.
 - [ ] Settling snow: check on a real desktop that the snow layer stays above windows and lets
   clicks through (KWin keep-above + Qt WindowTransparentForInput on Wayland).
+
+## Packaging / release
+
+- [ ] **AUR package** - waiting: AUR has new account registration closed (bot abuse). When it
+  reopens: register, add `~/.ssh/id_ed25519.pub` under My Account > SSH Public Key, check with
+  `ssh aur@aur.archlinux.org help`, then run `weather.widget.addons/packaging/arch/aur-publish.sh`
+  (the name `plasma6-applets-atmosphere-weather` was free on 6 Dec 2026). Afterwards change
+  "AUR package coming" in the README and release notes to `yay -S plasma6-applets-atmosphere-weather`.
+- [ ] **KDE Store account** - X-Seti (old, forgotten account) set for deletion; then ask
+  contact@opendesktop.org to rename X-Seti1 to X-Seti.
+- [ ] **Screenshots** for the README in `docs/screenshots/`: rain on glass, settling snow, sunset
+  with sun rays and rainbow, night with aurora, hover summary, settings window.
 
 ## Broken / not working
 
