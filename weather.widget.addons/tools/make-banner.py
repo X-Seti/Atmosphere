@@ -7,7 +7,9 @@
 #
 #   python3 make-banner.py out.png snow.png rain.png butterflies.png petals.png leaves.png hail.png
 #   options:  --size 1600x400   --slant 0.35 (seam lean, as a share of the height)
-#             --blend 40 (px of soft edge)   --labels "Snow,Rain,..."   (optional captions)
+#             --blend 110 (px of soft fade between pictures)   --line 3 (draw a bright / at each seam)
+#             --labels "Snow,Rain,..."   (optional captions)
+#             --title "Atmosphere" --subtitle "Weather Widget Plus"   (text across the middle)
 # Needs: python3 + Pillow (python-pillow).
 import argparse
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
@@ -17,9 +19,12 @@ ap.add_argument("out")
 ap.add_argument("images", nargs="+")
 ap.add_argument("--size", default="1600x400")
 ap.add_argument("--slant", type=float, default=0.35)
-ap.add_argument("--blend", type=int, default=40)
+ap.add_argument("--blend", type=int, default=110)
 ap.add_argument("--labels", default="")
-ap.add_argument("--line", type=int, default=3, help="width of the bright / at each seam (0 = none)")
+ap.add_argument("--title", default="", help='big text across the middle, e.g. "Atmosphere"')
+ap.add_argument("--subtitle", default="", help='smaller line under the title, e.g. "Weather Widget Plus"')
+ap.add_argument("--font", default="", help="a .ttf for the title (default: a light sans the system has)")
+ap.add_argument("--line", type=int, default=0, help="width of a bright / drawn at each seam (default 0: none, the pictures fade into each other)")
 a = ap.parse_args()
 
 W, H = (int(v) for v in a.size.lower().split("x"))
@@ -75,6 +80,54 @@ if a.labels:
         x = (lo + hi) / 2 - tw / 2
         d.text((x + 2, ty + 2), text, font=font, fill=(0, 0, 0))
         d.text((x, ty), text, font=font, fill=(240, 236, 255))
+
+
+# title across the middle, with a soft dark halo behind it so it reads over any picture
+def find_font(paths, size):
+    for p in paths:
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
+
+if a.title:
+    light = [a.font] if a.font else []
+    light += ["Poppins-Light.ttf", "/usr/share/fonts/truetype/google-fonts/Poppins-Light.ttf",
+              "/usr/share/fonts/TTF/Poppins-Light.ttf", "NotoSans-Light.ttf", "/usr/share/fonts/noto/NotoSans-Light.ttf",
+              "DejaVuSans-ExtraLight.ttf", "DejaVuSans.ttf"]
+    tsize = int(min(H * 0.30, W * 0.105))                 # fits wide banners and 2:1 previews alike
+    tfont = find_font(light, tsize)
+    sfont = find_font(light, int(tsize * 0.35))
+    d = ImageDraw.Draw(banner)
+    tw = d.textlength(a.title, font=tfont)
+    tb = d.textbbox((0, 0), a.title, font=tfont)
+    th = tb[3] - tb[1]
+    sh = 0
+    if a.subtitle:
+        sb = d.textbbox((0, 0), a.subtitle, font=sfont)
+        sh = sb[3] - sb[1]
+    gap = int(tsize * 0.2) if a.subtitle else 0
+    top = (H - (th + gap + sh)) / 2 - tb[1]
+    tx = (W - tw) / 2
+    # halo: the text shapes, spread and blurred, darkening what's behind
+    halo = Image.new("L", (W, H), 0)
+    hd = ImageDraw.Draw(halo)
+    hd.text((tx, top), a.title, font=tfont, fill=255)
+    if a.subtitle:
+        sw = d.textlength(a.subtitle, font=sfont)
+        hd.text(((W - sw) / 2, top + tb[1] + th + gap - sb[1]), a.subtitle, font=sfont, fill=255)
+    halo = halo.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(H * 0.07)).point(lambda v: min(255, v * 1.6))
+    banner = Image.composite(Image.new("RGB", (W, H), (4, 2, 12)), banner, halo.point(lambda v: v * 0.75))
+    # a faint glow, then the letters
+    glow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(glow).text((tx, top), a.title, font=tfont, fill=255)
+    banner = Image.composite(Image.new("RGB", (W, H), (190, 160, 255)), banner,
+                             glow.filter(ImageFilter.GaussianBlur(H * 0.025)).point(lambda v: v * 0.5))
+    d = ImageDraw.Draw(banner)
+    d.text((tx, top), a.title, font=tfont, fill=(246, 242, 255))
+    if a.subtitle:
+        d.text(((W - sw) / 2, top + tb[1] + th + gap - sb[1]), a.subtitle, font=sfont, fill=(214, 204, 240))
 
 banner.save(a.out)
 print(f"✅ {a.out}  {W}x{H}, {n} pictures")

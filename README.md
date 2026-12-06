@@ -1,3 +1,5 @@
+![Atmosphere Weather Widget Plus: snow, rain, butterflies, petals, leaves and hail on the desktop](docs/screenshots/banner-title.png)
+
 # Atmosphere Weather - X-Seti (Mooheda)
 
 A weather widget for KDE Plasma 6 that brings the weather onto your desktop. Alongside the
@@ -13,9 +15,11 @@ really are in the sky, rainbows, aurora, birds at dusk, and much more.
 
 ![The Atmosphere Weather widget: meteogram with dew point and damp air, and the 9-day forecast](docs/screenshots/meteogram.png)
 
-| Rain on the glass | Snow | Autumn leaves | Spring blossom |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/rain.png" width="200" alt="Raindrops on the glass over a purple wallpaper"> | <img src="docs/screenshots/snow.png" width="200" alt="Snowflakes falling"> | <img src="docs/screenshots/leaves.png" width="200" alt="Autumn leaves drifting down"> | <img src="docs/screenshots/petals.png" width="200" alt="Blossom petals drifting down"> |
+| Rain on the glass | Snow | Hail |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/rain.png" width="260" alt="Raindrops on the glass over a purple wallpaper"> | <img src="docs/screenshots/snow.png" width="260" alt="Snowflakes falling"> | <img src="docs/screenshots/hail.png" width="260" alt="Hailstones bouncing"> |
+| **Butterflies and bees** | **Spring blossom** | **Autumn leaves** |
+| <img src="docs/screenshots/butterflies.png" width="260" alt="Butterflies fluttering"> | <img src="docs/screenshots/petals.png" width="260" alt="Blossom petals drifting down"> | <img src="docs/screenshots/leaves.png" width="260" alt="Autumn leaves drifting down"> |
 
 ---
 
