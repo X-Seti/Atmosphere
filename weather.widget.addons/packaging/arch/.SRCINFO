@@ -1,0 +1,24 @@
+pkgbase = plasma6-applets-atmosphere-weather
+	pkgdesc = Plasma 6 weather widget with a colourful meteogram, weather diary and the real weather across your desktop
+	pkgver = 1.0.0
+	pkgrel = 1
+	url = https://github.com/X-Seti/Atmosphere
+	install = atmosphere-weather.install
+	arch = any
+	license = GPL-2.0-or-later
+	depends = plasma-workspace
+	depends = qt6-declarative
+	depends = qt6-5compat
+	depends = qt6-multimedia
+	depends = python
+	optdepends = python-dbus: hide the effects over fullscreen or excluded apps
+	optdepends = python-gobject: hide the effects over fullscreen or excluded apps
+	optdepends = imagemagick: darkened dynamic wallpapers
+	optdepends = qt6-shadertools: compile the shaders for your Qt (the bundled ones are used otherwise)
+	optdepends = kate: open the weather diary
+	optdepends = spectacle: see your windows through the wet glass when you are away
+	options = !debug
+	source = plasma6-applets-atmosphere-weather-1.0.0.tar.gz::https://github.com/X-Seti/Atmosphere/archive/refs/tags/v1.0.0.tar.gz
+	sha256sums = a984f026636f695e82c40fb2aa68a122ef00559cc965a6a9e45cf1859d781a90
+
+pkgname = plasma6-applets-atmosphere-weather

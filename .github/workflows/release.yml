@@ -1,0 +1,81 @@
+# X-Seti (Mooheda) - Dec 2026 - Atmosphere Weather - build the packages and draft the release
+#
+# Push a tag like v1.1.0  ->  builds the .plasmoid, wallpaper .zip, .deb, .rpm and .sha256,
+# and makes a DRAFT GitHub release with them attached and the notes from
+# weather.widget.addons/packaging/store/RELEASE_NOTES-<version>.md. Check it, then click Publish.
+#
+# Actions tab -> "Release packages" -> Run workflow  ->  builds the same files as a download
+# (no release), to test before tagging.
+#
+# Before tagging, the version must be the same in addons/metadata.json, wallpaper-plugin/metadata.json,
+# packaging/debian/changelog, packaging/rpm/*.spec and packaging/arch/PKGBUILD.
+name: Release packages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: weather.widget.addons
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends rsync dpkg-dev debhelper rpm python3
+
+      - name: Check the version is the same everywhere
+        run: |
+          VER="$(python3 -c "import json; print(json.load(open('addons/metadata.json'))['KPlugin']['Version'])")"
+          WP="$(python3 -c "import json; print(json.load(open('wallpaper-plugin/metadata.json'))['KPlugin']['Version'])")"
+          DEB="$(sed -n '1s/.*(\(.*\)).*/\1/p' packaging/debian/changelog)"
+          RPM="$(sed -n 's/^Version: *//p' packaging/rpm/plasma6-applets-atmosphere-weather.spec)"
+          ARCH="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
+          echo "widget $VER, wallpaper $WP, deb $DEB, rpm $RPM, arch $ARCH"
+          for v in "$WP" "$DEB" "$RPM" "$ARCH"; do
+            [ "$v" = "$VER" ] || { echo "::error::versions differ (widget $VER, wallpaper $WP, deb $DEB, rpm $RPM, arch $ARCH)"; exit 1; }
+          done
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$VER" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match version $VER (expected v$VER)"; exit 1
+          fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          rm -rf dist && mkdir dist          # only this version's files, not the ones kept in git
+          bash packaging/build-release.sh
+          bash packaging/build-deb.sh
+          bash packaging/build-rpm.sh
+          rm -f dist/*.src.rpm               # source rpm is for COPR, not the release page
+          ( cd dist && sha256sum *.plasmoid *.zip *.deb *.rpm > "org.mooheda.atmosphere-$VER.sha256" )
+          ls -l dist
+          cat "dist/org.mooheda.atmosphere-$VER.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atmosphere-weather-${{ env.VER }}
+          path: weather.widget.addons/dist/*
+
+      - name: Draft the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="packaging/store/RELEASE_NOTES-$VER.md"
+          if [ -f "$NOTES" ]; then NOTE_ARGS=(--notes-file "$NOTES"); else NOTE_ARGS=(--generate-notes); fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists - replacing its files only"
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --draft \
+              --title "Atmosphere Weather $VER (Weather Widget Plus - Addon)" "${NOTE_ARGS[@]}"
+          fi
