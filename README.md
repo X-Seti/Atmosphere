@@ -13,7 +13,9 @@ really are in the sky, rainbows, aurora, birds at dusk, and much more.
 
 ![The Atmosphere Weather widget: meteogram with dew point and damp air, and the 9-day forecast](docs/screenshots/meteogram.png)
 
-More screenshots: [docs/screenshots](docs/screenshots/)
+| Rain on the glass | Snow | Autumn leaves | Spring blossom |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/rain.png" width="200" alt="Raindrops on the glass over a purple wallpaper"> | <img src="docs/screenshots/snow.png" width="200" alt="Snowflakes falling"> | <img src="docs/screenshots/leaves.png" width="200" alt="Autumn leaves drifting down"> | <img src="docs/screenshots/petals.png" width="200" alt="Blossom petals drifting down"> |
 
 ---
 
