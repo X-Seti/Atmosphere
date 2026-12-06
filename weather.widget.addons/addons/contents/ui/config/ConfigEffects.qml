@@ -74,6 +74,7 @@ KCM.SimpleKCM {
     property alias cfg_hideEffectsOnFullscreen: hideFullscreenCheckBox.checked
     property string cfg_testEffectMode: "none"
     property alias cfg_testDaylight: testDaylightBox.checked
+    property int cfg_testDensity
     property string cfg_leafSet: "auto"
     property int cfg_cloudDensity
     property int cfg_skyHorizon
@@ -373,8 +374,22 @@ KCM.SimpleKCM {
             enabled: weatherEffectsCheckBox.checked
         }
 
+        RowLayout {
+            Kirigami.FormData.label: "Preview amount:"
+            enabled: weatherEffectsCheckBox.checked
+            Slider {
+                id: testDensitySlider
+                from: 25; to: 400; stepSize: 25
+                value: cfg_testDensity
+                onMoved: cfg_testDensity = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: testDensitySlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "how many drops, flakes, leaves, petals, hail and butterflies"; opacity: 0.6 }
+        }
+
         Label {
-            text: "Preview an effect on the desktop without waiting for real weather. Set back to Off when finished."
+            text: "Preview an effect on the desktop without waiting for real weather. Set back to Off when finished. Preview amount only applies while previewing - handy for fuller screenshots."
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize

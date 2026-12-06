@@ -1162,6 +1162,8 @@ PlasmoidItem {
             lightningStrength: cfgNum("lightningStrength", 100) / 100, rainAmount: cfgNum("rainAmount", 100) / 100,
             snowAmount: cfgNum("snowAmount", 100) / 100, rainSpeed: cfgNum("rainSpeed", 100) / 100, snowSpeed: cfgNum("snowSpeed", 100) / 100, auroraAmount: cfgNum("auroraStrength", 100) / 100,
             meteorAmount: cfgNum("meteorAmount", 100) / 100, steamAmount: cfgNum("steamAmount", 100) / 100,
+            // "Preview amount" (Test preview): more or fewer objects, only while an effect is forced
+            previewDensity: m !== "none" ? Math.max(0.25, Math.min(4, cfgNum("testDensity", 100) / 100)) : 1,
             cloudDensity: (plasmoid.configuration.cloudDensity !== undefined ? Number(plasmoid.configuration.cloudDensity) : 85) / 100,
             cloudColour: plasmoid.configuration.cloudColour || "natural", cloudShadowsOn: cfgOn("cloudShadowsEnabled"), meteorsOn: cfgOn("meteorsEnabled"),
             rainbowOn: cfgOn("rainbowEnabled"), rainbowWidth: cfgNum("rainbowWidth", 100) / 100,

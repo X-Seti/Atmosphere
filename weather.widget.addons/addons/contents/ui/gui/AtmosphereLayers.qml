@@ -55,6 +55,7 @@ Item {
     function sw(name) { return switches[name] !== false }
     // a number from the settings (strengths and amounts, 1 = normal)
     function num(name, def) { var v = switches[name]; return v === undefined || isNaN(Number(v)) ? def : Number(v) }
+    readonly property real previewDensity: num("previewDensity", 1)      // Test preview "Preview amount" (1 otherwise)
 
     // ---- depth (settings, off by default): each falling thing gets a distance d, 0 far .. 1 near.
     // Near ones are bigger and move faster (parallax), far ones smaller, slower and fainter, and the
@@ -110,6 +111,7 @@ Item {
         anchors.fill: parent
         part: "back"
         masterEnabled: atmosphere.masterEnabled
+        previewDensity: atmosphere.previewDensity
         sunRays: atmosphere.num("sunRays", 1)
         moonHalo: atmosphere.num("moonHalo", 1)
         fogDensity: atmosphere.num("fogDensity", 1)
@@ -184,7 +186,7 @@ Item {
         visible: atmosphere.particlesEnabled && atmosphere.windEffect > 0.33 && atmosphere.sw("windGustsOn")
                  && !atmosphere.isRaining && !atmosphere.isSnowing
         opacity: 1 - 0.6 * atmosphere.nightDepth
-        property int maxBits: Math.round(5 + atmosphere.windEffect * 22)
+        property int maxBits: Math.round((5 + atmosphere.windEffect * 22) * atmosphere.previewDensity)
         readonly property real dir: -Math.sin(atmosphere.windAngle * Math.PI / 180) >= 0 ? 1 : -1   // from the west: to the right
         property real gust: 1                                        // the wind comes and goes
 
@@ -276,7 +278,8 @@ Item {
             repeat: true
             onTriggered: {
                 var W = atmosphere.width, H = atmosphere.height
-                for (var k = 0; k < 3 && hailModel.count < 150; k++)
+                var d = atmosphere.previewDensity
+                for (var k = 0; k < 3 * d && hailModel.count < 150 * d; k++)
                     hailModel.append({ "px": Math.random() * W, "py": -10 - Math.random() * 60, "vx": rainLayer.fallX * 0.6,
                                        "vy": 15 + Math.random() * 8, "sz": 3 + Math.pow(Math.random(), 2) * 6, "hops": 0, "a": 0.95 })
                 for (var i = hailModel.count - 1; i >= 0; i--) {
@@ -312,7 +315,7 @@ Item {
         id: rainLayer
         anchors.fill: parent
         visible: atmosphere.particlesEnabled && atmosphere.isRaining && !atmosphere.glassMode
-        property int maxDrops: Math.round((60 + atmosphere.rainIntensity * 160) * atmosphere.num("rainAmount", 1))
+        property int maxDrops: Math.round((60 + atmosphere.rainIntensity * 160) * atmosphere.num("rainAmount", 1) * atmosphere.previewDensity)
         // Wind angle is where the wind blows FROM (met. convention): a west wind (270) pushes right
         property real fallX: -Math.sin(atmosphere.windAngle * Math.PI / 180) * atmosphere.windSpeed * 0.35
         property real fallY: 6 + atmosphere.rainIntensity * 10 + atmosphere.windSpeed * 0.15
@@ -799,7 +802,7 @@ Item {
         visible: atmosphere.particlesEnabled && (atmosphere.isSnowing || snowLayer.sleet)
         // sleet: wet flakes mixed into the rain - fewer, smaller, falling faster
         readonly property bool sleet: atmosphere.isRaining && !!(atmosphere.extra && atmosphere.extra.sleet) && atmosphere.sw("precipOn")
-        property int maxFlakes: Math.round((sleet && !atmosphere.isSnowing ? 35 : 30 + 50 * Math.min(1, atmosphere.rainIntensity + 0.3)) * atmosphere.num("snowAmount", 1))
+        property int maxFlakes: Math.round((sleet && !atmosphere.isSnowing ? 35 : 30 + 50 * Math.min(1, atmosphere.rainIntensity + 0.3)) * atmosphere.num("snowAmount", 1) * atmosphere.previewDensity)
         property real drift: -Math.sin(atmosphere.windAngle * Math.PI / 180) * atmosphere.windSpeed * 0.25
 
         ListModel { id: snowModel }

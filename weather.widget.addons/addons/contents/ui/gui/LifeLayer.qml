@@ -27,6 +27,7 @@ Item {
     readonly property bool batsWanted: on("batsOn") && lf.bats === true
     readonly property bool bugsWanted: on("insectsOn") && lf.butterflies === true
     readonly property bool testing: sw.fast === true
+    readonly property real density: sw.previewDensity !== undefined ? Math.max(0.25, Number(sw.previewDensity)) : 1   // Test preview "Preview amount"
     // birds are dark against the sky by day, nearly black against a dusk sky
     readonly property string ink: nightDepth > 0.3 ? "rgba(8,8,14,0.9)" : "rgba(24,26,34,0.85)"
     // a faint light edge, so they still show against a dark wallpaper (as if catching the last light)
@@ -184,7 +185,7 @@ Item {
 
     // ---- butterflies and bees: sprites, fluttering about the lower half ----
     Repeater {
-        model: life.bugsWanted ? 5 : 0
+        model: life.bugsWanted ? Math.max(1, Math.round(5 * life.density)) : 0
         Image {
             id: fly
             readonly property int kind: (index * 3 + Math.floor(Math.random() * 10)) % 10
@@ -212,7 +213,7 @@ Item {
         }
     }
     Repeater {
-        model: life.bugsWanted ? 3 : 0
+        model: life.bugsWanted ? Math.max(1, Math.round(3 * life.density)) : 0
         Image {
             id: bee
             property real bx: life.width * (0.15 + Math.random() * 0.7)

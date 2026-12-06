@@ -342,6 +342,9 @@
         <entry name="testEffectMode" type="String">
             <default>none</default>
         </entry>
+        <entry name="testDensity" type="Int">
+            <default>100</default>
+        </entry>
         <entry name="fogEnabled" type="Bool">
             <default>true</default>
         </entry>
