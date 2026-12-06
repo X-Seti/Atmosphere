@@ -1,7 +1,7 @@
 # X-Seti (Mooheda) - Dec 2026 - Atmosphere Weather - build the packages and draft the release
 #
-# Push a tag like v1.1.0  ->  builds the .plasmoid, wallpaper .zip, .deb, .rpm and .sha256,
-# and makes a DRAFT GitHub release with them attached and the notes from
+# Push a tag like v1.1.0  ->  builds the .plasmoid, wallpaper .zip, .deb, .rpm, Arch .pkg.tar.zst
+# and .sha256, and makes a DRAFT GitHub release with them attached and the notes from
 # weather.widget.addons/packaging/store/RELEASE_NOTES-<version>.md. Check it, then click Publish.
 #
 # Actions tab -> "Release packages" -> Run workflow  ->  builds the same files as a download
@@ -20,8 +20,11 @@ permissions:
   contents: write
 
 jobs:
+  # ---- .plasmoid, wallpaper .zip, .deb, .rpm (Ubuntu) ------------------------------------------
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     defaults:
       run:
         working-directory: weather.widget.addons
@@ -34,6 +37,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends rsync build-essential dpkg-dev debhelper rpm python3
 
       - name: Check the version is the same everywhere
+        id: ver
         run: |
           VER="$(python3 -c "import json; print(json.load(open('addons/metadata.json'))['KPlugin']['Version'])")"
           WP="$(python3 -c "import json; print(json.load(open('wallpaper-plugin/metadata.json'))['KPlugin']['Version'])")"
@@ -47,7 +51,7 @@ jobs:
           if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$VER" ]; then
             echo "::error::tag ${GITHUB_REF_NAME} does not match version $VER (expected v$VER)"; exit 1
           fi
-          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Build
         run: |
@@ -55,22 +59,74 @@ jobs:
           bash packaging/build-release.sh
           bash packaging/build-deb.sh
           bash packaging/build-rpm.sh
-          rm -f dist/*.src.rpm               # source rpm is for COPR, not the release page
-          ( cd dist && sha256sum *.plasmoid *.zip *.deb *.rpm > "org.mooheda.atmosphere-$VER.sha256" )
+          rm -f dist/*.src.rpm dist/*.sha256 # source rpm is for COPR; checksums are made for all files below
           ls -l dist
-          cat "dist/org.mooheda.atmosphere-$VER.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-ubuntu
+          path: weather.widget.addons/dist/*
+
+  # ---- Arch / Garuda .pkg.tar.zst (build-arch.sh in an Arch container) -------------------------
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed git rsync python
+
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          useradd -m builder                  # makepkg will not run as root
+          chown -R builder "$GITHUB_WORKSPACE"
+          cd weather.widget.addons
+          rm -rf dist
+          sudo -u builder bash -c 'git config --global --add safe.directory "'"$GITHUB_WORKSPACE"'" && bash packaging/build-arch.sh'
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-arch
+          path: weather.widget.addons/dist/*.pkg.tar.*
+
+  # ---- checksums, the download, and the draft release ------------------------------------------
+  release:
+    needs: [build, arch]
+    runs-on: ubuntu-latest
+    env:
+      VER: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: weather.widget.addons/packaging/store
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum *.plasmoid *.zip *.deb *.rpm *.pkg.tar.* > "org.mooheda.atmosphere-$VER.sha256"
+          ls -l
+          cat "org.mooheda.atmosphere-$VER.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
           name: atmosphere-weather-${{ env.VER }}
-          path: weather.widget.addons/dist/*
+          path: dist/*
 
       - name: Draft the release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          NOTES="packaging/store/RELEASE_NOTES-$VER.md"
+          NOTES="weather.widget.addons/packaging/store/RELEASE_NOTES-$VER.md"
           if [ -f "$NOTES" ]; then NOTE_ARGS=(--notes-file "$NOTES"); else NOTE_ARGS=(--generate-notes); fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME already exists - replacing its files only"
