@@ -7,7 +7,7 @@ forecast, meteogram and weather diary, the real weather where you live plays out
 screen: rain on the glass, settling snow, fog, drifting clouds, the sun and moon where they
 really are in the sky, rainbows, aurora, birds at dusk, and much more.
 
-- **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.0.0 - **Licence:** GPL-2.0-or-later
+- **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.1.0 - **Licence:** GPL-2.0-or-later
 - **Repository:** https://github.com/X-Seti/Atmosphere
 - Based on [Weather Widget Plus](https://github.com/tully-t/weather-widget-plus) by Tully Turk,
   Kate Buckley and Martin Kotelnik. Atmosphere Weather has its own id, so it installs alongside a

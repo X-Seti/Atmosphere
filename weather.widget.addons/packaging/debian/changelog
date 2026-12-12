@@ -1,3 +1,14 @@
+plasma6-applets-atmosphere-weather (1.1.0) unstable; urgency=medium
+
+  * Effects quality (Low to Ultra) and amount settings for leaves, petals,
+    hail and wind-blown bits; leaf size.
+  * Doodle (lite) style: simple drawn doodles, at most 30 of each.
+  * Rain, snow, sleet, hail and wind as one particle system - much lighter.
+  * Pooling toggles for rain and snow; effects no longer steal window focus.
+  * Clouds: invert (light to dark) and shadows only.
+
+ -- X-Seti (Mooheda) <keithvc1972.dev@gmail.com>  Sat, 12 Dec 2026 23:15:00 +0000
+
 plasma6-applets-atmosphere-weather (1.0.0) unstable; urgency=medium
 
   * First release as Atmosphere Weather (org.mooheda.atmosphere): a weather

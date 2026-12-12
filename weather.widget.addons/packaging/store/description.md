@@ -1,4 +1,4 @@
-# KDE Store text - Atmosphere Weather 1.0.0
+# KDE Store text - Atmosphere Weather 1.1.0
 
 ## Widget - category: Plasma 6 Widgets
 
@@ -16,7 +16,7 @@ Meteogram: dew point, humidity, shaded "damp air" where mist or condensation is 
 
 Hover for a summary: dew point, how the air feels, daylight, the moon's phase, meteor showers and aurora chances.
 
-Every effect can be switched off or tuned (strength, amount, speed, size), with optional depth (near things larger, far things smaller), and you can try any of 41 effects at once from the settings.
+Every effect can be switched off or tuned (quality, strength, amount, speed, size), with a light Doodle style for small computers and optional depth (near things larger, far things smaller), and you can try any of 41 effects at once from the settings.
 
 For the effects *under* your icons and panels, install the companion wallpaper "Atmosphere" (Plasma 6 Wallpaper Plugins) and choose it in Desktop and Wallpaper.
 
@@ -24,11 +24,11 @@ Optional: python-dbus and python-gobject (hide effects over fullscreen or exclud
 
 Based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik (https://github.com/tully-t/weather-widget-plus). By X-Seti (Mooheda). GPL-2.0-or-later. It has its own id, so it installs alongside Weather Widget Plus.
 
-**Changelog (1.0.0):**
+**Changelog (1.1.0):**
 
-First release as Atmosphere Weather: dew point, humidity and damp air on a colourful meteogram with a temperature colour bar; a fuller hover summary with the moon's phase; soft shader sun rays, sun and moon glow, fog, lightning, clouds and rainbow; optional depth; rain and snow speed; settings in ten tabs; fixes from Weather Widget Plus 4.7.
+Effects quality setting (Low for small computers, to Ultra) and amounts for leaves, petals, hail and wind-blown bits; rain, snow, hail and wind redone as one GPU particle system - much lighter; a new Doodle (lite) style with simple hand-drawn weather doodles; pooling toggles for rain and snow; effects no longer steal window focus; cloud invert and shadows-only options; the test preview in sections.
 
-**File:** org.mooheda.atmosphere-1.0.0.plasmoid
+**File:** org.mooheda.atmosphere-1.1.0.plasmoid
 
 **Images:** atmosphere-logo-512.png (logo), atmosphere-icon-256.png, plus screenshots (tools/samples.webp, a meteogram capture)
 
@@ -44,4 +44,4 @@ Needs the Atmosphere Weather widget (Plasma 6 Widgets) - add it to a panel or th
 
 By X-Seti (Mooheda). GPL-2.0-or-later.
 
-**File:** org.mooheda.atmosphere.wallpaper-1.0.0.zip
+**File:** org.mooheda.atmosphere.wallpaper-1.1.0.zip

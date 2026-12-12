@@ -59,10 +59,10 @@ copy_tree "$ROOT/addons" "$W"
 
 # ---- the wallpaper -----------------------------------------------------------------------------
 copy_tree "$ROOT/wallpaper-plugin" "$P"
-for f in AtmosphereLayers.qml SkyLayers.qml SkyExtras.qml LifeLayer.qml; do
+for f in AtmosphereLayers.qml SkyLayers.qml SkyExtras.qml LifeLayer.qml DoodleLayer.qml ParticleWeather.qml; do
     install -Dm644 "$ROOT/addons/contents/ui/gui/$f" "$P/contents/ui/gui/$f"
 done
-for d in rain sky ice; do
+for d in rain sky ice doodle; do
     copy_tree "$ROOT/addons/contents/ui/effects/$d" "$P/contents/ui/effects/$d"
 done
 
@@ -75,6 +75,7 @@ install -Dm755 "$ROOT/migrate-old-id.sh" "$DESTDIR$PREFIX/share/atmosphere-weath
 
 # ---- a quick check -----------------------------------------------------------------------------
 for f in "$W/metadata.json" "$W/contents/ui/main.qml" "$W/contents/ui/effects/sky/glow.frag.qsb" \
-         "$P/metadata.json" "$P/contents/ui/main.qml" "$P/contents/ui/gui/SkyLayers.qml"; do
+         "$P/metadata.json" "$P/contents/ui/main.qml" "$P/contents/ui/gui/SkyLayers.qml" \
+         "$P/contents/ui/gui/ParticleWeather.qml" "$P/contents/ui/gui/DoodleLayer.qml" "$P/contents/ui/effects/doodle/drop.svg"; do
     [[ -f "$f" ]] || { echo "install-system.sh: missing $f" >&2; exit 1; }
 done

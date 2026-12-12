@@ -2,6 +2,27 @@
 
 All notable changes to Atmosphere Weather (based on Weather Widget Plus), by X-Seti (Mooheda).
 
+## [1.1.0] - 2026-12-12 - Lighter, tunable effects and a Doodle style
+
+- **Effects quality** (Low, for the Orange Pi and older PCs, to Ultra) scales how many drops, flakes,
+  leaves, petals, hail and wind-blown bits are on screen; **amount** sliders for leaves, petals, hail
+  and wind-blown bits, and a **leaf size** slider.
+- **One particle system** (`gui/ParticleWeather.qml`, QtQuick.Particles) for rain, snow, sleet, hail and
+  the wind-blown bits, replacing four layers that moved every drop from JavaScript each frame: drawn
+  and moved on the GPU, so far lighter on the CPU. On Low the snow wobble and wind bob are off too.
+- **Doodle (lite) style** (Effects > Rain & glass > Style): little hand-drawn raindrops, snowflakes,
+  hail, leaves, petals, fireflies, stars, sun, clouds, lightning and wind, at most 30 of each,
+  instead of the realistic effects - the lightest choice for small computers.
+- **Pooling** toggles: rain pooling into puddles and snow piling up along the bottom of the screen
+  can each be switched off.
+- **Focus:** weather changes no longer pull keyboard focus away from the window you're working in
+  (the overlay windows stay mapped and only their content is shown or hidden).
+- **Clouds:** *Invert* (light clouds drawn dark, for light wallpapers) and *Shadows only*.
+- **Test preview:** one drop-down with the effects in sections (Rain & glass, Snow & ice, Sun & moon,
+  Night sky, Clouds & fog, Storms, Wildlife & seasons, Holidays).
+- Packaging: the wallpaper package now includes the new layers, and the release build checks that
+  every layer the wallpaper uses is in it.
+
 ## [1.0.0] - 2026-12-04 - First release as Atmosphere Weather
 
 The first release under its own name and plugin id, `org.mooheda.atmosphere` (wallpaper:

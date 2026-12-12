@@ -46,8 +46,8 @@ mkdir -p "$P"
 rsync -a "${DEV_EXCLUDES[@]}" "$WP_SRC/" "$P/"
 mkdir -p "$P/contents/ui/gui" "$P/contents/ui/effects"
 cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$SHARED_UI/gui/SkyExtras.qml" \
-   "$SHARED_UI/gui/LifeLayer.qml" "$P/contents/ui/gui/"
-rsync -a "${DEV_EXCLUDES[@]}" "$SHARED_UI/effects/rain" "$SHARED_UI/effects/sky" "$SHARED_UI/effects/ice" "$P/contents/ui/effects/"
+   "$SHARED_UI/gui/LifeLayer.qml" "$SHARED_UI/gui/DoodleLayer.qml" "$SHARED_UI/gui/ParticleWeather.qml" "$P/contents/ui/gui/"
+rsync -a "${DEV_EXCLUDES[@]}" "$SHARED_UI/effects/rain" "$SHARED_UI/effects/sky" "$SHARED_UI/effects/ice" "$SHARED_UI/effects/doodle" "$P/contents/ui/effects/"
 
 mkdir -p "$OUT_DIR"
 WIDGET_OUT="$OUT_DIR/$ID-$VER.plasmoid"
@@ -92,13 +92,22 @@ def check(path, kind, need, ident):
     print(f"   {kind:9} {len(names):5} files, {size/1048576:.1f} MiB unpacked, {__import__('os').path.getsize(path)/1048576:.1f} MiB packed")
 check(widget, "widget", ["metadata.json", "contents/ui/main.qml", "contents/config/main.xml", "contents/config/config.qml",
       "contents/ui/Meteogram.qml", "contents/ui/gui/AtmosphereLayers.qml", "contents/ui/gui/SkyExtras.qml",
-      "contents/ui/config/ConfigEffects.qml", "contents/code/window-watch.py", "contents/code/weatherMapping.js",
+      "contents/ui/config/ConfigEffects.qml", "contents/ui/gui/ParticleWeather.qml", "contents/ui/gui/DoodleLayer.qml", "contents/code/window-watch.py", "contents/code/weatherMapping.js",
       "contents/ui/effects/sky/clouds.frag.qsb", "contents/ui/effects/sky/glow.frag.qsb",
       "contents/icons/org.mooheda.atmosphere.svg", "contents/locale/de/LC_MESSAGES/plasma_applet_org.mooheda.atmosphere.mo"],
       "org.mooheda.atmosphere")
 check(wallpaper, "wallpaper", ["metadata.json", "contents/ui/main.qml", "contents/ui/gui/AtmosphereLayers.qml",
-      "contents/ui/gui/SkyLayers.qml", "contents/ui/effects/sky/fog.frag.qsb", "contents/ui/effects/rain/glass.frag.qsb"],
+      "contents/ui/gui/SkyLayers.qml", "contents/ui/gui/ParticleWeather.qml", "contents/ui/gui/DoodleLayer.qml",
+      "contents/ui/effects/doodle/drop.svg", "contents/ui/effects/rain/streak-sq-00.png", "contents/ui/effects/rain/hail.png", "contents/ui/effects/sky/fog.frag.qsb", "contents/ui/effects/rain/glass.frag.qsb"],
       "org.mooheda.atmosphere.wallpaper")
+# every layer AtmosphereLayers.qml uses must be in the wallpaper too
+import re as _re
+wz = zipfile.ZipFile(wallpaper); wn = wz.namelist()
+al = wz.read("contents/ui/gui/AtmosphereLayers.qml").decode()
+for comp in sorted(set(_re.findall(r"^\s{4}([A-Z][A-Za-z]+)\s*\{", al, _re.M))):
+    if comp in ("Item", "Rectangle", "Timer", "Image", "Repeater", "ListModel", "ShaderEffect", "ShaderEffectSource", "MultiEffect", "Canvas", "Behavior", "Connections"):
+        continue
+    if "contents/ui/gui/%s.qml" % comp not in wn: bad.append("wallpaper: missing gui/%s.qml (used by AtmosphereLayers)" % comp)
 if bad:
     print("✗ problems:"); [print("   - " + b) for b in bad]; sys.exit(1)
 EOF

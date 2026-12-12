@@ -15,7 +15,7 @@
         "Icon": "org.mooheda.atmosphere",
         "Id": "org.mooheda.atmosphere",
         "Name": "Atmosphere Weather",
-        "Version": "1.0.0",
+        "Version": "1.1.0",
         "Website": "https://github.com/X-Seti/Atmosphere",
         "BugReportUrl": "https://github.com/X-Seti/Atmosphere/issues",
         "License": "GPL-2.0-or-later"

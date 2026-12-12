@@ -1,6 +1,6 @@
 # Maintainer: X-Seti (Mooheda) <keithvc1972 dot dev at gmail dot com>
 pkgname=plasma6-applets-atmosphere-weather
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="Plasma 6 weather widget with a colourful meteogram, weather diary and the real weather across your desktop"
 arch=('any')
