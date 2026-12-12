@@ -855,6 +855,7 @@ PlasmoidItem {
         dripsOn: weatherEffectsOn && particleEffectsOn && cfgOn("windowDripsEnabled")
         iciclesOn: weatherEffectsOn && cfgOn("iciclesEnabled")
         puddlesOn: weatherEffectsOn && particleEffectsOn && cfgOn("puddlesEnabled")
+        snowFloorOn: plasmoid.configuration.snowSettleFloor !== false
         windOn: cfgOn("windBlowEnabled")
         shadowsWanted: weatherEffectsOn && desktopAtmosphereOn && main.wallpaperPluginActive
                        && cfgOn("windowShadowsEnabled") && main.isClearSky && main.isDaytime
@@ -863,7 +864,8 @@ PlasmoidItem {
     // Idle: leave the computer alone while it rains or snows and the weather covers everything,
     // until the mouse moves
     DiaryUI.IdleWet {
-        wanted: weatherEffectsOn && desktopAtmosphereOn && cfgOn("idleWetEnabled") && (main.isRaining || main.isSnowing)
+        wanted: featureOn && (main.isRaining || main.isSnowing)
+        featureOn: weatherEffectsOn && desktopAtmosphereOn && cfgOn("idleWetEnabled") && plasmoid.configuration.effectsStyle !== "doodle"
         minutes: Number(plasmoid.configuration.idleWetMinutes) || 3
         testFast: testEffectMode !== "none"
         seeThrough: cfgOn("idleSeeThrough")
@@ -1162,10 +1164,17 @@ PlasmoidItem {
             lightningStrength: cfgNum("lightningStrength", 100) / 100, rainAmount: cfgNum("rainAmount", 100) / 100,
             snowAmount: cfgNum("snowAmount", 100) / 100, rainSpeed: cfgNum("rainSpeed", 100) / 100, snowSpeed: cfgNum("snowSpeed", 100) / 100, auroraAmount: cfgNum("auroraStrength", 100) / 100,
             meteorAmount: cfgNum("meteorAmount", 100) / 100, steamAmount: cfgNum("steamAmount", 100) / 100,
+            // Effects quality scales every particle count: Low (Orange Pi, older PCs) .. Ultra
+            style: plasmoid.configuration.effectsStyle === "doodle" ? "doodle" : "realistic",
+            quality: [0.4, 0.7, 1.0, 1.5][Math.max(0, Math.min(3, Math.round(cfgNum("effectsQuality", 2))))],
+            leavesAmount: cfgNum("leavesAmount", 100) / 100, petalsAmount: cfgNum("petalsAmount", 100) / 100,
+            leafSize: cfgNum("leafSize", 100) / 100, hailAmount: cfgNum("hailAmount", 100) / 100,
+            windBitsAmount: cfgNum("windBitsAmount", 100) / 100,
             // "Preview amount" (Test preview): more or fewer objects, only while an effect is forced
             previewDensity: m !== "none" ? Math.max(0.25, Math.min(4, cfgNum("testDensity", 100) / 100)) : 1,
             cloudDensity: (plasmoid.configuration.cloudDensity !== undefined ? Number(plasmoid.configuration.cloudDensity) : 85) / 100,
-            cloudColour: plasmoid.configuration.cloudColour || "natural", cloudShadowsOn: cfgOn("cloudShadowsEnabled"), meteorsOn: cfgOn("meteorsEnabled"),
+            cloudColour: plasmoid.configuration.cloudColour || "natural", cloudShadowsOnly: plasmoid.configuration.cloudShadowsOnly === true,
+            cloudInvert: plasmoid.configuration.cloudInvert === true, cloudShadowsOn: cfgOn("cloudShadowsEnabled"), meteorsOn: cfgOn("meteorsEnabled"),
             rainbowOn: cfgOn("rainbowEnabled"), rainbowWidth: cfgNum("rainbowWidth", 100) / 100,
             rainbowSize: cfgNum("rainbowSize", 100) / 100, rainbowFixed: plasmoid.configuration.rainbowFixed === true,
             rainbowAcross: cfgNum("rainbowAcross", 50) / 100, rainbowHeight: cfgNum("rainbowHeight", 90) / 100, planetsOn: cfgOn("planetsEnabled"), auroraOn: cfgOn("auroraEnabled"),

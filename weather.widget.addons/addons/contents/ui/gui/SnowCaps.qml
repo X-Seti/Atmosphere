@@ -31,6 +31,7 @@ Window {
     property bool dripsOn: true
     property bool iciclesOn: true
     property bool puddlesOn: true
+    property bool snowFloorOn: true         // snow also piles up along the screen bottom / a bottom panel
     property bool windOn: true
     property real iceSpeed: 1               // test mode speeds icicles / puddles up
     property bool shadowsWanted: false      // the wallpaper wants window positions for sun shadows
@@ -61,7 +62,10 @@ Window {
     y: Screen.virtualY
     width: Screen.width
     height: Screen.height
-    visible: working && hasSnow && !hidden       // hasSnow: anything to show (snow, ice, water)
+    // The window stays mapped while the feature is on and only its contents come and go:
+    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
+    visible: anyOn
+    Binding { target: layer.contentItem; property: "visible"; value: layer.working && layer.hasSnow && !layer.hidden }  // hasSnow: anything to show (snow, ice, water)
 
     // ---- the windows, from the KWin helper ----
     Plasma5Support.DataSource {
@@ -123,6 +127,9 @@ Window {
 
     // ---- where snow can lie: visible stretches of top edges ----
     // returns [{key, x1, x2, y, max}] in screen coordinates
+    // the screen bottom, or a bottom panel standing in for it
+    function isFloor(key) { return key === "floor" || key.indexOf("p:") === 0 }
+
     function surfaces() {
         var out = []
         var W = layer.width, H = layer.height
@@ -221,7 +228,9 @@ Window {
         // full depth after roughly 4 minutes of heavy snow, longer when light
         var rate = snowing ? (0.025 + intensity * 0.06) : 0
         for (var i = 0; i < (settleEnabled ? ss.length : 0); i++) {
-            var s = ss[i], p = pileFor(s)
+            var s = ss[i]
+            if (!snowFloorOn && isFloor(s.key)) continue
+            var p = pileFor(s)
             var c0 = Math.max(0, Math.floor((s.x1 - s.ox) / col))
             var c1 = Math.min(p.cols.length, Math.ceil((s.x2 - s.ox) / col))
             for (var c = c0; c < c1; c++) {
@@ -589,6 +598,11 @@ Window {
     onSettleEnabledChanged: if (!settleEnabled) { piles = ({}); clumps = [] }
     onIciclesOnChanged: if (!iciclesOn) icicles = ({})
     onPuddlesOnChanged: if (!puddlesOn) puddles = ({})
+    onSnowFloorOnChanged: if (!snowFloorOn) {
+        var kept = ({})
+        for (var k in piles) if (!isFloor(k)) kept[k] = piles[k]
+        piles = kept
+    }
     onRainingChanged: if (raining) hasSnow = true            // open the layer so water can start
     onSnowingChanged: if (snowing) hasSnow = true            // open the layer so snow can start
 }

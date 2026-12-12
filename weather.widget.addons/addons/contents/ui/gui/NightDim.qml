@@ -39,7 +39,10 @@ Window {
     y: Screen.virtualY
     width: Screen.width
     height: Screen.height
-    visible: shade.opacity > 0.01
+    // The window stays mapped while the feature is on and only its contents come and go:
+    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
+    visible: wanted
+    Binding { target: layer.contentItem; property: "visible"; value: shade.opacity > 0.01 }
 
     Rectangle {
         id: shade

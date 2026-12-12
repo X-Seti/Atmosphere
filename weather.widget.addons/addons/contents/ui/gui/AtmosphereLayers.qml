@@ -56,6 +56,13 @@ Item {
     // a number from the settings (strengths and amounts, 1 = normal)
     function num(name, def) { var v = switches[name]; return v === undefined || isNaN(Number(v)) ? def : Number(v) }
     readonly property real previewDensity: num("previewDensity", 1)      // Test preview "Preview amount" (1 otherwise)
+    readonly property real quality: num("quality", 1)                    // Effects quality: 0.4 Low .. 1.5 Ultra
+    // Style: realistic, or doodle (also the lite mode) - simple drawn doodles instead of all of this
+    readonly property bool doodle: switches.style === "doodle"
+    // one frame clock for the falling rain and snow: 60 fps on High/Ultra, 40 on Medium, 30 on Low;
+    // each step moves things frameStep times as far, so the speed stays the same
+    readonly property int frameMs: quality <= 0.45 ? 33 : quality <= 0.75 ? 25 : 16
+    readonly property real frameStep: frameMs / 16
 
     // ---- depth (settings, off by default): each falling thing gets a distance d, 0 far .. 1 near.
     // Near ones are bigger and move faster (parallax), far ones smaller, slower and fainter, and the
@@ -93,7 +100,7 @@ Item {
     Item {
         id: sunLayer
         anchors.fill: parent
-        visible: atmosphere.isDaytime && atmosphere.isClearSky && atmosphere.sunGlowOpacity > 0.01
+        visible: !atmosphere.doodle && atmosphere.isDaytime && atmosphere.isClearSky && atmosphere.sunGlowOpacity > 0.01
         opacity: atmosphere.sunGlowOpacity * (1.0 - atmosphere.cloudiness / 150.0)
 
         Rectangle {
@@ -110,8 +117,12 @@ Item {
     SkyLayers {
         anchors.fill: parent
         part: "back"
-        masterEnabled: atmosphere.masterEnabled
+        masterEnabled: atmosphere.masterEnabled && !atmosphere.doodle
         previewDensity: atmosphere.previewDensity
+        quality: atmosphere.quality
+        leavesAmount: atmosphere.num("leavesAmount", 1) * atmosphere.quality
+        petalsAmount: atmosphere.num("petalsAmount", 1) * atmosphere.quality
+        leafSize: atmosphere.num("leafSize", 1)
         sunRays: atmosphere.num("sunRays", 1)
         moonHalo: atmosphere.num("moonHalo", 1)
         fogDensity: atmosphere.num("fogDensity", 1)
@@ -156,7 +167,7 @@ Item {
     SkyExtras {
         anchors.fill: parent
         ex: atmosphere.extra || ({})
-        masterEnabled: atmosphere.masterEnabled
+        masterEnabled: atmosphere.masterEnabled && !atmosphere.doodle
         isDaytime: atmosphere.isDaytime
         nightDepth: atmosphere.nightDepth
         wet: atmosphere.isRaining || atmosphere.isSnowing
@@ -172,7 +183,7 @@ Item {
     LifeLayer {
         anchors.fill: parent
         ex: atmosphere.extra || ({})
-        masterEnabled: atmosphere.masterEnabled && atmosphere.particlesEnabled
+        masterEnabled: atmosphere.masterEnabled && atmosphere.particlesEnabled && !atmosphere.doodle
         nightDepth: atmosphere.nightDepth
         windAngle: atmosphere.windAngle
         windSpeed: atmosphere.windSpeed
@@ -183,10 +194,10 @@ Item {
     Item {
         id: windLayer
         anchors.fill: parent
-        visible: atmosphere.particlesEnabled && atmosphere.windEffect > 0.33 && atmosphere.sw("windGustsOn")
+        visible: !atmosphere.doodle && atmosphere.particlesEnabled && atmosphere.windEffect > 0.33 && atmosphere.sw("windGustsOn")
                  && !atmosphere.isRaining && !atmosphere.isSnowing
         opacity: 1 - 0.6 * atmosphere.nightDepth
-        property int maxBits: Math.round((5 + atmosphere.windEffect * 22) * atmosphere.previewDensity)
+        property int maxBits: Math.round((5 + atmosphere.windEffect * 22) * atmosphere.previewDensity * atmosphere.quality * atmosphere.num("windBitsAmount", 1))
         readonly property real dir: -Math.sin(atmosphere.windAngle * Math.PI / 180) >= 0 ? 1 : -1   // from the west: to the right
         property real gust: 1                                        // the wind comes and goes
 
@@ -268,7 +279,7 @@ Item {
     Item {
         id: hailLayer
         anchors.fill: parent
-        visible: atmosphere.particlesEnabled && atmosphere.isRaining && !!(atmosphere.extra && atmosphere.extra.hail)
+        visible: !atmosphere.doodle && atmosphere.particlesEnabled && atmosphere.isRaining && !!(atmosphere.extra && atmosphere.extra.hail)
                  && atmosphere.sw("precipOn")
         ListModel { id: hailModel }
         onVisibleChanged: if (!visible) hailModel.clear()
@@ -278,7 +289,7 @@ Item {
             repeat: true
             onTriggered: {
                 var W = atmosphere.width, H = atmosphere.height
-                var d = atmosphere.previewDensity
+                var d = atmosphere.previewDensity * atmosphere.quality * atmosphere.num("hailAmount", 1)
                 for (var k = 0; k < 3 * d && hailModel.count < 150 * d; k++)
                     hailModel.append({ "px": Math.random() * W, "py": -10 - Math.random() * 60, "vx": rainLayer.fallX * 0.6,
                                        "vy": 15 + Math.random() * 8, "sz": 3 + Math.pow(Math.random(), 2) * 6, "hops": 0, "a": 0.95 })
@@ -314,8 +325,8 @@ Item {
     Item {
         id: rainLayer
         anchors.fill: parent
-        visible: atmosphere.particlesEnabled && atmosphere.isRaining && !atmosphere.glassMode
-        property int maxDrops: Math.round((60 + atmosphere.rainIntensity * 160) * atmosphere.num("rainAmount", 1) * atmosphere.previewDensity)
+        visible: !atmosphere.doodle && atmosphere.particlesEnabled && atmosphere.isRaining && !atmosphere.glassMode
+        property int maxDrops: Math.round((60 + atmosphere.rainIntensity * 160) * atmosphere.num("rainAmount", 1) * atmosphere.previewDensity * atmosphere.quality)
         // Wind angle is where the wind blows FROM (met. convention): a west wind (270) pushes right
         property real fallX: -Math.sin(atmosphere.windAngle * Math.PI / 180) * atmosphere.windSpeed * 0.35
         property real fallY: 6 + atmosphere.rainIntensity * 10 + atmosphere.windSpeed * 0.15
@@ -346,14 +357,14 @@ Item {
         }
 
         Timer {
-            interval: 16
+            interval: atmosphere.frameMs
             running: rainLayer.visible && rainModel.count > 0
             repeat: true
             onTriggered: {
                 for (var i = rainModel.count - 1; i >= 0; i--) {
                     var d = rainModel.get(i)
-                    var nx = d.px + rainLayer.fallX * atmosphere.dScale(d.dz) * rainLayer.speed
-                    var ny = d.py + d.spd * rainLayer.speed
+                    var nx = d.px + rainLayer.fallX * atmosphere.dScale(d.dz) * rainLayer.speed * atmosphere.frameStep
+                    var ny = d.py + d.spd * rainLayer.speed * atmosphere.frameStep
                     if (ny > atmosphere.height + 20 || nx < -20 || nx > atmosphere.width + 20) {
                         rainModel.remove(i)
                     } else {
@@ -391,7 +402,7 @@ Item {
     Item {
         id: glassLayer
         anchors.fill: parent
-        visible: atmosphere.particlesEnabled && atmosphere.isRaining && atmosphere.glassMode
+        visible: !atmosphere.doodle && atmosphere.particlesEnabled && atmosphere.isRaining && atmosphere.glassMode
 
         // Meteorological wind FROM degrees → push on glass (screen: +x right, +y down)
         property real windFrom: atmosphere.windAngle
@@ -401,7 +412,7 @@ Item {
         property real windPushY: -Math.cos(windFrom * Math.PI / 180) * windSpd * 0.02
 
         // Heavier rain → more / larger beads
-        property int maxBeads: Math.round(30 + atmosphere.rainIntensity * 110)
+        property int maxBeads: Math.round((30 + atmosphere.rainIntensity * 110) * atmosphere.quality)
         property real spawnMs: Math.max(40, 320 - atmosphere.rainIntensity * 240)
 
         // How wet the glass is: builds up over ~40 s of rain, gone at once when the rain layer hides
@@ -799,10 +810,10 @@ Item {
         id: snowLayer
         readonly property real speed: atmosphere.num("snowSpeed", 1)     // settings: how fast flakes fall
         anchors.fill: parent
-        visible: atmosphere.particlesEnabled && (atmosphere.isSnowing || snowLayer.sleet)
+        visible: !atmosphere.doodle && atmosphere.particlesEnabled && (atmosphere.isSnowing || snowLayer.sleet)
         // sleet: wet flakes mixed into the rain - fewer, smaller, falling faster
         readonly property bool sleet: atmosphere.isRaining && !!(atmosphere.extra && atmosphere.extra.sleet) && atmosphere.sw("precipOn")
-        property int maxFlakes: Math.round((sleet && !atmosphere.isSnowing ? 35 : 30 + 50 * Math.min(1, atmosphere.rainIntensity + 0.3)) * atmosphere.num("snowAmount", 1) * atmosphere.previewDensity)
+        property int maxFlakes: Math.round((sleet && !atmosphere.isSnowing ? 35 : 30 + 50 * Math.min(1, atmosphere.rainIntensity + 0.3)) * atmosphere.num("snowAmount", 1) * atmosphere.previewDensity * atmosphere.quality)
         property real drift: -Math.sin(atmosphere.windAngle * Math.PI / 180) * atmosphere.windSpeed * 0.25
 
         ListModel { id: snowModel }
@@ -836,22 +847,22 @@ Item {
         }
 
         Timer {
-            interval: 16
+            interval: atmosphere.frameMs
             running: snowLayer.visible && snowModel.count > 0
             repeat: true
             onTriggered: {
                 for (var i = snowModel.count - 1; i >= 0; i--) {
                     var f = snowModel.get(i)
-                    var wob = f.wob + 0.04
-                    var nx = f.px + (snowLayer.drift + Math.sin(wob) * 0.8) * atmosphere.dScale(f.dz) * snowLayer.speed
-                    var ny = f.py + f.spd * snowLayer.speed
+                    var wob = f.wob + 0.04 * atmosphere.frameStep
+                    var nx = f.px + (snowLayer.drift + Math.sin(wob) * 0.8) * atmosphere.dScale(f.dz) * snowLayer.speed * atmosphere.frameStep
+                    var ny = f.py + f.spd * snowLayer.speed * atmosphere.frameStep
                     if (ny > atmosphere.height + 10) {
                         snowModel.remove(i)
                     } else {
                         snowModel.setProperty(i, "px", nx)
                         snowModel.setProperty(i, "py", ny)
                         snowModel.setProperty(i, "wob", wob)
-                        snowModel.setProperty(i, "rot", f.rot + f.spin)
+                        snowModel.setProperty(i, "rot", f.rot + f.spin * atmosphere.frameStep)
                     }
                 }
             }
@@ -903,10 +914,32 @@ Item {
     }
 
 
+    // Doodle style / lite mode: simple drawn doodles for the weather (at most 30 of each)
+    DoodleLayer {
+        anchors.fill: parent
+        active: atmosphere.masterEnabled && atmosphere.doodle && atmosphere.particlesEnabled
+        quality: atmosphere.quality
+        rain: atmosphere.isRaining && atmosphere.sw("precipOn")
+        snow: atmosphere.isSnowing && atmosphere.sw("precipOn")
+        hail: atmosphere.isRaining && !!(atmosphere.extra && atmosphere.extra.hail) && atmosphere.sw("precipOn")
+        sleet: snowLayer.sleet
+        thunder: atmosphere.thunder && atmosphere.sw("lightningOn")
+        isDaytime: atmosphere.isDaytime
+        seasonKind: !atmosphere.sw("seasonOn") ? ""
+                    : atmosphere.season === "autumn" ? "leaves"
+                    : atmosphere.season === "spring" && atmosphere.isDaytime ? "petals"
+                    : atmosphere.season === "summer" && !atmosphere.isDaytime ? "fireflies" : ""
+        cloudiness: atmosphere.cloudiness
+        rainIntensity: atmosphere.rainIntensity
+        windSpeed: atmosphere.windSpeed
+        windAngle: atmosphere.windAngle
+        nightDepth: atmosphere.nightDepth
+    }
+
     SkyLayers {
         anchors.fill: parent
         part: "front"
-        masterEnabled: atmosphere.masterEnabled
+        masterEnabled: atmosphere.masterEnabled && !atmosphere.doodle
         lightningStrength: atmosphere.num("lightningStrength", 1)
         fast: atmosphere.switches.fast === true
         temperature: atmosphere.temperature

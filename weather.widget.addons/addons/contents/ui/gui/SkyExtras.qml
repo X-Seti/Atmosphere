@@ -94,15 +94,15 @@ Item {
     // ---- cloud shadows passing over the wallpaper (sunny, broken cloud) ----
     ShaderEffect {
         anchors.fill: parent
-        visible: clouds.visible && sx.onWallpaper && sx.on("cloudShadowsOn") && sx.sun.alt > 8
-                 && sx.cloudiness > 12 && sx.cloudiness < 88
+        visible: clouds.visible && (clouds.shadowsOnly || (sx.onWallpaper && sx.on("cloudShadowsOn")))
+                 && sx.sun.alt > 8 && sx.cloudiness > 12 && sx.cloudiness < 88
         property variant noiseTex: cloudTex
         property point drift1: Qt.point(clouds.d1.x + 0.06, clouds.d1.y + 0.035)
         property point drift2: Qt.point(clouds.d2.x + 0.06, clouds.d2.y + 0.035)
         property real cover: clouds.cover
         property real aspect: clouds.aspect
         property real shadow: 1
-        property real strength: 0.14 * Math.min(1, (sx.sun.alt - 8) / 15)
+        property real strength: (clouds.shadowsOnly ? 0.22 : 0.14) * Math.min(1, (sx.sun.alt - 8) / 15)
         property color litColour: "black"
         property color shadeColour: "black"
         property point sunDir: Qt.point(0, 0)
@@ -286,6 +286,11 @@ Item {
         id: clouds
         anchors.fill: parent
         visible: sx.on("cloudsOn") && sx.cloudiness > 4
+        // settings: only the shadows drift over the wallpaper (the clouds keep moving, unseen),
+        // and inverted - dark clouds for bright wallpapers
+        readonly property bool shadowsOnly: sx.sw.cloudShadowsOnly === true
+        readonly property bool inverted: sx.sw.cloudInvert === true
+        opacity: shadowsOnly ? 0 : 1
         property variant noiseTex: cloudTex
         property point d1: Qt.point(0.13, 0.37)
         property point d2: Qt.point(0.71, 0.05)
@@ -319,8 +324,13 @@ Item {
             var c = mixc([0.06, 0.06, 0.09], [0.60, 0.62, 0.68], day)
             return mixc(c, [0.62, 0.50, 0.58], sx.dusk * 0.6)
         }
-        property color litColour: Qt.rgba(litRGB[0], litRGB[1], litRGB[2], 1)
-        property color shadeColour: Qt.rgba(shadeRGB[0], shadeRGB[1], shadeRGB[2], 1)
+        // inverted: light becomes dark (tops dark, undersides lighter) so they show on a bright wallpaper;
+        // colours that are already dark (natural clouds at night) stay as they are, never turn light
+        function invc(c) { return (c[0] + c[1] + c[2]) / 3 > 0.5 ? [1 - c[0] * 0.85, 1 - c[1] * 0.85, 1 - c[2] * 0.85] : c }
+        readonly property var litUse: inverted ? invc(litRGB) : litRGB
+        readonly property var shadeUse: inverted ? invc(shadeRGB) : shadeRGB
+        property color litColour: Qt.rgba(litUse[0], litUse[1], litUse[2], 1)
+        property color shadeColour: Qt.rgba(shadeUse[0], shadeUse[1], shadeUse[2], 1)
         property point sunDir: Qt.point(sx.sun.x - 0.5, 0.3)
         fragmentShader: "../effects/sky/clouds.frag.qsb"
     }

@@ -28,6 +28,7 @@ Window {
 
     // ---- when ----
     property bool wanted: false             // effects on and it's raining or snowing
+    property bool featureOn: false          // the setting alone (keeps the window mapped, see below)
     property real minutes: 3                // idle time before the screen gets wet
     property bool testFast: false           // test previews: 10 seconds
     property bool seeThrough: true          // use a screenshot as the glass
@@ -69,7 +70,10 @@ Window {
     y: Screen.virtualY
     width: Screen.width
     height: Screen.height
-    visible: phase === "on" || content.opacity > 0.01
+    // The window stays mapped while the feature is on and only its contents come and go:
+    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
+    visible: featureOn
+    Binding { target: layer.contentItem; property: "visible"; value: layer.phase === "on" || content.opacity > 0.01 }
 
     onWantedChanged: if (!wanted) leave()
 

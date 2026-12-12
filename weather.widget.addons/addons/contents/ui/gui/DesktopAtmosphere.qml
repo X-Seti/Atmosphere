@@ -43,7 +43,9 @@ Window {
            | Qt.WindowStaysOnBottomHint
            | Qt.WindowDoesNotAcceptFocus
            | Qt.WindowTransparentForInput
-    visibility: (masterEnabled && !suppressedByApp) ? Window.FullScreen : Window.Hidden
+    // The window stays mapped while the feature is on and only its contents come and go:
+    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
+    visibility: masterEnabled ? Window.FullScreen : Window.Hidden
 
     // Cover primary screen
     x: 0
@@ -153,6 +155,7 @@ Window {
 
     AtmosphereLayers {
         anchors.fill: parent
+        visible: atmosphere.masterEnabled && !atmosphere.suppressedByApp
         masterEnabled: atmosphere.masterEnabled
         particlesEnabled: atmosphere.particlesEnabled
         glassMode: atmosphere.glassMode

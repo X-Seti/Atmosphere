@@ -477,6 +477,29 @@
         <entry name="rainAmount" type="Int">
             <default>100</default>
         </entry>
+        <entry name="effectsQuality" type="Int">
+            <label>Effects quality: 0 Low, 1 Medium, 2 High, 3 Ultra (scales every particle count)</label>
+            <default>2</default>
+        </entry>
+        <entry name="effectsStyle" type="String">
+            <label>realistic, or doodle (simple drawn doodles - also the lite mode)</label>
+            <default>realistic</default>
+        </entry>
+        <entry name="leavesAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="petalsAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="leafSize" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="hailAmount" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="windBitsAmount" type="Int">
+            <default>100</default>
+        </entry>
         <entry name="snowAmount" type="Int">
             <default>100</default>
         </entry>
@@ -578,6 +601,17 @@
         </entry>
         <entry name="snowSettleEnabled" type="Bool">
             <default>true</default>
+        </entry>
+        <entry name="snowSettleFloor" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="cloudShadowsOnly" type="Bool">
+            <label>Hide the clouds, only their shadows drift over the wallpaper</label>
+            <default>false</default>
+        </entry>
+        <entry name="cloudInvert" type="Bool">
+            <label>Dark clouds instead of light ones, for bright wallpapers</label>
+            <default>false</default>
         </entry>
         <entry name="glassFrost" type="Int">
             <default>85</default>

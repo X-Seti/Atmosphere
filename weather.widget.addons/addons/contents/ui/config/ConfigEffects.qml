@@ -27,8 +27,11 @@ KCM.SimpleKCM {
     property alias cfg_desktopAtmosphereEnabled: desktopAtmosphereCheckBox.checked
     property alias cfg_glassModeEnabled: glassModeCheckBox.checked
     property alias cfg_snowSettleEnabled: snowSettleCheckBox.checked
+    property alias cfg_snowSettleFloor: snowSettleFloorBox.checked
     property alias cfg_cloudsEnabled: cloudsEnabledBox.checked
     property alias cfg_cloudShadowsEnabled: cloudShadowsEnabledBox.checked
+    property alias cfg_cloudShadowsOnly: cloudShadowsOnlyBox.checked
+    property alias cfg_cloudInvert: cloudInvertBox.checked
     property alias cfg_meteorsEnabled: meteorsEnabledBox.checked
     property alias cfg_rainbowEnabled: rainbowEnabledBox.checked
     property alias cfg_planetsEnabled: planetsEnabledBox.checked
@@ -122,6 +125,13 @@ KCM.SimpleKCM {
     property int cfg_fogDensity
     property int cfg_lightningStrength
     property int cfg_rainAmount
+    property int cfg_effectsQuality
+    property string cfg_effectsStyle: "realistic"
+    property int cfg_leavesAmount
+    property int cfg_petalsAmount
+    property int cfg_leafSize
+    property int cfg_hailAmount
+    property int cfg_windBitsAmount
     property int cfg_rainSpeed
     property int cfg_snowSpeed
     property int cfg_snowAmount
@@ -307,65 +317,70 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Test preview"
         }
 
-        ComboBox {
-            id: testEffectModeCombo
+        // the test previews, grouped like the tabs above: pick a group, then the effect
+        ColumnLayout {
+            id: testPreview
             Kirigami.FormData.label: "Force effect:"
             enabled: weatherEffectsCheckBox.checked
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { text: "Off — use live weather", value: "none" },
-                { text: "Test rain", value: "rain" },
-                { text: "Test snow", value: "snow" },
-                { text: "Test sunshine (day)", value: "clear" },
-                { text: "Test night dimming", value: "night" },
-                { text: "Test fog", value: "fog" },
-                { text: "Test frost", value: "frost" },
-                { text: "Test thunderstorm", value: "thunder" },
-                { text: "Test sunrise", value: "sunrise" },
-                { text: "Test sunset", value: "sunset" },
-                { text: "Test overcast", value: "overcast" },
-                { text: "Test moon and stars", value: "moon" },
-                { text: "Test autumn leaves", value: "autumn" },
-                { text: "Test spring petals", value: "spring" },
-                { text: "Test summer night (fireflies)", value: "summernight" },
-                { text: "Test severe-weather glow", value: "warning" },
-                { text: "Test rain coming", value: "raincoming" },
-                { text: "Test icicles", value: "icicles" },
-                { text: "Test windy snow", value: "windy" },
-                { text: "Test idle wet screen (10 s idle)", value: "idle" },
-                { text: "Test drifting clouds", value: "clouds" },
-                { text: "Test shooting stars", value: "meteors" },
-                { text: "Test rainbow", value: "rainbow" },
-                { text: "Test planets", value: "planets" },
-                { text: "Test aurora", value: "aurora" },
-                { text: "Test hail", value: "hail" },
-                { text: "Test sleet", value: "sleet" },
-                { text: "Test freezing rain", value: "freezing" },
-                { text: "Test heat shimmer", value: "heat" },
-                { text: "Test morning dew", value: "dew" },
-                { text: "Test steam after rain", value: "steam" },
-                { text: "Test birds at dusk", value: "birds" },
-                { text: "Test starling murmuration", value: "murmuration" },
-                { text: "Test bats", value: "bats" },
-                { text: "Test butterflies and bees", value: "butterflies" },
-                { text: "Test depth (near leaves larger, far ones smaller)", value: "depth" },
-                { text: "Test fireworks", value: "fireworks" },
-                { text: "Test Halloween", value: "halloween" },
-                { text: "Test Christmas", value: "christmas" },
-                { text: "Test solar eclipse", value: "solareclipse" },
-                { text: "Test lunar eclipse", value: "lunareclipse" }
+            spacing: Kirigami.Units.smallSpacing
+            readonly property var groups: [
+                { name: "Rain && glass", tests: [{ text: "Rain", value: "rain" }, { text: "Rain coming", value: "raincoming" }, { text: "Idle wet screen (10 s idle)", value: "idle" }, { text: "Morning dew", value: "dew" }, { text: "Steam after rain", value: "steam" }] },
+                { name: "Snow && ice", tests: [{ text: "Snow", value: "snow" }, { text: "Windy snow", value: "windy" }, { text: "Icicles", value: "icicles" }, { text: "Frost", value: "frost" }, { text: "Sleet", value: "sleet" }, { text: "Freezing rain", value: "freezing" }] },
+                { name: "Sun && moon", tests: [{ text: "Sunshine (day)", value: "clear" }, { text: "Sunrise", value: "sunrise" }, { text: "Sunset", value: "sunset" }, { text: "Rainbow", value: "rainbow" }, { text: "Heat shimmer", value: "heat" }, { text: "Solar eclipse", value: "solareclipse" }, { text: "Lunar eclipse", value: "lunareclipse" }] },
+                { name: "Night sky", tests: [{ text: "Night dimming", value: "night" }, { text: "Moon and stars", value: "moon" }, { text: "Shooting stars", value: "meteors" }, { text: "Planets", value: "planets" }, { text: "Aurora", value: "aurora" }] },
+                { name: "Clouds && fog", tests: [{ text: "Drifting clouds", value: "clouds" }, { text: "Overcast", value: "overcast" }, { text: "Fog", value: "fog" }] },
+                { name: "Storms", tests: [{ text: "Thunderstorm", value: "thunder" }, { text: "Hail", value: "hail" }, { text: "Severe-weather glow", value: "warning" }] },
+                { name: "Wildlife && seasons", tests: [{ text: "Autumn leaves", value: "autumn" }, { text: "Spring petals", value: "spring" }, { text: "Summer night (fireflies)", value: "summernight" }, { text: "Birds at dusk", value: "birds" }, { text: "Starling murmuration", value: "murmuration" }, { text: "Bats", value: "bats" }, { text: "Butterflies and bees", value: "butterflies" }, { text: "Depth (near leaves larger, far ones smaller)", value: "depth" }] },
+                { name: "Holidays", tests: [{ text: "Fireworks", value: "fireworks" }, { text: "Halloween", value: "halloween" }, { text: "Christmas", value: "christmas" }] }
             ]
-            Component.onCompleted: {
-                var v = cfg_testEffectMode || "none"
-                for (var j = 0; j < model.length; j++) {
-                    if (model[j].value === v) {
-                        currentIndex = j
-                        break
+            property int group: 0
+            function groupOf(v) {
+                for (var g = 0; g < groups.length; g++)
+                    for (var t = 0; t < groups[g].tests.length; t++)
+                        if (groups[g].tests[t].value === v) return g
+                return -1
+            }
+            Component.onCompleted: { var g = groupOf(cfg_testEffectMode || "none"); group = g < 0 ? 0 : g }
+
+            GridLayout {
+                columns: 4
+                rowSpacing: 0
+                columnSpacing: 0
+                Repeater {
+                    model: testPreview.groups
+                    TabButton {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1           // equal widths across the row
+                        text: modelData.name
+                        checked: testPreview.group === index
+                        onClicked: testPreview.group = index
                     }
                 }
             }
-            onActivated: cfg_testEffectMode = currentValue
+            RowLayout {
+                ComboBox {
+                    id: testEffectModeCombo
+                    Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+                    textRole: "text"
+                    valueRole: "value"
+                    model: [{ text: "Off \u2014 use live weather", value: "none" }].concat(testPreview.groups[testPreview.group].tests)
+                    function sync() {
+                        var v = cfg_testEffectMode || "none"
+                        currentIndex = 0
+                        for (var j = 0; j < model.length; j++)
+                            if (model[j].value === v) { currentIndex = j; break }
+                    }
+                    onModelChanged: sync()
+                    Component.onCompleted: sync()
+                    onActivated: cfg_testEffectMode = currentValue
+                }
+                Button {
+                    text: "Off"
+                    icon.name: "media-playback-stop"
+                    enabled: (cfg_testEffectMode || "none") !== "none"
+                    onClicked: { cfg_testEffectMode = "none"; testEffectModeCombo.sync() }
+                }
+            }
         }
 
         CheckBox {
@@ -400,6 +415,109 @@ KCM.SimpleKCM {
         // ---- Rain & glass ----
         Layout.fillWidth: true
         visible: effectTabs.currentIndex === 1
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Quality and amounts"
+        }
+        ComboBox {
+            id: effectsStyleCombo
+            Kirigami.FormData.label: "Style:"
+            enabled: weatherEffectsCheckBox.checked
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: "Realistic", value: "realistic" },
+                { text: "Doodle (lite) - simple drawn doodles, at most 30 of each", value: "doodle" }
+            ]
+            Component.onCompleted: currentIndex = cfg_effectsStyle === "doodle" ? 1 : 0
+            onActivated: cfg_effectsStyle = currentValue
+        }
+        Label {
+            text: "Doodle draws little hand-drawn raindrops, snowflakes, leaves, petals, stars, sun, clouds, lightning and wind instead of the realistic effects (no wet glass, shaders or idle wet screen) - the lightest choice for small computers."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+        ComboBox {
+            id: effectsQualityCombo
+            Kirigami.FormData.label: "Effects quality:"
+            enabled: particleEffectsCheckBox.checked && particleEffectsCheckBox.enabled
+            model: ["Low (Orange Pi, older PCs)", "Medium", "High", "Ultra"]
+            currentIndex: cfg_effectsQuality
+            onActivated: cfg_effectsQuality = currentIndex
+        }
+        Label {
+            text: "Scales how many drops, flakes, leaves, petals, hail and wind-blown bits are on screen at once. Low keeps small computers smooth."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Autumn leaves:"
+            enabled: particleEffectsCheckBox.checked && particleEffectsCheckBox.enabled
+            Slider {
+                id: leavesAmountSlider
+                from: 0; to: 300; stepSize: 5
+                value: cfg_leavesAmount
+                onMoved: cfg_leavesAmount = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: leavesAmountSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "how many leaves"; opacity: 0.6 }
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Spring petals:"
+            enabled: particleEffectsCheckBox.checked && particleEffectsCheckBox.enabled
+            Slider {
+                id: petalsAmountSlider
+                from: 0; to: 300; stepSize: 5
+                value: cfg_petalsAmount
+                onMoved: cfg_petalsAmount = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: petalsAmountSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "how many petals"; opacity: 0.6 }
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Leaf and petal size:"
+            enabled: particleEffectsCheckBox.checked && particleEffectsCheckBox.enabled
+            Slider {
+                id: leafSizeSlider
+                from: 50; to: 250; stepSize: 5
+                value: cfg_leafSize
+                onMoved: cfg_leafSize = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: leafSizeSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "bigger or smaller leaves and petals"; opacity: 0.6 }
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Hail amount:"
+            enabled: particleEffectsCheckBox.checked && particleEffectsCheckBox.enabled
+            Slider {
+                id: hailAmountSlider
+                from: 0; to: 300; stepSize: 5
+                value: cfg_hailAmount
+                onMoved: cfg_hailAmount = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: hailAmountSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "how many hailstones"; opacity: 0.6 }
+        }
+        RowLayout {
+            Kirigami.FormData.label: "Wind-blown bits:"
+            enabled: particleEffectsCheckBox.checked && particleEffectsCheckBox.enabled
+            Slider {
+                id: windBitsAmountSlider
+                from: 0; to: 300; stepSize: 5
+                value: cfg_windBitsAmount
+                onMoved: cfg_windBitsAmount = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: windBitsAmountSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "seeds, dust and twigs on windy days"; opacity: 0.6 }
+        }
 
         Item {
             Kirigami.FormData.isSection: true
@@ -536,8 +654,8 @@ KCM.SimpleKCM {
 
         CheckBox {
             id: puddlesEnabledBox
-            text: "Puddles with ripples along the bottom of the screen"
-            Kirigami.FormData.label: "Puddles:"
+            text: "Rain pools into puddles with ripples along the bottom of the screen"
+            Kirigami.FormData.label: "Pooling:"
             enabled: weatherEffectsCheckBox.checked
         }
 
@@ -612,6 +730,13 @@ KCM.SimpleKCM {
             wrapMode: Text.Wrap
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
+        CheckBox {
+            id: snowSettleFloorBox
+            text: "Snow piles up along the bottom of the screen (or on a bottom panel)"
+            Kirigami.FormData.label: "Pooling:"
+            enabled: snowSettleCheckBox.checked && snowSettleCheckBox.enabled
         }
 
         RowLayout {
@@ -1101,6 +1226,18 @@ KCM.SimpleKCM {
                     if (model[j].value === (cfg_cloudColour || "natural")) { currentIndex = j; break }
             }
             onActivated: cfg_cloudColour = currentValue
+        }
+
+        CheckBox {
+            id: cloudInvertBox
+            text: "Invert: dark clouds instead of light ones, for bright wallpapers"
+            enabled: cloudsEnabledBox.checked && cloudsEnabledBox.enabled && !cloudShadowsOnlyBox.checked
+        }
+
+        CheckBox {
+            id: cloudShadowsOnlyBox
+            text: "Shadows only: hide the clouds, just let their shadows drift over the wallpaper"
+            enabled: cloudsEnabledBox.checked && cloudsEnabledBox.enabled
         }
 
         CheckBox {

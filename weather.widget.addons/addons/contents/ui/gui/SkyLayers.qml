@@ -62,6 +62,10 @@ Item {
     property var lunar: null             // a lunar eclipse in progress: { type, umbra 0..1, dim }
     property string leafSet: "uk"
     property real previewDensity: 1      // Test preview "Preview amount": more or fewer leaves, petals, fireflies
+    property real quality: 1             // Effects quality (0.4 Low .. 1.5 Ultra)
+    property real leavesAmount: 1        // settings x quality: how many autumn leaves
+    property real petalsAmount: 1        // settings x quality: how many spring petals
+    property real leafSize: 1            // setting: size of leaves and petals
     property int fireflyCount: 30        // how many on a summer night (setting)         // uk | us | ca: which trees the leaves come from
     property bool fast: false            // just after a test preview: effects clear in seconds
     // right after starting (before the first weather is in) everything snaps into place
@@ -269,8 +273,9 @@ Item {
         id: seasonLayer
         anchors.fill: parent
         visible: sky.back && sky.seasonKind !== ""
-        property int count: Math.round((sky.seasonKind === "leaves" ? 10 + Math.min(12, sky.windSpeed)
-                          : sky.seasonKind === "petals" ? 22 : sky.seasonKind === "fireflies" ? sky.fireflyCount : 0) * sky.previewDensity)
+        property int count: Math.round((sky.seasonKind === "leaves" ? (10 + Math.min(12, sky.windSpeed)) * sky.leavesAmount
+                          : sky.seasonKind === "petals" ? 22 * sky.petalsAmount
+                          : sky.seasonKind === "fireflies" ? sky.fireflyCount * sky.quality : 0) * sky.previewDensity)
         ListModel { id: bits }
         function spawn(anywhere) {
             var k = sky.seasonKind
@@ -287,7 +292,7 @@ Item {
                 "ph": Math.random() * 6.28,
                 "rot": Math.random() * 360,
                 "spin": (Math.random() - 0.5) * (k === "leaves" ? 4 : 2),
-                "sz": (k === "leaves" ? 30 + Math.pow(Math.random(), 1.3) * 42 : k === "petals" ? 14 + Math.pow(Math.random(), 1.3) * 24 : 3 + Math.random() * 2) * ds,
+                "sz": (k === "leaves" ? 30 + Math.pow(Math.random(), 1.3) * 42 : k === "petals" ? 14 + Math.pow(Math.random(), 1.3) * 24 : 3 + Math.random() * 2) * ds * (k === "fireflies" ? 1 : sky.leafSize),
                 "dz": dz,
                 "dop": sky.dFade(dz),
                 "leaf": Math.floor(Math.random() * 30),
