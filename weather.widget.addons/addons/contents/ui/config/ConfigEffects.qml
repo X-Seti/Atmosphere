@@ -317,12 +317,11 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Test preview"
         }
 
-        // the test previews, grouped like the tabs above: pick a group, then the effect
-        ColumnLayout {
+        // the test previews: one list, in sections like the tabs above
+        RowLayout {
             id: testPreview
             Kirigami.FormData.label: "Force effect:"
             enabled: weatherEffectsCheckBox.checked
-            spacing: Kirigami.Units.smallSpacing
             readonly property var groups: [
                 { name: "Rain && glass", tests: [{ text: "Rain", value: "rain" }, { text: "Rain coming", value: "raincoming" }, { text: "Idle wet screen (10 s idle)", value: "idle" }, { text: "Morning dew", value: "dew" }, { text: "Steam after rain", value: "steam" }] },
                 { name: "Snow && ice", tests: [{ text: "Snow", value: "snow" }, { text: "Windy snow", value: "windy" }, { text: "Icicles", value: "icicles" }, { text: "Frost", value: "frost" }, { text: "Sleet", value: "sleet" }, { text: "Freezing rain", value: "freezing" }] },
@@ -333,53 +332,62 @@ KCM.SimpleKCM {
                 { name: "Wildlife && seasons", tests: [{ text: "Autumn leaves", value: "autumn" }, { text: "Spring petals", value: "spring" }, { text: "Summer night (fireflies)", value: "summernight" }, { text: "Birds at dusk", value: "birds" }, { text: "Starling murmuration", value: "murmuration" }, { text: "Bats", value: "bats" }, { text: "Butterflies and bees", value: "butterflies" }, { text: "Depth (near leaves larger, far ones smaller)", value: "depth" }] },
                 { name: "Holidays", tests: [{ text: "Fireworks", value: "fireworks" }, { text: "Halloween", value: "halloween" }, { text: "Christmas", value: "christmas" }] }
             ]
-            property int group: 0
-            function groupOf(v) {
-                for (var g = 0; g < groups.length; g++)
+            // Off, then each group as a heading followed by its tests
+            readonly property var items: {
+                var out = [{ text: "Off \u2014 use live weather", value: "none", header: false }]
+                for (var g = 0; g < groups.length; g++) {
+                    out.push({ text: groups[g].name.replace(/&&/g, "&"), value: "", header: true })
                     for (var t = 0; t < groups[g].tests.length; t++)
-                        if (groups[g].tests[t].value === v) return g
-                return -1
+                        out.push({ text: groups[g].tests[t].text, value: groups[g].tests[t].value, header: false })
+                }
+                return out
             }
-            Component.onCompleted: { var g = groupOf(cfg_testEffectMode || "none"); group = g < 0 ? 0 : g }
 
-            GridLayout {
-                columns: 4
-                rowSpacing: 0
-                columnSpacing: 0
-                Repeater {
-                    model: testPreview.groups
-                    TabButton {
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1           // equal widths across the row
-                        text: modelData.name
-                        checked: testPreview.group === index
-                        onClicked: testPreview.group = index
+            ComboBox {
+                id: testEffectModeCombo
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+                textRole: "text"
+                valueRole: "value"
+                model: testPreview.items
+                delegate: ItemDelegate {
+                    required property var modelData
+                    required property int index
+                    width: ListView.view ? ListView.view.width : implicitWidth
+                    // headings: bold, not selectable; tests indented under them
+                    contentItem: Label {
+                        text: modelData.text
+                        font.bold: modelData.header
+                        opacity: modelData.header ? 0.75 : 1
+                        leftPadding: modelData.header || index === 0 ? 0 : Kirigami.Units.gridUnit
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
                     }
+                    enabled: !modelData.header
+                    highlighted: testEffectModeCombo.highlightedIndex === index
+                }
+                property int lastIndex: 0
+                function sync() {
+                    var v = cfg_testEffectMode || "none"
+                    currentIndex = 0
+                    for (var j = 0; j < model.length; j++)
+                        if (!model[j].header && model[j].value === v) { currentIndex = j; break }
+                    lastIndex = currentIndex
+                }
+                Component.onCompleted: sync()
+                onActivated: function(i) {
+                    // never stop on a heading (mouse wheel / arrow keys): step over it in the
+                    // direction of travel, so scrolling up and down both carry on past it
+                    if (model[i].header)
+                        currentIndex = i < lastIndex ? Math.max(0, i - 1) : Math.min(model.length - 1, i + 1)
+                    lastIndex = currentIndex
+                    cfg_testEffectMode = model[currentIndex].value
                 }
             }
-            RowLayout {
-                ComboBox {
-                    id: testEffectModeCombo
-                    Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-                    textRole: "text"
-                    valueRole: "value"
-                    model: [{ text: "Off \u2014 use live weather", value: "none" }].concat(testPreview.groups[testPreview.group].tests)
-                    function sync() {
-                        var v = cfg_testEffectMode || "none"
-                        currentIndex = 0
-                        for (var j = 0; j < model.length; j++)
-                            if (model[j].value === v) { currentIndex = j; break }
-                    }
-                    onModelChanged: sync()
-                    Component.onCompleted: sync()
-                    onActivated: cfg_testEffectMode = currentValue
-                }
-                Button {
-                    text: "Off"
-                    icon.name: "media-playback-stop"
-                    enabled: (cfg_testEffectMode || "none") !== "none"
-                    onClicked: { cfg_testEffectMode = "none"; testEffectModeCombo.sync() }
-                }
+            Button {
+                text: "Off"
+                icon.name: "media-playback-stop"
+                enabled: (cfg_testEffectMode || "none") !== "none"
+                onClicked: { cfg_testEffectMode = "none"; testEffectModeCombo.sync() }
             }
         }
 
