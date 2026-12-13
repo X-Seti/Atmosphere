@@ -9,6 +9,7 @@ really are in the sky, rainbows, aurora, birds at dusk, and much more.
 
 - **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.1.0 - **Licence:** GPL-2.0-or-later
 - **Repository:** https://github.com/X-Seti/Atmosphere
+- **Changes:** [CHANGELOG.md](CHANGELOG.md) (summary) - [full change log](weather.widget.addons/Changelog.md)
 - Based on [Weather Widget Plus](https://github.com/tully-t/weather-widget-plus) by Tully Turk,
   Kate Buckley and Martin Kotelnik. Atmosphere Weather has its own id, so it installs alongside a
   stock Weather Widget Plus, and a KDE Store update of that widget can't overwrite it.
