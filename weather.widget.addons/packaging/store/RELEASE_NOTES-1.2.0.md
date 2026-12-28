@@ -38,4 +38,4 @@ Then add **Atmosphere Weather** to a panel or the desktop, and for the effects u
 
 Based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik. By X-Seti (Mooheda). GPL-2.0-or-later.
 
-Full change log: [weather.widget.addons/Changelog.md](https://github.com/X-Seti/Atmosphere/blob/main/weather.widget.addons/Changelog.md)
+Full change log: [Changelog.md](https://github.com/X-Seti/Atmosphere/blob/main/Changelog.md)

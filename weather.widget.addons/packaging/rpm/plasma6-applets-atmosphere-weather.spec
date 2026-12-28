@@ -43,8 +43,8 @@ under your icons and panels: choose it in Desktop and Wallpaper.
 bash weather.widget.addons/packaging/install-system.sh %{buildroot} %{_prefix}
 
 %files
-%license weather.widget.addons/LICENSE.md
-%doc README.md weather.widget.addons/Changelog.md
+%license LICENSE
+%doc README.md Changelog.md
 %{_datadir}/plasma/plasmoids/org.mooheda.atmosphere/
 %{_datadir}/plasma/wallpapers/org.mooheda.atmosphere.wallpaper/
 %{_datadir}/atmosphere-weather/
