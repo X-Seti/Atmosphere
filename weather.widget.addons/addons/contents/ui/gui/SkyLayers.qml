@@ -43,6 +43,9 @@ Item {
     property real horizonY: 0.70
     property real zenithY: 0.08
     property real moonScale: 1
+    property real starScale: 1           // how big the stars are (setting)
+    property real slowEvery: 1           // seconds between changes of the sun rays, fog and warning glow (setting)
+    property real starEvery: 0.5         // seconds between changes of the twinkling (setting)
     property real moonHalo: 1            // halo strength (settings)
     function skyFracY(alt) { return horizonY - (horizonY - zenithY) * Math.sin(alt * Math.PI / 180) }
 
@@ -80,6 +83,24 @@ Item {
 
     visible: masterEnabled
 
+    // One slow clock for everything that moves gently: sun rays, fog, the warning glow. The stars have their own.
+    // (An endless animation on any of them, or one for each of 90 stars, redraws the whole desktop 60 times a
+    // second for as long as it shows. These are slow enough not to need it.)
+    property real beat: 0                // seconds, wraps every 10 hours
+    Timer {
+        interval: Math.max(40, sky.slowEvery * 1000)
+        running: sky.visible && (fogLayer.visible || beams.visible || (warnGlow.visible && sky.warnPulse))
+        repeat: true
+        onTriggered: sky.beat = (sky.beat + interval / 1000) % 36000
+    }
+    property real starBeat: 0
+    Timer {
+        interval: Math.max(100, sky.starEvery * 1000)
+        running: sky.visible && stars.visible
+        repeat: true
+        onTriggered: sky.starBeat = (sky.starBeat + interval / 1000) % 36000
+    }
+
     // ================================================================ back
 
     // overcast: a grey day dims and flattens the colours a little
@@ -116,18 +137,18 @@ Item {
         Repeater {
             model: stars.visible ? 90 : 0
             Rectangle {
-                property real tw: 2500 + Math.random() * 5000
+                // from dim to bright and back every 5 to 15 seconds, each star in its own time
+                readonly property real period: 5 + Math.random() * 10
+                readonly property real phase: Math.random() * 6.28
+                readonly property real dim: 0.25 + Math.random() * 0.3
+                opacity: dim + (0.95 - dim) * (0.5 + 0.5 * Math.sin(6.2832 * sky.starBeat / period + phase))
                 x: Math.random() * stars.width
                 y: Math.pow(Math.random(), 1.6) * stars.height * 0.62     // more near the top
-                width: Math.random() < 0.15 ? 2.8 : 1.8
+                readonly property real size: Math.random() < 0.15 ? 2.8 : 1.8      // a few brighter ones
+                width: size * sky.starScale
                 height: width
                 radius: width / 2
                 color: Math.random() < 0.2 ? "#ffe9c8" : (Math.random() < 0.3 ? "#cfe0ff" : "#ffffff")
-                SequentialAnimation on opacity {
-                    loops: Animation.Infinite
-                    NumberAnimation { from: 0.25 + Math.random() * 0.3; to: 0.95; duration: tw; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 0.25 + Math.random() * 0.3; duration: tw; easing.type: Easing.InOutSine }
-                }
             }
         }
     }
@@ -207,19 +228,14 @@ Item {
         property size size: Qt.size(width, height)
         property real strength: sky.sunRays
         property real warm: Math.min(1, sky.sunGlow * 1.2)
-        property real time: 0
-        NumberAnimation on time { from: 0; to: 100000; duration: 100000000; loops: Animation.Infinite; running: beams.visible }   // ~27 h before it loops
-        property real breathe: 1
-        SequentialAnimation on breathe {
-            loops: Animation.Infinite
-            running: beams.visible
-            NumberAnimation { to: 0.75; duration: 11000; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1.0; duration: 11000; easing.type: Easing.InOutSine }
-        }
-        opacity: (sky.isDaytime && (sky.isClearSky || sky.cloudiness < 45) && !sky.wet && !sky.fog ? 1 : 0)
+        property real time: sky.beat
+        readonly property real breathe: 0.875 + 0.125 * Math.cos(6.2832 * sky.beat / 22)
+        // the breathing is kept out of the fade below, or the fade would never finish
+        opacity: level * breathe
+        property real level: (sky.isDaytime && (sky.isClearSky || sky.cloudiness < 45) && !sky.wet && !sky.fog ? 1 : 0)
                  * (sky.sunAlt > -90 ? Math.min(1, Math.max(0, (sky.sunAlt + 2) / 6)) : 1)
-                 * Math.max(0.2, 1 - sky.cloudiness / 60) * breathe
-        Behavior on opacity { NumberAnimation { duration: 4000 } }
+                 * Math.max(0.2, 1 - sky.cloudiness / 60)
+        Behavior on level { NumberAnimation { duration: 4000 } }
         fragmentShader: "../effects/sky/sunrays.frag.qsb"
     }
 
@@ -239,8 +255,7 @@ Item {
         opacity: sky.fog ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 25000 * sky.fade } }
         property real aspect: width / Math.max(1, height)
-        property real time: 0
-        NumberAnimation on time { from: 0; to: 100000; duration: 100000000; loops: Animation.Infinite; running: fogLayer.visible }
+        property real time: sky.beat
         readonly property real speed: 0.4 + Math.min(1.6, Math.abs(sky.windX) + sky.windSpeed / 10)
         property point wind: Qt.point((sky.windX >= 0 ? 1 : -1) * speed * 4, -0.3 * speed)
         property real density: sky.fogDensity
@@ -309,10 +324,12 @@ Item {
             function onSeasonKindChanged() { bits.clear() }
         }
         Timer {
-            interval: 33
+            // leaves and petals 30 times a second; fireflies 10, three steps at a time
+            interval: sky.seasonKind === "fireflies" ? 100 : 33
             running: seasonLayer.visible
             repeat: true
-            onTriggered: {
+            onTriggered: { for (var n = sky.seasonKind === "fireflies" ? 3 : 1; n > 0; n--) step() }
+            function step() {
                 var k = sky.seasonKind, W = seasonLayer.width, H = seasonLayer.height
                 while (bits.count < seasonLayer.count) seasonLayer.spawn(bits.count < seasonLayer.count / 2)
                 for (var i = bits.count - 1; i >= 0; i--) {
@@ -549,14 +566,7 @@ Item {
         visible: sky.front && sky.warningOn && sky.severe
         readonly property color edge: Qt.rgba(sky.warnColour.r, sky.warnColour.g, sky.warnColour.b, sky.warnAlpha)
         readonly property color clear: Qt.rgba(sky.warnColour.r, sky.warnColour.g, sky.warnColour.b, 0)
-        opacity: 0.85
-        SequentialAnimation on opacity {
-            running: warnGlow.visible && sky.warnPulse
-            loops: Animation.Infinite
-            NumberAnimation { from: 0.35; to: 0.85; duration: 2600; easing.type: Easing.InOutSine }
-            NumberAnimation { from: 0.85; to: 0.35; duration: 2600; easing.type: Easing.InOutSine }
-            onRunningChanged: if (!running) warnGlow.opacity = 0.85
-        }
+        opacity: sky.warnPulse ? 0.6 + 0.25 * Math.sin(6.2832 * sky.beat / 5.2) : 0.85
         Rectangle {          // top
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: sky.warnWidth

@@ -47,18 +47,29 @@ Item {
 
     visible: masterEnabled
     property real time: 0
-    // 25 fps only while heat shimmer (which needs it) is on; clouds, aurora and the rainbow move
-    // slowly enough that 12 fps looks the same and costs half the GPU time
+    property real step: 0.08             // seconds since the last tick
+    // Aurora, the rainbow, heat shimmer, steam and the Christmas lights share one slow clock (setting: once a
+    // second), clouds have their own (every 4 seconds): each change redraws the whole desktop. Only rain, hail,
+    // snow, leaves, petals, butterflies and bees move at full speed.
     Timer {
-        interval: shimmer.visible ? 40 : 80
-        running: sx.visible && (clouds.visible || shimmer.visible || aurora.visible || rainbow.visible)
+        interval: Math.max(40, sx.num("slowEvery", 1) * 1000)
+        running: sx.visible && (shimmer.visible || aurora.visible || rainbow.visible || steam.count > 0
+                                || (lights.visible && lights.shared && lights.pattern !== "steady"))
         repeat: true
         onTriggered: {
-            var dt = interval / 1000
-            sx.time = (sx.time + dt) % 36000                   // wraps every 10 hours
+            sx.step = interval / 1000
+            sx.time = (sx.time + sx.step) % 36000              // wraps every 10 hours
+            if (lights.visible && lights.shared) lights.step()
+        }
+    }
+    Timer {
+        interval: Math.max(40, sx.num("cloudEvery", 4) * 1000)
+        running: sx.visible && clouds.visible
+        repeat: true
+        onTriggered: {
             // clouds drift with the wind; the faster layer is the lower, nearer one. The noise
             // repeats every 1.0, so wrapping keeps the numbers small (no precision jitter after days)
-            var v = (0.004 + sx.windSpeed * 0.0011) * dt * (sx.windX >= 0 ? -1 : 1)
+            var v = (0.004 + sx.windSpeed * 0.0011) * interval / 1000 * (sx.windX >= 0 ? -1 : 1)
             function wrap(t) { return t - Math.floor(t) }
             clouds.d1 = Qt.point(wrap(clouds.d1.x + v), wrap(clouds.d1.y + v * 0.08))
             clouds.d2 = Qt.point(wrap(clouds.d2.x + v * 1.45), wrap(clouds.d2.y + v * 0.12))
@@ -339,7 +350,8 @@ Item {
     // 12 wisps, each picking one of 30 plumes (effects/sky/wisp-00..29.png) and a new place, size,
     // flip and lean every time it rises; they drift with the wind, spread and fade as they go up
     Repeater {
-        model: sx.visible && sx.on("steamOn") && (sx.ex.steam || 0) > 0.02 ? 12 : 0   // none while hidden: an endless animation redraws the whole of Plasma
+        id: steam
+        model: sx.visible && sx.on("steamOn") && (sx.ex.steam || 0) > 0.02 ? 12 : 0
         Image {
             id: wisp
             property int kind: 0
@@ -363,11 +375,15 @@ Item {
             x: sx.width * px - width / 2 + sx.windX * t * 120
             y: sx.height - height * 0.75 - t * sx.height * 0.28
             opacity: Math.min(1, (sx.ex.steam || 0) * 0.95 * sx.num("steamAmount", 1)) * Math.sin(Math.PI * Math.min(1, t * 1.15))
-            SequentialAnimation on t {
-                loops: Animation.Infinite
-                PauseAnimation { duration: index * 900 }
-                NumberAnimation { from: 0; to: 1; duration: wisp.dur }
-                ScriptAction { script: wisp.reseed() }
+            // moved by the shared clock above: an endless animation would redraw the desktop 60 times a second
+            property real wait: index * 0.9
+            Connections {
+                target: sx
+                function onTimeChanged() {
+                    if (wisp.wait > 0) { wisp.wait -= sx.step; return }
+                    wisp.t += sx.step * 1000 / wisp.dur
+                    if (wisp.t >= 1) { wisp.t = 0; wisp.wait = index * 0.9; wisp.reseed() }
+                }
             }
             Component.onCompleted: reseed()
         }
@@ -395,10 +411,10 @@ Item {
                                         "220,110,255", "255,150,40", "120,255,255"]
         onVisibleChanged: if (!visible) { rockets = []; sparks = [] }
         Timer {
-            interval: 33
+            interval: 100                                            // 10 times a second, three steps at a time
             running: fireworks.visible
             repeat: true
-            onTriggered: fireworks.step()
+            onTriggered: { for (var i = 0; i < 3; i++) fireworks.step(); fireworks.requestPaint() }
         }
         function step() {
             var W = width, H = height
@@ -421,7 +437,6 @@ Item {
                 if (s.life > 0) alive.push(s)
             }
             sparks = alive
-            requestPaint()
         }
         function burst(x, y) {
             var kind = Math.random(), col = colours[Math.floor(Math.random() * colours.length)]
@@ -468,60 +483,21 @@ Item {
             GradientStop { position: 1.0; color: Qt.rgba(1.0, 0.5, 0.1, 0.16) }
         }
     }
-    // Christmas: fairy lights along the top, twinkling; on Christmas Eve night a sleigh crosses the sky
-    Item {
+    // Christmas: lights along the top (ChristmasLights.qml); on Christmas Eve night a sleigh crosses the sky
+    ChristmasLights {
         id: lights
-        // along the top of the screen, or hanging from under the panel when that's at the top
-        anchors { left: parent.left; right: parent.right; top: parent.top
-                  topMargin: sx.ex.topPanel > 0 && sx.ex.topPanelScreen === Screen.name ? sx.ex.topPanel : 0 }
-        height: 60
+        // along the top of the screen, or hanging from under the panel when that's at the top;
+        // the whole screen wide, or only as wide as the panel (setting)
+        readonly property bool here: sx.ex.panelScreen !== undefined && sx.ex.panelScreen === Screen.name
+        readonly property bool fit: sx.sw.lightsPanelWidth === true && here && sx.ex.panelWidth > 100
+        x: fit ? sx.ex.panelX : 0
+        width: fit ? Math.min(sx.width - x, sx.ex.panelWidth) : sx.width
+        y: sx.ex.topPanel > 0 && sx.ex.topPanelScreen === Screen.name ? sx.ex.topPanel : 0
+        height: 100
         visible: !!(sx.on("holidayOn") && sx.ex.events && sx.ex.events.christmas === true)
-        readonly property int span: 260                           // wire droops between hooks
-        // twinkling: 8 steps a second, and only while the lights are up. (An endless animation
-        // per bulb, even hidden, kept every panel and desktop redrawing 60 times a second.)
-        property real beat: 0
-        Timer {
-            interval: 125
-            running: lights.visible
-            repeat: true
-            onTriggered: lights.beat = (lights.beat + 0.125) % 3600
-        }
-        Canvas {
-            anchors.fill: parent
-            onPaint: {
-                var ctx = getContext("2d")
-                ctx.clearRect(0, 0, width, height)
-                ctx.strokeStyle = "rgba(30,40,30,0.85)"
-                ctx.lineWidth = 1.5
-                ctx.beginPath()
-                for (var x = 0; x <= width; x += lights.span) {
-                    ctx.moveTo(x, 4)
-                    ctx.quadraticCurveTo(x + lights.span / 2, 44, x + lights.span, 4)
-                }
-                ctx.stroke()
-            }
-            onWidthChanged: requestPaint()
-        }
-        Repeater {
-            model: lights.visible ? Math.ceil(sx.width / 32) : 0
-            Item {
-                readonly property real bx: index * 32 + 16
-                readonly property real u: (bx % lights.span) / lights.span
-                x: bx
-                y: 4 + 40 * 2 * u * (1 - u) + 6
-                readonly property var colours: ["#ff3b30", "#34c759", "#ffcc00", "#3d8bff", "#ffffff", "#ff7ad9"]
-                readonly property real period: (1300 + (index * 337) % 1400 + (index * 211) % 1600) / 1000
-                readonly property real glow: 0.725 + 0.275 * Math.sin(2 * Math.PI * lights.beat / period + index)
-                Rectangle {
-                    width: 22; height: 22; radius: 11; x: -11; y: -9
-                    color: parent.colours[index % 6]; opacity: 0.25 * parent.glow * (0.5 + 0.5 * sx.nightDepth)
-                }
-                Rectangle {
-                    width: 6; height: 9; radius: 3; x: -3; y: -3
-                    color: parent.colours[index % 6]; opacity: 0.6 + 0.4 * parent.glow
-                }
-            }
-        }
+        sw: sx.sw
+        nightDepth: sx.nightDepth
+        slowEvery: sx.num("slowEvery", 1)
     }
     Canvas {
         id: sleigh

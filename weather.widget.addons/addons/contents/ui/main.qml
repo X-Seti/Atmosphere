@@ -33,6 +33,7 @@ import "../code/weatherMapping.js" as WeatherMap
 import "../code/timezoneData.js" as TZ
 import "../code/diary.js" as Diary
 import "../code/dailyState.js" as State
+import "../code/warnings.js" as Warnings
 import "gui" as DiaryUI
 //import "gui" as AtmosphereWidget
 
@@ -571,6 +572,7 @@ PlasmoidItem {
         var now = new Date(), moon = moonInfo(now), phase = Math.round(WeatherMap.moonPhase(now) * 8) % 8
         // south of the equator the moon is lit from the other side
         add("c", "moon", { pic: "moon-" + (placeLatitude() < 0 ? (8 - phase) % 8 : phase), glyph: moon.glyph, text: i18n("%1, %2% lit", moon.name, moon.lit) })
+        for (var q = 0; q < warnings.length && q < 2; q++) add("d", "events", { text: "⚠ " + warnings[q].title })
         var shower = WeatherMap.meteorRate(now)
         if (shower && shower.shower && shower.rate >= 20)
             add("d", "events", { text: i18n("%1 meteor shower: about %2 an hour on a dark night", shower.shower, shower.rate) })
@@ -783,7 +785,22 @@ PlasmoidItem {
     // Import DiaryDialog
     DiaryUI.DiaryDialog {
         id: diaryDialog
+        onMyForecast: main.openMyForecast()
     }
+
+    // Guess tomorrow's weather, marked the day after (diary window, Now view and right-click menu)
+    DiaryUI.MyForecast {
+        id: myForecast
+        located: main.placeLocated
+        lat: located ? main.placeLatitude() : 0
+        lon: located ? main.placeLongitude() : 0
+        placeName: main.currentPlace ? String(main.currentPlace.alias || "").split(",")[0] : ""
+        onMarked: function(text) {
+            if (main.diaryLoggingEnabled)
+                Diary.appendWeather(main.currentDiaryWeather(), text, executable, plasmoid.configuration.logPath, plasmoid.configuration.diaryLayoutType)
+        }
+    }
+    function openMyForecast() { myForecast.open() }
 
     // ---- Living desktop atmosphere ----
     property bool weatherEffectsOn: plasmoid.configuration.weatherEffectsEnabled === true
@@ -858,6 +875,15 @@ PlasmoidItem {
     // height of the panel this widget sits in, when that panel is at the top of the screen
     readonly property real topPanelHeight: Plasmoid.location === PlasmaCore.Types.TopEdge && main.Window.window
                                            ? Math.round(main.Window.window.height) : 0
+    // how wide that panel is and where it starts (top or bottom), for the Christmas lights. On Wayland a window
+    // isn't always told where it is: then the panel is taken to be in the middle, as panels are unless moved.
+    readonly property real panelWidth: (Plasmoid.location === PlasmaCore.Types.TopEdge || Plasmoid.location === PlasmaCore.Types.BottomEdge) && main.Window.window
+                                       ? Math.round(main.Window.window.width) : 0
+    readonly property real panelX: {
+        if (panelWidth <= 0) return 0
+        var x = main.Window.window.x - Screen.virtualX, middle = Math.round((Screen.width - panelWidth) / 2)
+        return x > 0 && x + panelWidth <= Screen.width ? x : Math.max(0, middle)
+    }
     // Plasma never frees the memory for a command it hasn't seen before, so the weather must not be
     // part of the command (it cost gigabytes over days). It goes through a small settings file,
     // base64 so that no quoting is needed, and the two commands below never change.
@@ -957,6 +983,30 @@ PlasmoidItem {
         notifyState = { rain: rainSoon, severe: severe, freezing: freezing, fog: fog }
     }
     onSkyChanged: if (testEffectMode === "none") checkNotifications()
+
+    // ---- official warnings for this place (code/warnings.js): UK, USA, Canada ----
+    property var warnings: []                // worst first
+    property var warningsTold: ({})
+    readonly property bool warningsOn: plasmoid.configuration.officialWarnings !== false && placeLocated
+    readonly property string warningsPlace: warningsOn ? placeLatitude().toFixed(2) + "," + placeLongitude().toFixed(2) : ""
+    onWarningsPlaceChanged: { warnings = []; Qt.callLater(refreshWarnings) }
+    Timer { interval: 240000; running: main.warningsOn; repeat: true; onTriggered: main.refreshWarnings() }
+    function refreshWarnings() {
+        if (!warningsOn) { if (warnings.length) warnings = []; return }
+        var place = warningsPlace
+        Warnings.get(placeLatitude(), placeLongitude(), function(list) {
+            if (place !== warningsPlace) return
+            // couldn't be read: keep what's known, but nothing that has run out
+            var next = (list || warnings).filter(function(w) { return w.until > Date.now() })
+            if (JSON.stringify(next) !== JSON.stringify(warnings)) warnings = next
+            next.forEach(function(w) {
+                if (warningsTold[w.id]) return
+                warningsTold[w.id] = true
+                if (plasmoid.configuration.notifyEnabled === true && plasmoid.configuration.notifySevere !== false)
+                    notify("official-" + w.id, w.title, w.by ? "Issued by " + w.by : "", w.level > 1 ? "critical" : "normal")
+            })
+        })
+    }
 
     // ---- aurora: the planetary K-index from NOAA's Space Weather Prediction Center (every 30 min) ----
     property real kpIndex: 0
@@ -1242,7 +1292,8 @@ PlasmoidItem {
             windSpeed: Math.round(wind * 10) / 10,
             cloudiness: Math.round(cloud),
             fog: e.fog === true, thunder: e.thunder === true,
-            severe: e.severe === true || wind >= 17.2,                       // or a gale
+            severe: e.severe === true || wind >= 17.2                        // or a gale, or an official warning in force
+                    || main.warnings.some(function(w) { return w.from <= Date.now() && (w.level === 3 || (w.level === 2 && !w.flood)) }),
             rainSoon: near.kind !== "none" && e.kind === "none",
             soonKind: near.kind,
             dayProgress: dayP < 0 ? -1 : Math.round(dayP * 1000) / 1000,
@@ -1262,6 +1313,9 @@ PlasmoidItem {
         o.kp = main.kpIndex
         o.topPanel = main.topPanelHeight       // the Christmas lights hang from under a top panel
         o.topPanelScreen = main.topPanelHeight > 0 ? Screen.name : ""
+        o.panelWidth = main.panelWidth         // ...and can be as wide as the panel
+        o.panelX = main.panelX
+        o.panelScreen = main.panelWidth > 0 ? Screen.name : ""
         o.aurora = Math.round(WeatherMap.auroraStrength(main.kpIndex, lat, lon) * 100) / 100
         o.humidity = cm ? (Number(cm.humidity) || 0) : 0
         o.rainEndedMin = main.rainEndedAt > 0 ? Math.round((now - main.rainEndedAt) / 60000) : 9999
@@ -1348,7 +1402,8 @@ PlasmoidItem {
             warningOn: cfgOn("warningGlowEnabled"), rainSoonOn: cfgOn("rainSoonEnabled"),
             cloudsOn: cfgOn("cloudsEnabled"),
             skyHorizon: cfgNum("skyHorizon", 70) / 100, skyTop: Math.min(cfgNum("skyTop", 8), cfgNum("skyHorizon", 70) - 15) / 100,
-            sunScale: cfgNum("sunSize", 100) / 100, moonScale: cfgNum("moonSize", 100) / 100,
+            sunScale: cfgNum("sunSize", 100) / 100, moonScale: cfgNum("moonSize", 100) / 100, starScale: cfgNum("starSize", 100) / 100,
+            starEvery: cfgNum("starTwinkle", 500) / 1000, cloudEvery: cfgNum("cloudEvery", 4000) / 1000, slowEvery: cfgNum("slowEvery", 1000) / 1000,
             // the "depth" test shows it at full strength whatever the setting
             depthOn: plasmoid.configuration.depthEnabled === true || m === "depth", depthAmount: m === "depth" ? 1 : cfgNum("depthAmount", 70) / 100,
             // strengths and amounts (1 = normal)
@@ -1374,6 +1429,10 @@ PlasmoidItem {
             eclipseOn: cfgOn("eclipsesEnabled"), precipOn: cfgOn("hailSleetEnabled"), heatOn: cfgOn("heatShimmerEnabled"),
             dewOn: cfgOn("dewEnabled"), steamOn: cfgOn("steamEnabled"), birdsOn: cfgOn("birdsEnabled"), batsOn: cfgOn("batsEnabled"),
             insectsOn: cfgOn("insectsEnabled"), fireworksOn: cfgOn("fireworksEnabled"), holidayOn: cfgOn("holidayEnabled"),
+            lightsPattern: plasmoid.configuration.lightsPattern || "twinkle", lightsStyle: plasmoid.configuration.lightsStyle || "small",
+            lightsColours: plasmoid.configuration.lightsColours || "multi", lightsSize: cfgNum("lightsSize", 100) / 100,
+            lightsCount: cfgNum("lightsCount", 60), lightsEvery: cfgNum("lightsEvery", 1000) / 1000,
+            lightsPanelWidth: plasmoid.configuration.lightsPanelWidth === true,
             musicOn: cfgOn("musicReactEnabled"), shadowsOn: cfgOn("windowShadowsEnabled"),
             windGustsOn: cfgOn("windGustsEnabled"),
             fast: m !== "none" || Date.now() - main.testLeftAt < 120000,
@@ -1594,6 +1653,11 @@ PlasmoidItem {
                 // This avoids scope-dependent calls and the old "Current weather" fallback.
                 diaryDialog.showDiaryEntryDialog(main.currentDiaryWeather())
             }
+        },
+        PlasmaCore.Action {
+            text: i18n("My forecast for tomorrow")
+            icon.name: "games-hint"
+            onTriggered: main.openMyForecast()
         },
         PlasmaCore.Action {
             text: i18n("Show notation log")

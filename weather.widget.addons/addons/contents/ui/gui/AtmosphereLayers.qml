@@ -132,6 +132,9 @@ Item {
         horizonY: atmosphere.extra && atmosphere.extra.switches && atmosphere.extra.switches.skyHorizon !== undefined ? atmosphere.extra.switches.skyHorizon : 0.70
         zenithY: atmosphere.extra && atmosphere.extra.switches && atmosphere.extra.switches.skyTop !== undefined ? atmosphere.extra.switches.skyTop : 0.08
         moonScale: atmosphere.extra && atmosphere.extra.switches && atmosphere.extra.switches.moonScale !== undefined ? atmosphere.extra.switches.moonScale : 1
+        starScale: atmosphere.num("starScale", 1)
+        starEvery: atmosphere.num("starEvery", 0.5)
+        slowEvery: atmosphere.num("slowEvery", 1)
         lunar: atmosphere.extra && atmosphere.extra.lunarEclipse && atmosphere.sw("eclipseOn") ? atmosphere.extra.lunarEclipse : null
         particlesEnabled: atmosphere.particlesEnabled
         isRaining: atmosphere.isRaining
@@ -651,6 +654,7 @@ Item {
         part: "front"
         masterEnabled: atmosphere.masterEnabled && !atmosphere.doodle
         lightningStrength: atmosphere.num("lightningStrength", 1)
+        slowEvery: atmosphere.num("slowEvery", 1)
         fast: atmosphere.switches.fast === true
         temperature: atmosphere.temperature
         thunder: atmosphere.thunder

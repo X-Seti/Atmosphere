@@ -45,11 +45,12 @@ Item {
     property double nextFlock: 0
 
     Timer {
-        interval: 33
+        // 10 times a second, three steps at a time: only butterflies and bees move at full speed
+        interval: 100
         running: life.visible && (life.birdsWanted || life.murmurWanted || life.swiftsWanted || life.batsWanted
                                   || life.flock.length > 0 || life.murmur.on)
         repeat: true
-        onTriggered: { life.t += 0.033; life.step(); sky.requestPaint() }
+        onTriggered: { for (var i = 0; i < 3; i++) { life.t += 0.033; life.step() } sky.requestPaint() }
     }
 
     function step() {

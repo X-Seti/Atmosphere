@@ -7,9 +7,9 @@ forecast, meteogram and weather diary, the real weather where you live plays out
 screen: rain on the glass, settling snow, fog, drifting clouds, the sun and moon where they
 really are in the sky, rainbows, aurora, birds at dusk, and much more.
 
-- **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.2.0 - **Licence:** GPL-2.0-or-later
+- **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.3.0 - **Licence:** GPL-2.0-or-later
 - **Repository:** https://github.com/X-Seti/Atmosphere
-- **Changes:** [CHANGELOG.md](CHANGELOG.md) (summary) - [full change log](weather.widget.addons/Changelog.md)
+- **Changes:** [Changelog.md](Changelog.md)
 - Based on [Weather Widget Plus](https://github.com/tully-t/weather-widget-plus) by Tully Turk,
   Kate Buckley and Martin Kotelnik. Atmosphere Weather has its own id, so it installs alongside a
   stock Weather Widget Plus, and a KDE Store update of that widget can't overwrite it.
@@ -29,18 +29,19 @@ really are in the sky, rainbows, aurora, birds at dusk, and much more.
 1. [Install, update, uninstall](#install-update-uninstall)
 2. [The widget](#the-widget)
 3. [Meteogram](#meteogram)
-4. [Hover summary](#hover-summary)
-5. [Weather diary](#weather-diary)
-6. [Desktop effects](#desktop-effects) - one section per settings tab
-7. [The Atmosphere wallpaper](#the-atmosphere-wallpaper)
-8. [Testing effects (Force effect)](#testing-effects-force-effect)
-9. [Right-click menu](#right-click-menu)
-10. [Where the data comes from](#where-the-data-comes-from)
-11. [Requirements](#requirements)
-12. [Files it uses](#files-it-uses)
-13. [Repository layout](#repository-layout)
-14. [Troubleshooting](#troubleshooting)
-15. [Credits](#credits)
+4. [Maps, the Now view and warnings](#maps-the-now-view-and-warnings)
+5. [Hover summary](#hover-summary)
+6. [Weather diary](#weather-diary)
+7. [Desktop effects](#desktop-effects) - one section per settings tab
+8. [The Atmosphere wallpaper](#the-atmosphere-wallpaper)
+9. [Testing effects (Force effect)](#testing-effects-force-effect)
+10. [Right-click menu](#right-click-menu)
+11. [Where the data comes from](#where-the-data-comes-from)
+12. [Requirements](#requirements)
+13. [Files it uses](#files-it-uses)
+14. [Repository layout](#repository-layout)
+15. [Troubleshooting](#troubleshooting)
+16. [Credits](#credits)
 
 ---
 
@@ -134,6 +135,34 @@ and the temperature / pressure labels.
 
 All three providers supply humidity for every forecast hour; Open-Meteo also sends the dew point,
 and for the others it is worked out from temperature and humidity (Magnus formula).
+
+---
+
+## Maps, the Now view and warnings
+
+Three buttons at the top of the popup: **Chart** (the meteogram), **Radar** (maps) and **Now**. Nothing is
+fetched for a view unless you're looking at it.
+
+**Radar** - one map with a **Layer** menu. Play it, drag along the timeline, zoom, or point at the map to have
+that spot explained in plain words:
+
+- **Rain:** the last two hours of radar, then the forecast for the next 2, 6, 12 or 24 hours.
+- **Pressure** (isobars, highs and lows, wind), **Cloud**, **Temperature**, **Snow**, **Storm risk**, **Jet stream**.
+- **Sea:** waves, tides and currents, or temperature, with the 31 areas of the shipping forecast.
+- Next 24, 48 or 72 hours, and a choice of forecast model: Met Office, ECMWF, GFS, ICON, Météo-France or the best mix.
+
+**Now** - one place in detail:
+
+- The **station plot**: the symbol weather maps use, with every part explained. From the forecast, or as measured at the
+  nearest airfield that reports.
+- **Pressure**, as a barograph draws it, 24 hours back and ahead.
+- **Tide**, for the nearest port or a place you search for: a rough guide, not for navigation or safety.
+- **How sure?** - 51 runs of the same forecast, ten days ahead. Close together is sure, spread out isn't.
+- **My forecast** - five questions about tomorrow, marked the next night.
+
+**Official warnings** - when one covers your exact place in the UK, USA or Canada, a coloured button at the foot of the
+popup opens the full official text. Checked every four minutes. Turn it off in Settings > Desktop Effects >
+Wallpapers & alerts. Don't rely on it alone when it matters.
 
 ---
 
@@ -342,6 +371,12 @@ Christmas, solar eclipse, lunar eclipse.
 ## Where the data comes from
 
 - **Weather:** met.no, Open-Meteo or OpenWeatherMap - whichever you choose per place.
+- **Maps, tides, many runs, the Now view:** Open-Meteo (CC BY 4.0, free for personal use). **Radar:** RainViewer.
+  **Outlines:** Natural Earth.
+- **Measured weather:** airfield reports (METAR) from the US Aviation Weather Center.
+- **Warnings:** MeteoAlarm (UK: Met Office and flood agencies), the US National Weather Service, Environment Canada.
+  For the UK the whole country's list is fetched and searched on your computer, so your place isn't sent.
+- Your place is rounded to about 1 km before it's sent to any of these.
 - **Aurora:** the planetary Kp index from NOAA's Space Weather Prediction Center
   (`services.swpc.noaa.gov`), fetched every 30 minutes.
 - **Sun, moon, planets, eclipses, meteor showers:** worked out on your computer (standard

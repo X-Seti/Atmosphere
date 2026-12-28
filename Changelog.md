@@ -9,6 +9,45 @@ A summary of each release. The full, detailed log is in
 [GitHub Releases](https://github.com/X-Seti/Atmosphere/releases) and in
 [weather.widget.addons/dist/](weather.widget.addons/dist/).
 
+## 1.3.0 - 2026-12-28
+- **Rain radar:** the forecast is on the same timeline as the radar and plays on from "now", with rain
+  drawn on the map. Choose the next 2, 6, 12 or 24 hours beside the play button, or in Settings > Meteogram.
+- **Pressure map:** a Layer menu on the map switches between Rain and Pressure - isobars, highs and lows and
+  wind arrows, now and for the next 24, 48 or 72 hours. Point at the map to have it explained.
+- **Cloud, temperature, snow, storm risk and jet stream maps:** in the same Layer menu, each with a line about your
+  place, a colour key where it helps, and an explanation of any spot you point at.
+- **Sea maps:** waves, tides and currents, and sea temperature, with the 31 areas of the shipping forecast drawn
+  on. Point at the sea for its area, wind force and sea state in the shipping forecast's own words. Not for
+  navigation: the data is in blocks of about 8 km and rough close to the coast.
+- **Now view:** a third button beside Chart and Radar. Your place drawn as the station symbol weather maps use,
+  with every part explained when you point at it, and pressure for 24 hours back and ahead - click along it for
+  another hour. Switch to the nearest airfield that reports to see what was really measured.
+- **Tide curve:** in the Now view, in the same strip as the pressure. High and low water for the nearest port, or any
+  place on the coast you search for, with spring and neap tides explained. Usually within about half an hour of the
+  published tables on open coasts: a rough guide, not for safety or navigation.
+- **How sure?:** also in the Now view. The European forecast is run 51 times from slightly different weather; seeing
+  them together shows how far ahead it can be trusted. Ten days of temperature, rain chance and pressure.
+- **Choice of forecast model** for the maps: Met Office, ECMWF, GFS, ICON or Meteo-France, or the best mix. The jet
+  stream map zooms out to the whole Atlantic.
+- **Official warnings** for your exact place: UK (Met Office and the flood agencies, through MeteoAlarm), USA and
+  Canada. A coloured button at the foot of the popup, the full official text when you click it, a line in the hover
+  details and, if you have notifications on, a notification. Checked every four minutes. Off in Settings > Desktop
+  Effects > Wallpapers & alerts.
+- **My forecast:** five questions about tomorrow's weather. Your answers are marked the next night against what the
+  nearest airfield measured, next to the computer's own forecast, with the result in your diary. Open it from the
+  diary window, the Now view or the right-click menu.
+
+- **Star size:** a slider in Settings > Desktop Effects, beside the moon size, from 50% to 400%.
+- **Update rates:** sliders for how often the stars, the clouds and the other slow effects (fog, sun rays, aurora,
+  steam, heat) change, from every quarter of a second to several seconds. Slower is lighter on the computer. Birds,
+  bats, fireflies and fireworks now move 10 times a second; only rain, hail, snow, leaves, petals, butterflies and
+  bees still move at full speed. On an Orange Pi 5 the panel went from about 27% of a processor core to about 6%.
+- **Christmas lights:** eight patterns (twinkle, chase, colour chase, alternate, wave, sparkle, all together, steady),
+  six bulb styles, six colour sets, bulb size, how many, how fast, and an option to be only as wide as the panel.
+  In Settings > Desktop Effects > Holidays.
+- **Fixed:** the twinkling stars, sun rays, fog and steam could each redraw the whole desktop 60 times a second while
+  they showed. They now share one slow clock.
+
 ## 1.2.0 - 2026-12-28 - Rain radar, room sensor, and far lighter
 
 ### Added

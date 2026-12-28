@@ -177,8 +177,9 @@ Item {
         }
     }
 
-    // ---- chart or radar ----
-    readonly property bool radarOn: plasmoid.configuration.radarShown === true
+    // ---- chart, radar or now ----
+    readonly property bool nowOn: plasmoid.configuration.nowShown === true
+    readonly property bool radarOn: !nowOn && plasmoid.configuration.radarShown === true
     Row {
         id: viewSwitch
         z: 5
@@ -186,7 +187,9 @@ Item {
         anchors.verticalCenter: currentLocationText.verticalCenter
         spacing: 0
         Repeater {
-            model: [ { t: i18n("Chart"), radar: false, icon: "office-chart-line" }, { t: i18n("Radar"), radar: true, icon: "weather-showers" } ]
+            model: [ { t: i18n("Chart"), radar: false, now: false, icon: "office-chart-line" },
+                     { t: i18n("Radar"), radar: true, now: false, icon: "weather-showers" },
+                     { t: i18n("Now"), radar: false, now: true, icon: "clock" } ]
             PlasmaComponents.ToolButton {
                 required property var modelData
                 text: modelData.t
@@ -194,8 +197,11 @@ Item {
                 display: Controls.AbstractButton.TextBesideIcon
                 checkable: true
                 autoExclusive: true
-                checked: fullRepresentation.radarOn === modelData.radar
-                onClicked: plasmoid.configuration.radarShown = modelData.radar
+                checked: fullRepresentation.radarOn === modelData.radar && fullRepresentation.nowOn === modelData.now
+                onClicked: {
+                    plasmoid.configuration.nowShown = modelData.now
+                    if (!modelData.now) plasmoid.configuration.radarShown = modelData.radar
+                }
             }
         }
     }
@@ -213,15 +219,47 @@ Item {
             lat: main.placeLatitude()
             lon: main.placeLongitude()
             placeName: main.currentPlace.alias.split(",")[0]
+            temperatureType: main.temperatureType
             clock12: main.twelveHourClockEnabled
-            zoom: Math.max(6, Math.min(9, plasmoid.configuration.radarZoom || 8))
-            onZoomPicked: function(z) { plasmoid.configuration.radarZoom = z }
+            // rain keeps its own zoom; the other layers share a wider one
+            mapLayer: plasmoid.configuration.mapLayer || "rain"
+            onLayerPicked: function(key) { plasmoid.configuration.mapLayer = key }
+            model: plasmoid.configuration.mapModel || ""
+            onModelPicked: function(key) { plasmoid.configuration.mapModel = key }
+            zoom: rain ? Math.max(6, Math.min(9, plasmoid.configuration.radarZoom || 8)) : Math.max(minZoom, Math.min(9, plasmoid.configuration.mapZoom || 4))
+            onZoomPicked: function(z) { if (rain) plasmoid.configuration.radarZoom = z; else plasmoid.configuration.mapZoom = z }
+            mapHours: [24, 48, 72].includes(plasmoid.configuration.mapAhead) ? plasmoid.configuration.mapAhead : 24
+            hoursAhead: [2, 6, 12, 24].includes(plasmoid.configuration.radarAhead) ? plasmoid.configuration.radarAhead : 6
+            onHoursPicked: function(h) { if (rain) plasmoid.configuration.radarAhead = h; else plasmoid.configuration.mapAhead = h }
+        }
+    }
+
+    Loader {
+        active: fullRepresentation.nowOn && (main.expanded || main.onDesktop)
+        anchors.top: parent.top
+        anchors.topMargin: headingHeight + 4
+        anchors.left: parent.left
+        width: imageWidth
+        height: nextDaysView.y - headingHeight - defaultFontPixelSize * 0.5 - 4
+        sourceComponent: NowView {
+            active: true
+            located: main.placeLocated
+            lat: main.placeLatitude()
+            lon: main.placeLongitude()
+            temperatureType: main.temperatureType
+            windSpeedType: main.windSpeedType
+            clock12: main.twelveHourClockEnabled
+            onMyForecast: main.openMyForecast()
+            stripKind: plasmoid.configuration.nowStrip || "pressure"
+            tidePlace: plasmoid.configuration.tidePlace || ""
+            onStripPicked: function(key) { plasmoid.configuration.nowStrip = key }
+            onTidePlacePicked: function(place) { plasmoid.configuration.tidePlace = place }
         }
     }
 
     Meteogram {
         id: meteogram2
-        visible: !fullRepresentation.radarOn
+        visible: !fullRepresentation.radarOn && !fullRepresentation.nowOn
         anchors.top: parent.top
         anchors.topMargin: headingHeight
         anchors.left: parent.left
@@ -347,6 +385,16 @@ Item {
         onClicked: {
             main.loadDataFromInternet()
         }
+    }
+
+    WarningBar {
+        // between the time of the last reload and the credit
+        x: lastReloadedTextComponent.contentWidth + 14
+        most: creditText.x - x - 12
+        anchors.bottom: parent.bottom
+        list: main.warnings
+        clock12: main.twelveHourClockEnabled
+        room: fullRepresentation
     }
 
     PlasmaComponents.Label {

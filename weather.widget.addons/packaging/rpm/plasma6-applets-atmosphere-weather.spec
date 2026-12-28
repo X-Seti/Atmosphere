@@ -1,5 +1,5 @@
 Name:           plasma6-applets-atmosphere-weather
-Version:        1.2.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        Plasma 6 weather widget with the real weather across your desktop
 
@@ -43,14 +43,23 @@ under your icons and panels: choose it in Desktop and Wallpaper.
 bash weather.widget.addons/packaging/install-system.sh %{buildroot} %{_prefix}
 
 %files
-%license weather.widget.addons/LICENSE.md
-%doc README.md weather.widget.addons/Changelog.md
+%license LICENSE
+%doc README.md Changelog.md
 %{_datadir}/plasma/plasmoids/org.mooheda.atmosphere/
 %{_datadir}/plasma/wallpapers/org.mooheda.atmosphere.wallpaper/
 %{_datadir}/atmosphere-weather/
 %{_datadir}/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg
 
 %changelog
+* Mon Dec 28 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.3.0-1
+- Weather maps beside the rain radar: pressure, cloud, temperature, snow, storm risk, jet stream, waves, tides and sea temperature
+- The radar's forecast plays on for up to 24 hours, and the maps up to 72, from a choice of forecast models
+- Now view: a station plot explained part by part, a barograph, a tide curve, and how sure the forecast is
+- Official weather warnings for your place: UK, USA and Canada
+- My forecast: guess tomorrow's weather and see how you did
+- Christmas light patterns, bulbs and colours; star size
+- Far fewer screen redraws: slow effects have their own update rates
+
 * Mon Dec 28 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.2.0-1
 - Rain radar, room sensor, colour weather icons; fixes a memory leak and constant CPU use in plasmashell, and a crash at start on Qt 6.10
 

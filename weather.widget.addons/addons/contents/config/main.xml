@@ -157,6 +157,40 @@
         <entry name="radarShown" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="guesses" type="String">
+            <label>My forecast: guesses and marks, as JSON (see ui/gui/MyForecast.qml)</label>
+            <default>[]</default>
+        </entry>
+        <entry name="nowStrip" type="String">
+            <label>What the Now view shows at the bottom: pressure, tide or runs</label>
+            <default>pressure</default>
+        </entry>
+        <entry name="mapModel" type="String">
+            <label>Which forecast model the maps use, as Open-Meteo names it; empty for its own choice</label>
+            <default></default>
+        </entry>
+        <entry name="tidePlace" type="String">
+            <label>Where the tide curve is for: {"name","lat","lon"}, or empty for the nearest port</label>
+            <default></default>
+        </entry>
+        <entry name="nowShown" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="mapLayer" type="String">
+            <label>What the map shows: a key from ui/gui/MapLayers.qml</label>
+            <default>rain</default>
+        </entry>
+        <entry name="mapZoom" type="Int">
+            <default>4</default>
+        </entry>
+        <entry name="mapAhead" type="Int">
+            <label>Hours ahead for the layers other than rain: 24, 48 or 72</label>
+            <default>24</default>
+        </entry>
+        <entry name="radarAhead" type="Int">
+            <label>Hours of rain forecast after the radar: 2, 6, 12 or 24</label>
+            <default>6</default>
+        </entry>
         <entry name="radarZoom" type="Int">
             <default>8</default>
         </entry>
@@ -432,6 +466,9 @@
         <entry name="notifyRainSoon" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="officialWarnings" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="notifySevere" type="Bool">
             <default>true</default>
         </entry>
@@ -566,6 +603,21 @@
         <entry name="moonSize" type="Int">
             <default>100</default>
         </entry>
+        <entry name="starSize" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="starTwinkle" type="Int">
+            <label>Milliseconds between changes</label>
+            <default>500</default>
+        </entry>
+        <entry name="cloudEvery" type="Int">
+            <label>Milliseconds between moves of the clouds</label>
+            <default>4000</default>
+        </entry>
+        <entry name="slowEvery" type="Int">
+            <label>Milliseconds between changes of the slow effects: fog, sun rays, aurora, steam, heat</label>
+            <default>1000</default>
+        </entry>
         <entry name="cloudDensity" type="Int">
             <default>85</default>
         </entry>
@@ -634,6 +686,27 @@
         </entry>
         <entry name="holidayEnabled" type="Bool">
             <default>true</default>
+        </entry>
+        <entry name="lightsPattern" type="String">
+            <default>twinkle</default>
+        </entry>
+        <entry name="lightsStyle" type="String">
+            <default>small</default>
+        </entry>
+        <entry name="lightsColours" type="String">
+            <default>multi</default>
+        </entry>
+        <entry name="lightsSize" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="lightsCount" type="Int">
+            <default>60</default>
+        </entry>
+        <entry name="lightsEvery" type="Int">
+            <default>1000</default>
+        </entry>
+        <entry name="lightsPanelWidth" type="Bool">
+            <default>false</default>
         </entry>
         <entry name="snowSettleEnabled" type="Bool">
             <default>true</default>

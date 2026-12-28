@@ -1,4 +1,4 @@
-# KDE Store text - Atmosphere Weather 1.2.0
+# KDE Store text - Atmosphere Weather 1.3.0
 
 ## Widget - category: Plasma 6 Widgets
 
@@ -14,6 +14,8 @@ Atmosphere Weather is a forecast widget (met.no, Open-Meteo or OpenWeatherMap) w
 
 Meteogram: dew point, humidity, shaded "damp air" where mist or condensation is likely, and colours that mean something - temperature from blue to red with a colour bar, humidity from dry to damp, rain by intensity, wind by strength. Or use your theme's colours, and set a colour for any part.
 
+Maps and more: rain radar with up to 24 hours of forecast, weather and sea maps with every spot explained in plain words, real airfield reports, tides, and 51 runs of the forecast drawn together to show how far ahead to trust it. A gentle way to learn how weather works.
+
 Hover for a summary: dew point, how the air feels, daylight, the moon's phase, meteor showers and aurora chances.
 
 Every effect can be switched off or tuned (quality, strength, amount, speed, size), with a light Doodle style for small computers and optional depth (near things larger, far things smaller), and you can try any of 41 effects at once from the settings.
@@ -24,11 +26,11 @@ Optional: python-dbus and python-gobject (hide effects over fullscreen or exclud
 
 Based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik (https://github.com/tully-t/weather-widget-plus). By X-Seti (Mooheda). GPL-2.0-or-later. It has its own id, so it installs alongside Weather Widget Plus.
 
-**Changelog (1.2.0):**
+**Changelog (1.3.0):**
 
-Rain radar at the press of a button, with the last two hours to play back and the next two hours of rain; indoor temperature and humidity from a Tuya / Smart Life WiFi sensor; icon styles (Colorful, Cartoon, Realistic or Basic). Important fixes: plasmashell's memory no longer grows without end, no more constant CPU use with the effects off, no more crash at start on Qt 6.10. OpenWeatherMap places now get the sun and moon right.
+Weather maps to play and point at: pressure, cloud, temperature, snow, storm risk, jet stream, waves, tides and sea temperature, from a choice of forecasts. A Now view with a weather-station plot explained part by part, a tide curve and how sure the forecast is. Official warnings for your place (UK, USA, Canada). Guess tomorrow's weather and be marked. Christmas light patterns, star size, and far less work for your computer.
 
-**File:** org.mooheda.atmosphere-1.2.0.plasmoid
+**File:** org.mooheda.atmosphere-1.3.0.plasmoid
 
 **Images:** atmosphere-logo-512.png (logo), atmosphere-icon-256.png, plus screenshots (tools/samples.webp, a meteogram capture)
 
@@ -44,4 +46,4 @@ Needs the Atmosphere Weather widget (Plasma 6 Widgets) - add it to a panel or th
 
 By X-Seti (Mooheda). GPL-2.0-or-later.
 
-**File:** org.mooheda.atmosphere.wallpaper-1.2.0.zip
+**File:** org.mooheda.atmosphere.wallpaper-1.3.0.zip

@@ -21,6 +21,7 @@ import "../../code/weatherMapping.js" as WeatherMap
 
 Item {
     id: diaryRoot
+    signal myForecast()
 
     function showDiaryEntryDialog(weatherData) {
         if (!plasmoid.configuration.diaryLoggingEnabled)
@@ -172,6 +173,12 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
 
+                Button {
+                    text: i18n("My forecast...")
+                    icon.name: "games-hint"
+                    font.pointSize: diaryDialogWindow.fs
+                    onClicked: diaryRoot.myForecast()
+                }
                 Item { Layout.fillWidth: true }
 
                 Button {
