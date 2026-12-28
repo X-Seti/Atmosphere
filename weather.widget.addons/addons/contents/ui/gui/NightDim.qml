@@ -72,6 +72,8 @@ Window {
         horizonY: (layer.skyInfo.switches || {}).skyHorizon !== undefined ? layer.skyInfo.switches.skyHorizon : 0.70
         zenithY: (layer.skyInfo.switches || {}).skyTop !== undefined ? layer.skyInfo.switches.skyTop : 0.08
         moonScale: (layer.skyInfo.switches || {}).moonScale !== undefined ? layer.skyInfo.switches.moonScale : 1
+        starScale: (layer.skyInfo.switches || {}).starScale !== undefined ? layer.skyInfo.switches.starScale : 1
+        starEvery: (layer.skyInfo.switches || {}).starEvery !== undefined ? layer.skyInfo.switches.starEvery : 0.5
         moonHalo: (layer.skyInfo.switches || {}).moonHalo !== undefined ? layer.skyInfo.switches.moonHalo : 1
         fast: (layer.skyInfo.switches || {}).fast === true
         fogOn: false; sunOn: false; skyTintOn: false; seasonOn: false; rainSoonOn: false

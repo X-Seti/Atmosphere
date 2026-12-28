@@ -67,6 +67,7 @@ KCM.SimpleKCM {
     property alias cfg_notifyEnabled: notifyEnabledBox.checked
     property alias cfg_notifyRainSoon: notifyRainSoonBox.checked
     property alias cfg_notifySevere: notifySevereBox.checked
+    property alias cfg_officialWarnings: officialWarningsBox.checked
     property alias cfg_notifyFreezing: notifyFreezingBox.checked
     property alias cfg_notifyFog: notifyFogBox.checked
     property int cfg_glassFrost
@@ -89,6 +90,17 @@ KCM.SimpleKCM {
     property int cfg_skyTop
     property int cfg_sunSize
     property int cfg_moonSize
+    property string cfg_lightsPattern: "twinkle"
+    property string cfg_lightsStyle: "small"
+    property string cfg_lightsColours: "multi"
+    property int cfg_lightsSize
+    property int cfg_lightsCount
+    property int cfg_lightsEvery
+    property alias cfg_lightsPanelWidth: lightsPanelWidthBox.checked
+    property int cfg_starSize
+    property int cfg_starTwinkle
+    property int cfg_slowEvery
+    property int cfg_cloudEvery
     property string cfg_cloudColour: "natural"
     property int cfg_fireflyCount
     property alias cfg_windGustsEnabled: windGustsBox.checked
@@ -893,6 +905,62 @@ KCM.SimpleKCM {
             Label { text: ""; opacity: 0.6 }
         }
 
+        RowLayout {
+            Kirigami.FormData.label: "Star size:"
+            enabled: weatherEffectsCheckBox.checked
+            Slider {
+                id: starSizeSlider
+                from: 50; to: 400; stepSize: 25
+                value: cfg_starSize
+                onMoved: cfg_starSize = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: starSizeSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 2 }
+            Label { text: "stars show when less than about half the sky is cloudy"; opacity: 0.6 }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Stars change:"
+            enabled: weatherEffectsCheckBox.checked
+            Slider {
+                id: starTwinkleSlider
+                from: 250; to: 4000; stepSize: 250
+                value: cfg_starTwinkle
+                onMoved: cfg_starTwinkle = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: "every " + (starTwinkleSlider.value / 1000) + " s"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: "slower is lighter on the computer"; opacity: 0.6 }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Clouds move:"
+            enabled: weatherEffectsCheckBox.checked
+            Slider {
+                id: cloudEverySlider
+                from: 250; to: 8000; stepSize: 250
+                value: cfg_cloudEvery
+                onMoved: cfg_cloudEvery = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: "every " + (cloudEverySlider.value / 1000) + " s"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: "faster is smoother, slower is lighter on the computer"; opacity: 0.6 }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Slow effects change:"
+            enabled: weatherEffectsCheckBox.checked
+            Slider {
+                id: slowEverySlider
+                from: 250; to: 4000; stepSize: 250
+                value: cfg_slowEvery
+                onMoved: cfg_slowEvery = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: "every " + (slowEverySlider.value / 1000) + " s"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: "fog, sun rays, aurora, steam, heat: slower is lighter on the computer"; opacity: 0.6 }
+        }
+
         Item {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: "Where the sky sits"
@@ -1541,6 +1609,121 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Holidays:"
             enabled: weatherEffectsCheckBox.checked
         }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Christmas lights"
+        }
+
+        ComboBox {
+            id: lightsPatternCombo
+            Kirigami.FormData.label: "Pattern:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: "Twinkle", value: "twinkle" },
+                { text: "Chase: one in three lit, moving along", value: "chase" },
+                { text: "Colour chase: the colours move along", value: "colourchase" },
+                { text: "Alternate: every other one", value: "alternate" },
+                { text: "Wave of brightness", value: "wave" },
+                { text: "Sparkle: a few at random", value: "sparkle" },
+                { text: "All together, changing colour", value: "together" },
+                { text: "Steady", value: "steady" }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, model.findIndex(m => m.value === cfg_lightsPattern))
+            onActivated: cfg_lightsPattern = currentValue
+        }
+
+        ComboBox {
+            id: lightsStyleCombo
+            Kirigami.FormData.label: "Bulbs:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: "Small bulbs", value: "small" },
+                { text: "Classic pointed bulbs", value: "classic" },
+                { text: "Round globes", value: "globe" },
+                { text: "Stars", value: "star" },
+                { text: "Icicles", value: "icicle" },
+                { text: "Tiny fairy lights", value: "mini" }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, model.findIndex(m => m.value === cfg_lightsStyle))
+            onActivated: cfg_lightsStyle = currentValue
+        }
+
+        ComboBox {
+            id: lightsColoursCombo
+            Kirigami.FormData.label: "Colours:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: "Mixed", value: "multi" },
+                { text: "Warm white", value: "warm" },
+                { text: "Cool white and pale blue", value: "cool" },
+                { text: "Red and green", value: "redgreen" },
+                { text: "Red and white", value: "candy" },
+                { text: "Ice: blue and white", value: "ice" }
+            ]
+            Component.onCompleted: currentIndex = Math.max(0, model.findIndex(m => m.value === cfg_lightsColours))
+            onActivated: cfg_lightsColours = currentValue
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Bulb size:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+            Slider {
+                id: lightsSizeSlider
+                from: 50; to: 300; stepSize: 10
+                value: cfg_lightsSize
+                onMoved: cfg_lightsSize = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: lightsSizeSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: ""; opacity: 0.6 }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "How many:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+            Slider {
+                id: lightsCountSlider
+                from: 10; to: 150; stepSize: 5
+                value: cfg_lightsCount
+                onMoved: cfg_lightsCount = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: lightsCountSlider.value + " bulbs"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: ""; opacity: 0.6 }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: "Change:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+            Slider {
+                id: lightsEverySlider
+                from: 250; to: 4000; stepSize: 250
+                value: cfg_lightsEvery
+                onMoved: cfg_lightsEvery = value
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
+            }
+            Label { text: "every " + (lightsEverySlider.value / 1000) + " s"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: "slower is lighter on the computer"; opacity: 0.6 }
+        }
+
+        CheckBox {
+            id: lightsPanelWidthBox
+            text: "Only as wide as the panel"
+            Kirigami.FormData.label: "Width:"
+            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
+        }
+
+        Label {
+            text: "To see them at any time of year, choose the Christmas test on the General tab."
+            opacity: 0.7
+        }
     }
 
     Kirigami.FormLayout {
@@ -1568,6 +1751,18 @@ KCM.SimpleKCM {
             }
         }
 
+        Item { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "Official warnings" }
+
+        CheckBox {
+            id: officialWarningsBox
+            text: "Show official warnings for your place (UK, USA, Canada)"
+            Kirigami.FormData.label: "Warnings:"
+        }
+        Label {
+            text: "In the weather popup and the hover details, checked every 4 minutes. UK: Met Office and the flood agencies, through MeteoAlarm.\nNo other countries yet. Don't rely on this alone when it matters: check the official page too."
+            opacity: 0.7
+        }
+
         Item { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "Notifications" }
 
         CheckBox {
@@ -1578,7 +1773,7 @@ KCM.SimpleKCM {
 
         CheckBox { id: notifyRainSoonBox; text: "Rain or snow is coming"; enabled: notifyEnabledBox.checked }
 
-        CheckBox { id: notifySevereBox; text: "Severe weather (thunder, storms, gales)"; enabled: notifyEnabledBox.checked }
+        CheckBox { id: notifySevereBox; text: "Severe weather (thunder, storms, gales, official warnings)"; enabled: notifyEnabledBox.checked }
 
         CheckBox { id: notifyFreezingBox; text: "It drops below freezing"; enabled: notifyEnabledBox.checked }
 

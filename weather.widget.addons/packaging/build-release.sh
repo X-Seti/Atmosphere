@@ -45,7 +45,7 @@ P="$STAGE/wallpaper"
 mkdir -p "$P"
 rsync -a "${DEV_EXCLUDES[@]}" "$WP_SRC/" "$P/"
 mkdir -p "$P/contents/ui/gui" "$P/contents/ui/effects"
-cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$SHARED_UI/gui/SkyExtras.qml" \
+cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$SHARED_UI/gui/SkyExtras.qml" "$SHARED_UI/gui/ChristmasLights.qml" \
    "$SHARED_UI/gui/LifeLayer.qml" "$SHARED_UI/gui/DoodleLayer.qml" "$SHARED_UI/gui/ParticleWeather.qml" "$P/contents/ui/gui/"
 rsync -a "${DEV_EXCLUDES[@]}" "$SHARED_UI/effects/rain" "$SHARED_UI/effects/sky" "$SHARED_UI/effects/ice" "$SHARED_UI/effects/doodle" "$P/contents/ui/effects/"
 
@@ -91,7 +91,7 @@ def check(path, kind, need, ident):
     size = sum(i.file_size for i in z.infolist())
     print(f"   {kind:9} {len(names):5} files, {size/1048576:.1f} MiB unpacked, {__import__('os').path.getsize(path)/1048576:.1f} MiB packed")
 check(widget, "widget", ["metadata.json", "contents/ui/main.qml", "contents/config/main.xml", "contents/config/config.qml",
-      "contents/ui/Meteogram.qml", "contents/ui/gui/AtmosphereLayers.qml", "contents/ui/gui/SkyExtras.qml",
+      "contents/ui/Meteogram.qml", "contents/ui/gui/AtmosphereLayers.qml", "contents/ui/gui/SkyExtras.qml", "contents/ui/gui/ChristmasLights.qml",
       "contents/ui/config/ConfigEffects.qml", "contents/ui/gui/ParticleWeather.qml", "contents/ui/gui/DoodleLayer.qml", "contents/code/window-watch.py", "contents/code/weatherMapping.js",
       "contents/ui/effects/sky/clouds.frag.qsb", "contents/ui/effects/sky/glow.frag.qsb",
       "contents/icons/org.mooheda.atmosphere.svg", "contents/locale/de/LC_MESSAGES/plasma_applet_org.mooheda.atmosphere.mo"],

@@ -36,6 +36,7 @@ KCM.SimpleKCM {
     property int cfg_widgetHeight
     property int cfg_widgetOrder
     property int cfg_desktopMode
+    property int cfg_radarAhead
     property string cfg_mgGridColour: ""
     property string cfg_mgWindColour: ""
     property string cfg_mgScheme: "colourful"
@@ -963,6 +964,18 @@ KCM.SimpleKCM {
     // ---- dew point, humidity, lines and colours ----
     Kirigami.FormLayout {
         Layout.fillWidth: true
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18n("Rain radar")
+        }
+        ComboBox {
+            Kirigami.FormData.label: i18n("Forecast after the radar:")
+            readonly property var hours: [2, 6, 12, 24]
+            model: hours.map(h => i18n("Next %1 hours", h))
+            currentIndex: Math.max(0, hours.indexOf(cfg_radarAhead))
+            onActivated: cfg_radarAhead = hours[currentIndex]
+        }
 
         Item {
             Kirigami.FormData.isSection: true

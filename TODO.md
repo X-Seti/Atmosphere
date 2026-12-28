@@ -1,6 +1,6 @@
 # TODO - Atmosphere Weather Widget
 
-Last reviewed: 6 Dec 2026. Paths are relative to `weather.widget.addons/addons/`.
+Last reviewed: 28 Dec 2026. Paths are relative to `weather.widget.addons/addons/`.
 
 ## Next
 
@@ -11,6 +11,52 @@ Last reviewed: 6 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
   picks up the Atmosphere wallpaper, notifications appear once per event.
 - [ ] Settling snow: check on a real desktop that the snow layer stays above windows and lets
   clicks through (KWin keep-above + Qt WindowTransparentForInput on Wayland).
+
+## Weather charts plan (1.3.0 onwards)
+
+Rules: nothing already there is replaced or moved. The meteogram and the rain radar stay the defaults;
+everything new is a choice beside them. Nothing is fetched unless it's on show.
+
+**Where things go**
+- **Chart** - the meteogram, as it is.
+- **Radar** - one map, one timeline and one zoom, shared by every map layer. A Layer menu on the map
+  picks Rain (as now), Pressure, Sea, Cloud, Jet stream... one at a time.
+- **Now** - a third button, for things about one place instead of a map: station plot, trends, tides.
+- **Diary** - "my forecast" and the score.
+
+**In this order**
+- [x] 1. Radar and forecast on one timeline, 2 to 24 hours ahead.
+- [x] 2. Layer menu on the shared map. The layers and their data are in `ui/gui/MapLayers.qml`; the ones not
+  tried yet are listed but greyed out (`ready: false`).
+- [x] 3. Pressure layer: isobars, highs and lows, wind arrows; hover to have it explained in plain words.
+- [x] 4. Now view: station plot (temperature, dew point, wind, cloud amount, visibility, present and past
+  weather, pressure and its 3-hour change), each part explained on hover, and a 48-hour barograph. Forecast for the place, or the nearest airfield's
+  real report (METAR, aviationweather.gov: free, worldwide, no key; at most 100 requests a minute).
+- [x] 5. My forecast: a line in the diary for tomorrow (wet or dry, warmer or colder, wind), checked against
+  what happened, with a score.
+- [x] 6. Sea layers: waves (with wind), sea temperature, tidal currents, with the shipping areas and their names
+  (`code/sea-areas.js`, `ui/land/`, made by `tools/make_sea_assets.py`).
+- [x] 7. Tides, in the Now view: a tide curve for the nearest port or any place on the coast, in the barograph's place
+  (`ui/gui/TideCurve.qml`, `code/ports.js`). From Open-Meteo: checked against published tables for Aberystwyth on
+  29 Dec 2026, high water 16 minutes out, low water 22. Exact UK times would need the user's own Admiralty key.
+- [x] 8. More layers, each explained on hover: cloud cover, temperature, snow, storm risk (from CAPE, the energy
+  available for thunderstorms) and jet stream (wind about 10 km up).
+- [x] 8b. A wider view for the jet stream, across the whole Atlantic: zoom out once more on that layer.
+- [x] 9. Forecast model choice for the map layers: best for the place, Met Office, ECMWF, GFS, ICON or Meteo-France.
+- [x] 10. "How sure?" in the Now view: 51 runs of the ECMWF forecast drawn together, ten days, for temperature,
+  rain and pressure (`ui/gui/Ensemble.qml`).
+- [ ] 11. Shipping forecast text by sea area: not without permission. The Met Office makes it for the Maritime and
+  Coastguard Agency and says third-party licence terms apply. The sea layers already give the same facts for each area.
+
+**By region** - the maps work worldwide (Open-Meteo mixes many countries' forecast models). Official warnings are
+country by country, matched to the exact place (`code/warnings.js`, `ui/gui/WarningBar.qml`):
+- [x] UK: Met Office and flood agencies, through MeteoAlarm. [x] USA: National Weather Service. [x] Canada: Environment Canada.
+- [ ] The rest of MeteoAlarm's countries: their warnings name districts without outlines, and MeteoAlarm's own
+  outlines may not be passed on. Needs free district outlines for each country.
+- [ ] Africa, Asia and elsewhere: maps only until a free official source is found.
+
+**Not planned:** warm, cold and occluded fronts - drawn by hand by forecasters, no free data found.
+**Waiting for a source:** live lightning strikes - no free feed found that an app may use.
 
 ## Packaging / release
 
@@ -58,8 +104,7 @@ Last reviewed: 6 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
 - [ ] `tools/daily_logger.py` back-fill is hard-coded to one location; read it from the widget config.
 
 - [ ] More seasonal holidays: Chinese New Year (lanterns, lights, fireworks), then others.
-- [ ] Separate applet, later: light switch - Smart Life / Tuya lights and plugs on and off from the panel, over the home
-  network (same sign-in and reading as `code/room-sensor.py`).
+- [x] Separate applet: light switch - now its own project, `plasma-smartlife` (SmartLife Controller).
 
 ## Done
 
