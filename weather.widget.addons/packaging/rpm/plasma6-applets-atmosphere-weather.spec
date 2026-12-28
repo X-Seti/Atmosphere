@@ -1,5 +1,5 @@
 Name:           plasma6-applets-atmosphere-weather
-Version:        1.1.0
+Version:        1.2.0
 Release:        1%{?dist}
 Summary:        Plasma 6 weather widget with the real weather across your desktop
 
@@ -51,6 +51,9 @@ bash weather.widget.addons/packaging/install-system.sh %{buildroot} %{_prefix}
 %{_datadir}/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg
 
 %changelog
+* Mon Dec 28 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.2.0-1
+- Rain radar, room sensor, colour weather icons; fixes a memory leak and constant CPU use in plasmashell, and a crash at start on Qt 6.10
+
 * Sat Dec 12 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.1.0-1
 - Effects quality and amount settings, Doodle (lite) style, one particle system for rain, snow, hail and wind (much lighter), pooling toggles, no more focus stealing, cloud invert / shadows only
 

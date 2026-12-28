@@ -73,18 +73,29 @@ Item {
     readonly property real seasonShare: season === "autumn" ? 0.5 : season === "spring" ? 0.3 : 0
     readonly property real windDim: atm ? 1 - 0.6 * atm.nightDepth : 1
     readonly property string leafSet: atm && atm.switches.leafSet ? atm.switches.leafSet : "uk"
-    // kind, image, size, alpha, spin (deg/s), share of the bits
+    readonly property string leafDir: "../effects/sky/leaves/" + leafSet + "/"
+    // share of the bits, by kind: plain bits all year, leaves in autumn, petals in spring
+    function windShare(kind) {
+        return kind === "dust" ? (1 - seasonShare) * 4 / 36
+             : kind === "twig" ? (1 - seasonShare) * 28 / 108
+             : kind === "leaf" ? (season === "autumn" ? 0.5 / 3 : 0)
+             : (season === "spring" ? 0.15 : 0)
+    }
+    // group, kind, image (leaves: inside leafDir), size, alpha, spin (deg/s).
+    // This list must never change while running: a changed model deletes and remakes the painters,
+    // and Qt's ParticleSystem keeps pointers to the deleted ones (it crashed plasmashell at start,
+    // when the season arrived). Season and leaf set are read inside the delegate instead.
     readonly property var windKinds: [
-        { g: "dust",   src: "../effects/sky/debris/bit-02.png", sz: 14, a: 0.85, spin: 15,  share: (1 - seasonShare) * 4 / 36 },
-        { g: "puff",   src: "../effects/sky/debris/bit-05.png", sz: 49, a: 0.5,  spin: 15,  share: (1 - seasonShare) * 4 / 36 },
-        { g: "twigA",  src: "../effects/sky/debris/bit-09.png", sz: 32, a: 0.85, spin: 135, share: (1 - seasonShare) * 28 / 108 },
-        { g: "twigB",  src: "../effects/sky/debris/bit-12.png", sz: 32, a: 0.85, spin: 135, share: (1 - seasonShare) * 28 / 108 },
-        { g: "twigC",  src: "../effects/sky/debris/bit-21.png", sz: 32, a: 0.85, spin: 135, share: (1 - seasonShare) * 28 / 108 },
-        { g: "leafA",  src: "../effects/sky/leaves/" + leafSet + "/leaf-03.png", sz: 24, a: 0.85, spin: 135, share: season === "autumn" ? 0.5 / 3 : 0 },
-        { g: "leafB",  src: "../effects/sky/leaves/" + leafSet + "/leaf-11.png", sz: 24, a: 0.85, spin: 135, share: season === "autumn" ? 0.5 / 3 : 0 },
-        { g: "leafC",  src: "../effects/sky/leaves/" + leafSet + "/leaf-19.png", sz: 24, a: 0.85, spin: 135, share: season === "autumn" ? 0.5 / 3 : 0 },
-        { g: "petalA", src: "../effects/sky/petals/petal-02.png", sz: 17, a: 0.85, spin: 135, share: season === "spring" ? 0.15 : 0 },
-        { g: "petalB", src: "../effects/sky/petals/petal-12.png", sz: 17, a: 0.85, spin: 135, share: season === "spring" ? 0.15 : 0 }
+        { g: "dust",   k: "dust",  src: "../effects/sky/debris/bit-02.png", sz: 14, a: 0.85, spin: 15 },
+        { g: "puff",   k: "dust",  src: "../effects/sky/debris/bit-05.png", sz: 49, a: 0.5,  spin: 15 },
+        { g: "twigA",  k: "twig",  src: "../effects/sky/debris/bit-09.png", sz: 32, a: 0.85, spin: 135 },
+        { g: "twigB",  k: "twig",  src: "../effects/sky/debris/bit-12.png", sz: 32, a: 0.85, spin: 135 },
+        { g: "twigC",  k: "twig",  src: "../effects/sky/debris/bit-21.png", sz: 32, a: 0.85, spin: 135 },
+        { g: "leafA",  k: "leaf",  src: "leaf-03.png", sz: 24, a: 0.85, spin: 135 },
+        { g: "leafB",  k: "leaf",  src: "leaf-11.png", sz: 24, a: 0.85, spin: 135 },
+        { g: "leafC",  k: "leaf",  src: "leaf-19.png", sz: 24, a: 0.85, spin: 135 },
+        { g: "petalA", k: "petal", src: "../effects/sky/petals/petal-02.png", sz: 17, a: 0.85, spin: 135 },
+        { g: "petalB", k: "petal", src: "../effects/sky/petals/petal-12.png", sz: 17, a: 0.85, spin: 135 }
     ]
 
     ParticleSystem {
@@ -230,12 +241,12 @@ Item {
         Item {
             id: wv
             required property var modelData
-            readonly property int count: Math.round(pw.maxBits * modelData.share)
+            readonly property int count: Math.round(pw.maxBits * pw.windShare(modelData.k))
             anchors.fill: parent
             ImageParticle {
                 system: ps
                 groups: ["wind" + wv.modelData.g]
-                source: wv.modelData.src
+                source: (wv.modelData.k === "leaf" ? pw.leafDir : "") + wv.modelData.src
                 alpha: wv.modelData.a
                 alphaVariation: 0.1
                 opacity: pw.windDim

@@ -88,8 +88,7 @@ Loader {
 
         onClicked: (mouse)=> {
             if (mouse.button === Qt.MiddleButton) {
-                loadingData.failedAttemptCount = 0
-                main.loadDataFromInternet()
+                main.middleClicked(compactRepresentation)
             } else {
                 main.expanded = !main.expanded
             }
@@ -97,15 +96,7 @@ Loader {
 
         onEntered: main.refreshTooltipSubText()
 
-        PlasmaCore.ToolTipArea {
-            id: toolTipArea
-            anchors.fill: parent
-            active: !main.expanded
-            interactive: true
-            mainText: main.currentPlace.alias
-            subText:  main.toolTipSubText
-            textFormat: Text.RichText
-        }
+        // the hover details are main.qml's toolTipItem: Plasma shows them itself
     }
 
     Component.onCompleted: {

@@ -339,7 +339,7 @@ Item {
     // 12 wisps, each picking one of 30 plumes (effects/sky/wisp-00..29.png) and a new place, size,
     // flip and lean every time it rises; they drift with the wind, spread and fade as they go up
     Repeater {
-        model: sx.on("steamOn") && (sx.ex.steam || 0) > 0.02 ? 12 : 0
+        model: sx.visible && sx.on("steamOn") && (sx.ex.steam || 0) > 0.02 ? 12 : 0   // none while hidden: an endless animation redraws the whole of Plasma
         Image {
             id: wisp
             property int kind: 0
@@ -471,10 +471,21 @@ Item {
     // Christmas: fairy lights along the top, twinkling; on Christmas Eve night a sleigh crosses the sky
     Item {
         id: lights
-        anchors { left: parent.left; right: parent.right; top: parent.top }
+        // along the top of the screen, or hanging from under the panel when that's at the top
+        anchors { left: parent.left; right: parent.right; top: parent.top
+                  topMargin: sx.ex.topPanel > 0 && sx.ex.topPanelScreen === Screen.name ? sx.ex.topPanel : 0 }
         height: 60
         visible: !!(sx.on("holidayOn") && sx.ex.events && sx.ex.events.christmas === true)
         readonly property int span: 260                           // wire droops between hooks
+        // twinkling: 8 steps a second, and only while the lights are up. (An endless animation
+        // per bulb, even hidden, kept every panel and desktop redrawing 60 times a second.)
+        property real beat: 0
+        Timer {
+            interval: 125
+            running: lights.visible
+            repeat: true
+            onTriggered: lights.beat = (lights.beat + 0.125) % 3600
+        }
         Canvas {
             anchors.fill: parent
             onPaint: {
@@ -492,19 +503,15 @@ Item {
             onWidthChanged: requestPaint()
         }
         Repeater {
-            model: Math.ceil(sx.width / 32)
+            model: lights.visible ? Math.ceil(sx.width / 32) : 0
             Item {
                 readonly property real bx: index * 32 + 16
                 readonly property real u: (bx % lights.span) / lights.span
                 x: bx
                 y: 4 + 40 * 2 * u * (1 - u) + 6
                 readonly property var colours: ["#ff3b30", "#34c759", "#ffcc00", "#3d8bff", "#ffffff", "#ff7ad9"]
-                property real glow: 0.6
-                SequentialAnimation on glow {
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 1.0; duration: 600 + (index * 337) % 1400 }
-                    NumberAnimation { to: 0.45; duration: 700 + (index * 211) % 1600 }
-                }
+                readonly property real period: (1300 + (index * 337) % 1400 + (index * 211) % 1600) / 1000
+                readonly property real glow: 0.725 + 0.275 * Math.sin(2 * Math.PI * lights.beat / period + index)
                 Rectangle {
                     width: 22; height: 22; radius: 11; x: -11; y: -9
                     color: parent.colours[index % 6]; opacity: 0.25 * parent.glow * (0.5 + 0.5 * sx.nightDepth)

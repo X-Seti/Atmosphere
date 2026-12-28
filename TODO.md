@@ -57,6 +57,10 @@ Last reviewed: 6 Dec 2026. Paths are relative to `weather.widget.addons/addons/`
   drizzle variants) - upstream TODOs.
 - [ ] `tools/daily_logger.py` back-fill is hard-coded to one location; read it from the widget config.
 
+- [ ] More seasonal holidays: Chinese New Year (lanterns, lights, fireworks), then others.
+- [ ] Separate applet, later: light switch - Smart Life / Tuya lights and plugs on and off from the panel, over the home
+  network (same sign-in and reading as `code/room-sensor.py`).
+
 ## Done
 
 - [x] Snow settles on windows, panels and the screen bottom (SnowCaps.qml + window list from the

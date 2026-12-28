@@ -1,6 +1,8 @@
 import QtQuick 2.2
 import QtQuick.Controls
 import QtQuick.Layouts 1.1
+import Qt.labs.folderlistmodel
+import "../../code/icons.js" as IconTools
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 
@@ -18,6 +20,8 @@ KCM.SimpleKCM {
     property alias cfg_textDropShadow: textDropShadow.checked
     property alias cfg_iconDropShadow: iconDropShadow.checked
 
+    property string cfg_iconStyle: "colorful"
+    property alias cfg_iconStyleInPanel: iconStyleInPanel.checked
     property int cfg_iconSizeMode
     property int cfg_textSizeMode
 
@@ -87,6 +91,69 @@ KCM.SimpleKCM {
         anchors.left: parent.left
         anchors.right: parent.right
         columns: 3
+
+        Label {
+            text: i18n("Icon style") + ":"
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+        }
+        ComboBox {
+            id: iconStyleBox
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 10
+            // the folders in contents/icons/styles
+            model: FolderListModel {
+                id: styleFolders
+                folder: Qt.resolvedUrl("../../icons/styles")
+                showFiles: false
+                showDirs: true
+                onStatusChanged: if (status === FolderListModel.Ready) Qt.callLater(iconStyleBox.pick)
+            }
+            textRole: "fileName"
+            valueRole: "fileName"
+            function pretty(n) { return n ? (n.charAt(0).toUpperCase() + n.slice(1)).replace(/[_-]/g, " ") : "" }
+            displayText: pretty(currentText)
+            delegate: ItemDelegate {
+                required property string fileName
+                required property int index
+                width: iconStyleBox.width
+                text: iconStyleBox.pretty(fileName)
+                highlighted: iconStyleBox.highlightedIndex === index
+            }
+            function pick() { currentIndex = Math.max(0, indexOfValue(IconTools.iconStyle(cfg_iconStyle))) }
+            onActivated: cfg_iconStyle = currentValue
+        }
+        // what it looks like
+        Row {
+            id: stylePreview
+            spacing: 6
+            readonly property string style: IconTools.iconStyle(cfg_iconStyle)
+            Repeater {
+                model: ["wi-day-sunny", "wi-night-clear", "wi-day-cloudy", "wi-cloudy", "wi-rain", "wi-snow", "wi-thunderstorm", "wi-fog"]
+                Item {
+                    required property string modelData
+                    width: 32; height: 32
+                    Label {
+                        anchors.centerIn: parent
+                        visible: stylePreview.style === "basic"
+                        text: IconTools.WeatherFont.codeByName[parent.modelData]
+                        font.family: "weathericons"
+                        font.pixelSize: 22
+                    }
+                    Image {
+                        anchors.fill: parent
+                        visible: stylePreview.style !== "basic"
+                        source: visible ? Qt.resolvedUrl("../../icons/styles/" + stylePreview.style + "/" + IconTools.ColourIcons[parent.modelData]) : ""
+                        sourceSize: Qt.size(64, 64)
+                    }
+                }
+            }
+        }
+        Item { width: 2; height: 2 }
+        CheckBox {
+            id: iconStyleInPanel
+            Layout.columnSpan: 2
+            text: i18n("Use this style for the panel icon too")
+        }
 
         Label {
             text: i18n("Widget font") + ":"

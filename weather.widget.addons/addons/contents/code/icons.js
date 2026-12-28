@@ -244,6 +244,43 @@ function getIconCode(iconName, providerId, partOfDay) {
     return WeatherFont.codeByName[iconCodeParts[partOfDay]]
 }
 
+// ---- icon styles ----
+// "basic" is the weathericons font. Every other style is a folder of pictures, contents/icons/styles/<name>/,
+// named as on the right of ColourIcons below (.svg or .png); see the README.txt there.
+function iconStyle(id) {
+    return /^[A-Za-z0-9_-]+$/.test(id || '') ? id : 'colorful'
+}
+// address of a picture, seen from ui/ (Qt finds the .svg or .png), or "" when it's the font's turn
+function getStyledIcon(style, iconName, providerId, partOfDay) {
+    style = iconStyle(style)
+    var n = style === 'basic' ? '' : getColourIcon(iconName, providerId, partOfDay)
+    return n === '' ? '' : '../icons/styles/' + style + '/' + n
+}
+var ColourIcons = {
+    'wi-day-sunny': 'clear-day', 'wi-night-clear': 'clear-night', 'wi-hot': 'clear-day',
+    'wi-day-sunny-overcast': 'few-day', 'wi-night-partly-cloudy': 'few-night',
+    'wi-day-cloudy': 'partly-day', 'wi-night-cloudy': 'partly-night', 'wi-cloudy': 'cloudy',
+    'wi-day-sprinkle': 'drizzle-day', 'wi-night-sprinkle': 'drizzle-night', 'wi-sprinkle': 'drizzle',
+    'wi-day-showers': 'rain-day', 'wi-night-showers': 'rain-night', 'wi-showers': 'rain',
+    'wi-day-rain': 'rain-day', 'wi-night-rain': 'rain-night', 'wi-rain': 'rain', 'wi-rain-windy': 'heavyrain',
+    'wi-day-rain-mix': 'sleet-day', 'wi-night-rain-mix': 'sleet-night', 'wi-rain-mix': 'sleet', 'wi-sleet': 'sleet',
+    'wi-day-snow': 'snow-day', 'wi-night-snow': 'snow-night', 'wi-snow': 'snow', 'wi-snowflake-cold': 'snow',
+    'wi-snow-heavy': 'heavysnow', 'wi-hail': 'hail',
+    'wi-day-storm-showers': 'thunder-day', 'wi-night-storm-showers': 'thunder-night',
+    'wi-day-thunderstorm': 'thunder-day', 'wi-night-thunderstorm': 'thunder-night',
+    'wi-day-snow-thunderstorm': 'thunder-day', 'wi-night-snow-thunderstorm': 'thunder-night',
+    'wi-day-sleet-storm': 'thunder-day', 'wi-night-sleet-storm': 'thunder-night',
+    'wi-thunderstorm': 'thunder', 'wi-storm-showers': 'thunder', 'wi-lightning': 'thunder',
+    'wi-fog': 'fog', 'wi-dust': 'fog', 'wi-smoke': 'fog', 'wi-volcano': 'fog',
+    'wi-strong-wind': 'wind', 'wi-windy': 'wind', 'wi-tornado': 'wind', 'wi-hurricane': 'wind'
+}
+function getColourIcon(iconName, providerId, partOfDay) {
+    var t = providerId === 'om' ? WeatherFont.iconNameByOmCode : providerId === 'owm' ? WeatherFont.iconNameByOwmCode
+          : providerId === 'metno' ? WeatherFont.iconNameByYrNoCode : null
+    var parts = t ? t[iconName] : null
+    return parts ? (ColourIcons[parts[partOfDay]] || '') : ''
+}
+
 function getSunriseIcon() {
     return '\uf052'
 }

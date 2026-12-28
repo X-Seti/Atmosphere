@@ -15,6 +15,7 @@
  * along with this program.  If not, see <http: //www.gnu.org/licenses/>.
  */
 import QtQuick 2.15
+import QtCore
 import QtQuick.Layouts
 import QtQuick.Window 2.15
 import org.kde.plasma.plasmoid
@@ -87,6 +88,61 @@ PlasmoidItem {
     property bool onDesktop: (plasmoid.location === PlasmaCore.Types.Desktop || plasmoid.location === PlasmaCore.Types.Floating)
 
     toolTipTextFormat: Text.RichText
+    // Plasma puts its own drop-down around every panel and tray widget and shows this in it (the texts are
+    // kept for screen readers). A ToolTipArea of our own inside the widget loses to that one.
+    toolTipItem: DiaryUI.TipView {
+        id: tipItem
+        title: main.currentPlace.alias
+        subtitle: main.lastReloadedText
+        rows: main.tipRows
+        future: main.tipFuture
+        style: IconTools.iconStyle(plasmoid.configuration.iconStyle)
+        size: plasmoid.configuration.tipFontSize
+        effect: main.tipEffect
+        effectIntensity: main.calculateRainIntensity()
+        effectWind: Math.max(-1, Math.min(1, -Math.sin((main.currentWeatherModel ? Number(main.currentWeatherModel.windDirection) || 0 : 0) * Math.PI / 180)
+                                             * (main.sky.windSpeed || 0) / 10))
+        effectStrength: (plasmoid.configuration.tipEffectStrength || 70) / 100
+    }
+
+    // ---- middle click on the panel (or tray) icon ----
+    property double detailsClosedAt: 0
+    function middleClicked(icon) {
+        var what = plasmoid.configuration.middleClick
+        if (what === "effects") {
+            plasmoid.configuration.tipEffects = plasmoid.configuration.tipEffects === "off" ? "on" : "off"
+        } else if (what !== "details") {
+            loadingData.failedAttemptCount = 0
+            loadDataFromInternet()
+        } else {
+            // the same click has just closed it (the window lost the focus): leave it closed
+            if (detailsDialog.visible || Date.now() - detailsClosedAt < 300) { detailsDialog.visible = false; return }
+            refreshTooltipSubText()
+            // put Plasma's hover drop-down away first, it would be in the same place
+            for (var q = icon; q; q = q.parent)
+                if (typeof q.hideImmediately === "function") q.hideImmediately()
+            detailsDialog.visualParent = icon
+            detailsDialog.visible = true
+            detailsDialog.requestActivate()
+        }
+    }
+    PlasmaCore.Dialog {
+        id: detailsDialog
+        visible: false
+        location: Plasmoid.location
+        type: PlasmaCore.Dialog.PopupMenu
+        flags: Qt.WindowStaysOnTopHint
+        hideOnWindowDeactivate: true
+        onVisibleChanged: if (!visible) main.detailsClosedAt = Date.now()
+        mainItem: DiaryUI.TipView {
+            title: tipItem.title; subtitle: tipItem.subtitle; rows: tipItem.rows; future: tipItem.future
+            style: tipItem.style; size: tipItem.size
+            effect: tipItem.effect; effectIntensity: tipItem.effectIntensity; effectWind: tipItem.effectWind; effectStrength: tipItem.effectStrength
+            focus: true
+            Keys.onEscapePressed: detailsDialog.visible = false
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: detailsDialog.visible = false }
+        }
+    }
 
     // User Preferences
     property int mgAxisFontSize: plasmoid.configuration.mgAxisFontSize
@@ -381,9 +437,14 @@ PlasmoidItem {
         plasmoid.status = DataLoader.getPlasmoidStatus(loadingData.lastloadingSuccessTime, inTrayActiveTimeoutSec)
     }
 
+    // the panel icon as a picture, when the icon style is used there too ("" = the font)
+    readonly property string panelPicture: plasmoid.configuration.iconStyleInPanel !== true || panelIcon.name === undefined ? ""
+                                           : IconTools.getStyledIcon(plasmoid.configuration.iconStyle, panelIcon.name, panelIcon.provider, panelIcon.part)
+    property var panelIcon: ({})
     function updateCompactItem(){
         let icon = currentWeatherModel.iconName
         iconNameStr = (icon > 0) ? IconTools.getIconCode(icon, currentPlace.providerId, currentWeatherModel.isDay) : '\uf07b'
+        panelIcon = icon > 0 ? { name: icon, provider: currentPlace.providerId, part: currentWeatherModel.isDay } : ({})
         // only a plausible reading is shown (upstream 4.7 fix: catches -9999 and other bad values, not just 9999)
         temperatureStr = -200 < currentWeatherModel.temperature && currentWeatherModel.temperature < 200 ? UnitUtils.getTemperatureNumberExt(currentWeatherModel.temperature, temperatureType) : '--'
     }
@@ -431,7 +492,100 @@ PlasmoidItem {
         return i18n("Comfortable")
     }
 
+    // ---- the room: a Tuya / Smart Life WiFi thermometer, read over the home network every 5 minutes ----
+    // (code/room-sensor.py; set it up once with code/setup-room-sensor.sh - without that, nothing runs)
+    property var roomReading: null                 // { t, name, temperature (C), humidity }
+    property double clockTick: 0
+    readonly property bool roomOk: roomReading !== null && roomReading.temperature !== undefined
+                                   && clockTick / 1000 - roomReading.t < 1200
+    readonly property string roomText: !roomOk ? "" : roomTemperatureText(roomReading.temperature)
+                                       + (roomReading.humidity !== undefined ? "  " + Math.round(roomReading.humidity) + "%" : "")
+    function roomTemperatureText(c) {
+        return (temperatureType === 1 ? c * 9 / 5 + 32 : temperatureType === 2 ? c + 273.15 : c).toFixed(1) + (temperatureType === 2 ? " K" : "°")
+    }
+    Plasma5Support.DataSource {
+        id: roomIO
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName)
+            main.clockTick = Date.now()
+            try { main.roomReading = JSON.parse((data["stdout"] || "").trim()) } catch (e) {}
+        }
+    }
+    Timer {
+        interval: 300000
+        running: plasmoid.configuration.roomSensorOn !== false
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: roomIO.connectSource("p=\"$HOME/.local/bin/room-sensor\"; [ -s \"$HOME/.config/atmosphere/room-sensor.json\" ] && [ -x \"$p\" ] && \"$p\" log 2>/dev/null # atmosphere-room")
+        onRunningChanged: if (!running) main.roomReading = null
+    }
+
+    // ---- the hover details (gui/TipView.qml) ----
+    property var tipRows: []
+    property var tipFuture: null
+    // what plays behind them
+    readonly property string tipEffect: {
+        weatherTick
+        if (plasmoid.configuration.tipEffects === "off" || !sky) return ""
+        if (sky.thunder) return "storm"
+        if (sky.hail) return "hail"
+        if (sky.sleet) return "sleet"
+        if (isSnowing) return "snow"
+        if (isRaining) return "rain"
+        if (sky.fog) return "fog"
+        if (sky.cloudiness >= 35) return "clouds"
+        return isDaytime ? "" : "stars"
+    }
+    function refreshTipRows() {
+        var m = currentWeatherModel
+        if (!m || !m.nearFutureWeather || m.nearFutureWeather.iconName === null) { tipRows = []; tipFuture = null; return }
+        var off = (plasmoid.configuration.tipHidden || "").split(","), out = [], block = ""
+        function add(group, id, row) {
+            if (off.indexOf(id) >= 0) return
+            row.id = id
+            row.space = out.length > 0 && group !== block
+            block = group
+            out.push(row)
+        }
+        var wd = Math.round(m.windDirection), t = Number(m.temperature), rh = Number(m.humidity)
+        add("a", "wind", { glyph: IconTools.getWindDirectionIconCode(wd), always: true, text: wd + "°  @ " + UnitUtils.getWindSpeedText(m.windSpeedMps, windSpeedType) })
+        add("a", "pressure", { pic: "detail-pressure", glyph: "\uf079", text: UnitUtils.getPressureText(m.pressureHpa, pressureType) })
+        var feels = feelsLikeOn ? feelsLikeC() : null
+        if (feels !== null) add("a", "feels", { glyph: "\uf053", always: true, text: i18n("Feels like %1", UnitUtils.getTemperatureNumberExt(feels, temperatureType)) })
+        if (m.humidity !== undefined && m.cloudiness !== undefined)
+            add("b", "humidity", { pic: "detail-humidity", glyph: "\uf07a", text: m.humidity + "%", more: { pic: "cloudy", glyph: "\uf013", text: m.cloudiness + "%" } })
+        var dew = UnitUtils.dewPointC(t, rh)
+        if (-200 < t && t < 200 && isFinite(dew)) {
+            add("b", "dew", { pic: "detail-dew", glyph: "\uf078", text: i18n("Dew point %1", UnitUtils.getTemperatureNumberExt(dew, temperatureType)) })
+            add("b", "air", { glyph: "\uf050", pic: "wind", text: i18n("Air: %1", airState(t, dew, rh)) })
+        }
+        if (roomOk) add("b", "room", { pic: "detail-home", glyph: "\uf055", text: i18n("Indoors %1", roomText) })
+        var tz = timezoneType === 0 ? getLocalTimeZone() : timezoneType === 1 ? "GMT" : currentPlace.timezoneShortName
+        add("c", "sunrise", { pic: "detail-sunrise", glyph: "\uf051", text: shortTime(m.sunRiseTime) + " " + tz })
+        add("c", "sunset", { pic: "detail-sunset", glyph: "\uf052", text: shortTime(m.sunSetTime) + " " + tz })
+        var day = minutesOf(m.sunSetTime) - minutesOf(m.sunRiseTime)
+        if (isFinite(day) && day > 0)
+            add("c", "daylight", { pic: "detail-daylight", glyph: "\uf00d", text: i18n("Daylight %1h %2m", Math.floor(day / 60), ("0" + (day % 60)).slice(-2)) })
+        var now = new Date(), moon = moonInfo(now), phase = Math.round(WeatherMap.moonPhase(now) * 8) % 8
+        // south of the equator the moon is lit from the other side
+        add("c", "moon", { pic: "moon-" + (placeLatitude() < 0 ? (8 - phase) % 8 : phase), glyph: moon.glyph, text: i18n("%1, %2% lit", moon.name, moon.lit) })
+        var shower = WeatherMap.meteorRate(now)
+        if (shower && shower.shower && shower.rate >= 20)
+            add("d", "events", { text: i18n("%1 meteor shower: about %2 an hour on a dark night", shower.shower, shower.rate) })
+        var aurora = WeatherMap.auroraStrength(kpIndex, placeLatitude(), placeLongitude())
+        if (aurora >= 0.15)
+            add("d", "events", { text: aurora >= 0.5 ? i18n("Aurora likely tonight (Kp %1)", kpIndex) : i18n("Aurora possible tonight (Kp %1)", kpIndex) })
+        tipRows = out
+        var nf = m.nearFutureWeather, part = m.isDay ? 1 : 0
+        tipFuture = off.indexOf("future") >= 0 ? null
+                  : { text: UnitUtils.getTemperatureNumber(nf.temperature, temperatureType) + "°", glyph: IconTools.getIconCode(nf.iconName, currentPlace.providerId, part),
+                      icon: IconTools.getStyledIcon(plasmoid.configuration.iconStyle, nf.iconName, currentPlace.providerId, part) }
+    }
+
     function refreshTooltipSubText() {
+        refreshTipRows()
         if (currentWeatherModel === undefined || currentWeatherModel.nearFutureWeather.iconName === null || currentWeatherModel.count === 0) {
             return
         }
@@ -462,6 +616,8 @@ PlasmoidItem {
                          + i18n("Dew point %1", UnitUtils.getTemperatureNumberExt(dewNow, temperatureType)) + "</font></td></tr>"
                 subText += "<tr><td colspan=\"2\"><font size=\"4\">" + i18n("Air: %1", airState(tNow, dewNow, rhNow)) + "</font></td></tr>"
             }
+            if (roomOk)
+                subText += "<tr><td colspan=\"2\"><font size=\"4\">" + i18n("Room %1", roomText.replace("  ", "&nbsp; ")) + "</font></td></tr>"
             subText += "<tr><td>&nbsp;</td><td></td></tr>"
         }
         subText += "<tr>"
@@ -699,6 +855,21 @@ PlasmoidItem {
     property bool wallpaperPluginActive: false
     property string lastWeatherJson: ""
     property double lastWeatherWrite: 0
+    // height of the panel this widget sits in, when that panel is at the top of the screen
+    readonly property real topPanelHeight: Plasmoid.location === PlasmaCore.Types.TopEdge && main.Window.window
+                                           ? Math.round(main.Window.window.height) : 0
+    // Plasma never frees the memory for a command it hasn't seen before, so the weather must not be
+    // part of the command (it cost gigabytes over days). It goes through a small settings file,
+    // base64 so that no quoting is needed, and the two commands below never change.
+    readonly property string runtimeDir: StandardPaths.writableLocation(StandardPaths.RuntimeLocation).toString().replace(/^file:\/\//, "")
+    readonly property string shareWriteCmd: "cd '" + runtimeDir + "' && sed -n 's/^weather=\"\\{0,1\\}\\([A-Za-z0-9+/=]*\\)\"\\{0,1\\}$/\\1/p' atmosphere-share.ini"
+        + " | base64 -d > atmosphere-weather.json.tmp && [ -s atmosphere-weather.json.tmp ]"
+        + " && mv -f atmosphere-weather.json.tmp atmosphere-weather.json # atmosphere-share-write"
+    readonly property string shareReadCmd: "cat '" + runtimeDir + "/atmosphere-wallpaper.json' 2>/dev/null # atmosphere-share"
+    Settings {
+        id: shareFile
+        location: "file://" + main.runtimeDir + "/atmosphere-share.ini"
+    }
     function weatherStateJson() {
         return JSON.stringify({
             enabled: weatherEffectsOn && desktopAtmosphereOn,
@@ -722,6 +893,7 @@ PlasmoidItem {
         connectedSources: []
         onNewData: function(sourceName, data) {
             disconnectSource(sourceName)
+            if (sourceName !== main.shareReadCmd) return
             var hb = 0
             try { hb = Number(JSON.parse((data["stdout"] || "").trim()).t) || 0 } catch (e) {}
             main.wallpaperPluginActive = hb > 0 && (Date.now() / 1000 - hb) < 15
@@ -735,17 +907,14 @@ PlasmoidItem {
         onTriggered: {
             var json = main.weatherStateJson()
             var now = Date.now()
-            var cmd = "d=\"${XDG_RUNTIME_DIR:-/tmp}\"; "
             if (json !== main.lastWeatherJson || now - main.lastWeatherWrite > 30000) {
-                // shell-quoted: any ' in the data (a holiday name, say) is escaped as '\''
-                var withTime = json.replace(/^\{/, "{\"t\":" + Math.floor(now / 1000) + ",").replace(/'/g, "'\\''")
-                cmd += "printf '%s' '" + withTime + "' > \"$d/atmosphere-weather.json.tmp\" && "
-                     + "mv -f \"$d/atmosphere-weather.json.tmp\" \"$d/atmosphere-weather.json\"; "
+                shareFile.setValue("weather", Qt.btoa(json.replace(/^\{/, "{\"t\":" + Math.floor(now / 1000) + ",")))
+                shareFile.sync()
+                weatherShare.connectSource(main.shareWriteCmd)
                 main.lastWeatherJson = json
                 main.lastWeatherWrite = now
             }
-            cmd += "cat \"$d/atmosphere-wallpaper.json\" 2>/dev/null # atmosphere-share"
-            weatherShare.connectSource(cmd)
+            weatherShare.connectSource(main.shareReadCmd)
         }
     }
 
@@ -1003,12 +1172,34 @@ PlasmoidItem {
 
     // ---- everything else the sky / air / season / window effects need, in one object ----
     // (passed to the overlay and the window layer, and sent to the Atmosphere wallpaper)
+    // OpenWeatherMap places are only a town number; its answers give the position, kept here
+    property var owmPositions: { try { return JSON.parse(plasmoid.configuration.owmCoords || "{}") } catch (e) { return ({}) } }
+    function rememberPosition(id, lat, lon) {
+        lat = parseFloat(lat); lon = parseFloat(lon)
+        if (!isFinite(lat) || !isFinite(lon)) return
+        var old = owmPositions[id]
+        if (old && old[0] === lat && old[1] === lon) return
+        var all = JSON.parse(JSON.stringify(owmPositions))
+        all[id] = [lat, lon]
+        plasmoid.configuration.owmCoords = JSON.stringify(all)
+        weatherUpdated()
+    }
+    function owmPosition() {
+        var id = currentPlace && currentPlace.identifier ? String(currentPlace.identifier).match(/^(?:id=)?([0-9]+)$/) : null
+        return id ? owmPositions[id[1]] : undefined
+    }
+    readonly property bool placeLocated: owmPosition() !== undefined
+                                         || /lat(?:itude)?=-?[0-9.]+/.test(String(currentPlace ? currentPlace.identifier : ""))
     function placeLatitude() {
+        var p = owmPosition()
+        if (p) return p[0]
         var id = currentPlace && currentPlace.identifier ? String(currentPlace.identifier) : ""
         var m = id.match(/lat(?:itude)?=(-?[0-9.]+)/)
         return m ? Number(m[1]) : 52                      // OpenWeatherMap ids: assume the north
     }
     function placeLongitude() {
+        var p = owmPosition()
+        if (p) return p[1]
         var id = currentPlace && currentPlace.identifier ? String(currentPlace.identifier) : ""
         var m = id.match(/lon(?:gitude)?=(-?[0-9.]+)/)
         return m ? Number(m[1]) : 0
@@ -1069,6 +1260,8 @@ PlasmoidItem {
         o.sun = ast.sun; o.planets = ast.planets; o.meteors = ast.meteors
         o.solarEclipse = ast.solarEclipse; o.lunarEclipse = ast.lunarEclipse
         o.kp = main.kpIndex
+        o.topPanel = main.topPanelHeight       // the Christmas lights hang from under a top panel
+        o.topPanelScreen = main.topPanelHeight > 0 ? Screen.name : ""
         o.aurora = Math.round(WeatherMap.auroraStrength(main.kpIndex, lat, lon) * 100) / 100
         o.humidity = cm ? (Number(cm.humidity) || 0) : 0
         o.rainEndedMin = main.rainEndedAt > 0 ? Math.round((now - main.rainEndedAt) / 60000) : 9999
@@ -1310,7 +1503,9 @@ PlasmoidItem {
             pressureHpa: currentWeatherModel ? currentWeatherModel.pressureHpa : "N/A",
             condition: condition,
             dewPoint: dewPoint,
-            dampLevel: dampLevel
+            dampLevel: dampLevel,
+            roomTemperature: roomOk ? roomReading.temperature : undefined,
+            roomHumidity: roomOk ? roomReading.humidity : undefined
         }
     }
 

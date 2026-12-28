@@ -9,6 +9,45 @@ A summary of each release. The full, detailed log is in
 [GitHub Releases](https://github.com/X-Seti/Atmosphere/releases) and in
 [weather.widget.addons/dist/](weather.widget.addons/dist/).
 
+## 1.2.0 - 2026-12-28 - Rain radar, room sensor, and far lighter
+
+### Added
+- **Rain radar**: a Chart / Radar switch above the meteogram. The last two hours as a map you can play
+  back or drag through, zoom (buttons or wheel), the next two hours of rain from the forecast, and a line
+  such as "Light rain starting around 23:45, for about 15 minutes". Radar by RainViewer (free for personal
+  use, no key), forecast by Open-Meteo, outline map from Natural Earth, bundled. Your place, rounded to about
+  1 km, is sent to those two services only while the radar is open.
+- **Room sensor**: indoor temperature and humidity from a Tuya / Smart Life WiFi thermometer, read over the
+  home network every 5 minutes with no cloud. Shown in the popup, the hover details and diary entries, and
+  logged to a CSV file per month. Set up once with `addons/contents/code/setup-room-sensor.sh` (Smart Life User Code and a
+  QR code, no developer account); switch it off under Settings > Diary.
+- **Hover details** (the drop-down under the panel icon) redone: choose which lines show, indoor temperature
+  and humidity, pictures in your icon style, its own text size, and the weather playing behind the text -
+  snow, rain, sleet, hail, storm, fog, clouds or stars. Middle click reloads the weather as before, or
+  can switch the effects or open the details and keep them open. All in Settings > Hover Details.
+- **Diary window text size** (Settings > Diary, or Ctrl + / Ctrl - in the window); bigger by itself on a TV.
+- **Icon styles** (Settings > Appearance): *Colorful*, *Cartoon*, *Realistic*, or *Basic*, the outlines there have
+  always been. In the meteogram and the days below it, and on the panel too if you like. Each is a folder in
+  `contents/icons/styles`; add a folder of your own and it appears in the list.
+
+### Fixed
+- **plasmashell's memory grew for as long as it ran** (about 20 GB in 15 days). The widget put the
+  weather itself into the command that shares it with the wallpaper, and Plasma never frees the memory
+  for a command it hasn't seen before. The weather now goes through a small file and the commands
+  never change.
+- **Constant CPU use, even with every effect off.** The Christmas lights had an endless animation for
+  each bulb, all year and while hidden, which kept panels and the desktop redrawing 60 times a second.
+  They now exist only while shown and twinkle 8 times a second. Steam the same.
+- **OpenWeatherMap places** used 52 N, 0 E for the sun, moon, stars and seasons, because such a place is only
+  a town number. The position in OpenWeatherMap's answers is now used.
+- **Crash at start** in the rain, snow and wind particles on Qt 6.10 (seen on the Orange Pi): the list
+  of wind-blown bits was remade when the season or leaf set changed.
+
+### Changed
+- The diary window takes all its colours from the Plasma theme (it could be black on black).
+- The Christmas lights hang from under the panel when the panel with this widget is at the top of the
+  screen; otherwise they stay along the top edge.
+
 ## 1.1.0 - 2026-12-12 - Lighter, tunable effects and a Doodle style
 
 ### Added

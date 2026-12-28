@@ -20,6 +20,8 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as Plasma5Support
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
+import "gui"
 
 Item {
     id: fullRepresentation
@@ -88,6 +90,28 @@ Item {
         }
     }
 
+    // indoors, from the room sensor
+    Row {
+        visible: main.roomText !== ""
+        anchors.left: currentLocationText.right
+        anchors.leftMargin: defaultFontPixelSize
+        anchors.verticalCenter: currentLocationText.verticalCenter
+        spacing: 4
+        Kirigami.Icon {
+            source: "go-home"
+            width: defaultFontPixelSize * 1.1; height: width
+            anchors.verticalCenter: parent.verticalCenter
+        }
+        PlasmaComponents.Label {
+            text: main.roomText
+            HoverHandler { id: roomHover }
+            PlasmaComponents.ToolTip {
+                visible: roomHover.hovered && main.roomReading !== null
+                text: main.roomReading ? i18n("%1 at %2", main.roomReading.name || i18n("Room"), Qt.formatTime(new Date(main.roomReading.t * 1000), Qt.locale().timeFormat(Locale.ShortFormat))) : ""
+            }
+        }
+    }
+
     PlasmaComponents.Label {
         id: nextLocationText
 
@@ -153,8 +177,51 @@ Item {
         }
     }
 
+    // ---- chart or radar ----
+    readonly property bool radarOn: plasmoid.configuration.radarShown === true
+    Row {
+        id: viewSwitch
+        z: 5
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: currentLocationText.verticalCenter
+        spacing: 0
+        Repeater {
+            model: [ { t: i18n("Chart"), radar: false, icon: "office-chart-line" }, { t: i18n("Radar"), radar: true, icon: "weather-showers" } ]
+            PlasmaComponents.ToolButton {
+                required property var modelData
+                text: modelData.t
+                icon.name: modelData.icon
+                display: Controls.AbstractButton.TextBesideIcon
+                checkable: true
+                autoExclusive: true
+                checked: fullRepresentation.radarOn === modelData.radar
+                onClicked: plasmoid.configuration.radarShown = modelData.radar
+            }
+        }
+    }
+    Loader {
+        // made only while it's being looked at, so nothing is fetched or drawn behind your back
+        active: fullRepresentation.radarOn && (main.expanded || main.onDesktop)
+        anchors.top: parent.top
+        anchors.topMargin: headingHeight
+        anchors.left: parent.left
+        width: imageWidth
+        height: nextDaysView.y - headingHeight - defaultFontPixelSize * 0.5
+        sourceComponent: RadarView {
+            active: true
+            located: main.placeLocated
+            lat: main.placeLatitude()
+            lon: main.placeLongitude()
+            placeName: main.currentPlace.alias.split(",")[0]
+            clock12: main.twelveHourClockEnabled
+            zoom: Math.max(6, Math.min(9, plasmoid.configuration.radarZoom || 8))
+            onZoomPicked: function(z) { plasmoid.configuration.radarZoom = z }
+        }
+    }
+
     Meteogram {
         id: meteogram2
+        visible: !fullRepresentation.radarOn
         anchors.top: parent.top
         anchors.topMargin: headingHeight
         anchors.left: parent.left

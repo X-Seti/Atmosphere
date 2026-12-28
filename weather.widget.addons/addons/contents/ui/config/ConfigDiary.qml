@@ -23,6 +23,8 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     property alias cfg_diaryLoggingEnabled: diaryLoggingCheckBox.checked
     property alias cfg_diaryAutoWeatherEvents: autoWeatherEventsCheckBox.checked
+    property int cfg_diaryFontSize: 0
+    property alias cfg_roomSensorOn: roomSensorBox.checked
     property alias cfg_logPath: logPathField.text
     property alias cfg_diaryLayoutType: layoutTypeComboBox.currentIndex
     property alias cfg_diaryEditorType: editorComboBox.currentIndex
@@ -154,6 +156,60 @@ KCM.SimpleKCM {
         Label {
             text: "Editor used to open the diary log file from the right-click menu"
             wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Diary window"
+        }
+
+        CheckBox {
+            id: ownFontBox
+            text: "Use my own text size"
+            Kirigami.FormData.label: "Text size:"
+            checked: cfg_diaryFontSize > 0
+            onToggled: cfg_diaryFontSize = checked ? fontSizeBox.value : 0
+        }
+
+        SpinBox {
+            id: fontSizeBox
+            from: 7
+            to: 28
+            enabled: ownFontBox.checked
+            value: cfg_diaryFontSize > 0 ? cfg_diaryFontSize : Math.round(Kirigami.Theme.defaultFont.pointSize)
+            textFromValue: function(value) { return value + " pt" }
+            valueFromText: function(text) { return parseInt(text) }
+            onValueModified: cfg_diaryFontSize = value
+        }
+
+        Label {
+            text: "Sunny, 22.6°C - how the diary window will look"
+            font.pointSize: fontSizeBox.value
+        }
+
+        Label {
+            text: "In the diary window itself: Ctrl and + or -, or Ctrl and the mouse wheel over the notes; Ctrl 0 goes back to the system size."
+            wrapMode: Text.Wrap
+            opacity: 0.7
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
+        Item {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: "Room sensor"
+        }
+
+        CheckBox {
+            id: roomSensorBox
+            text: "Read my WiFi room thermometer every 5 minutes"
+            Kirigami.FormData.label: "Indoors:"
+        }
+
+        Label {
+            text: "Shown in the popup, the hover details and diary entries, and kept month by month in ~/.local/share/atmosphere-widget/room-YEAR-MONTH.csv. For Tuya / Smart Life thermometers; set yours up once by running this in a terminal:\nbash " + Qt.resolvedUrl("../../code/setup-room-sensor.sh").toString().replace(/^file:\/\//, "")
+            wrapMode: Text.WrapAnywhere
             opacity: 0.7
             font.pointSize: Kirigami.Theme.smallFont.pointSize
         }

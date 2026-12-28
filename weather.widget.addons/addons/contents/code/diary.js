@@ -138,6 +138,13 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
         dampText = humidity >= 90 ? "Very high" : humidity >= 80 ? "High" : humidity >= 65 ? "Moderate" : "Low"
     }
 
+    // Indoors, from the room sensor (if there is one)
+    var roomText = ""
+    if (weatherData.roomTemperature !== undefined && isFinite(Number(weatherData.roomTemperature))) {
+        roomText = Number(weatherData.roomTemperature).toFixed(1) + "°C"
+        if (weatherData.roomHumidity !== undefined) roomText += ", humidity " + Math.round(weatherData.roomHumidity) + "%"
+    }
+
     // Build entry based on layout type
     var entry = ""
 
@@ -151,6 +158,7 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
         entry += "Humidity: " + weatherData.humidity + "%\n"
         if (dewPointText) entry += "Dew point: " + dewPointText + "\nDamp-air level: " + dampText + "\n"
         entry += "Pressure: " + weatherData.pressureHpa + " hPa\n"
+        if (roomText) entry += "Room: " + roomText + "\n"
         if (notes && notes.trim() !== "") {
             entry += "\nNotes: " + notes.trim() + "\n"
         }
@@ -162,7 +170,7 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
             entry += " - Weather: " + condition
         }
         entry += "\n"
-        entry += "Temperature: " + weatherData.temperature + "° - Humidity: " + weatherData.humidity + "% - " + (dewPointText ? "Dew point: " + dewPointText + " - Damp-air level: " + dampText + " - " : "") + "Pressure: " + weatherData.pressureHpa + " hPa\n"
+        entry += "Temperature: " + weatherData.temperature + "° - Humidity: " + weatherData.humidity + "% - " + (dewPointText ? "Dew point: " + dewPointText + " - Damp-air level: " + dampText + " - " : "") + "Pressure: " + weatherData.pressureHpa + " hPa" + (roomText ? " - Room: " + roomText : "") + "\n"
         if (notes && notes.trim() !== "") {
             entry += "\nNotes: " + notes.trim() + "\n"
         }
@@ -174,7 +182,7 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
             entry += " - Weather: " + condition
         }
         entry += "\n"
-        entry += "Temperature: " + weatherData.temperature + "° - Humidity: " + weatherData.humidity + "% - " + (dewPointText ? "Dew point: " + dewPointText + " - Damp-air level: " + dampText + " - " : "") + "Pressure: " + weatherData.pressureHpa + " hPa\n"
+        entry += "Temperature: " + weatherData.temperature + "° - Humidity: " + weatherData.humidity + "% - " + (dewPointText ? "Dew point: " + dewPointText + " - Damp-air level: " + dampText + " - " : "") + "Pressure: " + weatherData.pressureHpa + " hPa" + (roomText ? " - Room: " + roomText : "") + "\n"
         if (notes && notes.trim() !== "") {
             entry += "\nNotes: " + notes.trim() + "\n"
         }
@@ -189,6 +197,7 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
         entry += "* Humidity: " + weatherData.humidity + "%\n"
         if (dewPointText) entry += "* Dew point: " + dewPointText + "\n* Damp-air level: " + dampText + "\n"
         entry += "* Pressure: " + weatherData.pressureHpa + " hPa\n"
+        if (roomText) entry += "* Room: " + roomText + "\n"
         if (notes && notes.trim() !== "") {
             entry += "\nNotes: " + notes.trim() + "\n"
         }
@@ -203,6 +212,7 @@ function appendWeather(weatherData, notes, executable, logPath, layoutType) {
         entry += "Humidity: " + weatherData.humidity + "%\n"
         if (dewPointText) entry += "Dew point: " + dewPointText + "\nDamp-air level: " + dampText + "\n"
         entry += "Pressure: " + weatherData.pressureHpa + " hPa\n"
+        if (roomText) entry += "Room: " + roomText + "\n"
         if (notes && notes.trim() !== "") {
             entry += "\nNotes: " + notes.trim() + "\n"
         }

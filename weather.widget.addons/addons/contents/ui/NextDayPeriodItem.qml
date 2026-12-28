@@ -51,9 +51,21 @@ Item {
         font.family: 'weathericons'
         font.pixelSize: defaultFontPixelSize
         text: (iconName > 0) ? IconTools.getIconCode(iconName, currentPlace.providerId, partOfDay) : '\uf07b'
-        visible: ! hidden
+        visible: ! hidden && (colourIcon.name === "" || colourIcon.status === Image.Error)
         width: parent.width / 2
         horizontalAlignment: Text.AlignHCenter
         color: Kirigami.Theme.textColor
+    }
+    Image {
+        id: colourIcon
+        readonly property string name: iconName > 0 ? IconTools.getStyledIcon(plasmoid.configuration.iconStyle, iconName, currentPlace.providerId, partOfDay) : ""
+        source: name
+        visible: ! hidden && name !== ""
+        height: Math.min(parent.width / 2, temperatureText.font.pixelSize * 1.5)
+        width: height
+        sourceSize: Qt.size(64, 64)
+        smooth: true
+        x: parent.width * 0.75 - width / 2
+        anchors.verticalCenter: temperatureText.verticalCenter
     }
 }

@@ -1,4 +1,4 @@
-# KDE Store text - Atmosphere Weather 1.1.0
+# KDE Store text - Atmosphere Weather 1.2.0
 
 ## Widget - category: Plasma 6 Widgets
 
@@ -24,11 +24,11 @@ Optional: python-dbus and python-gobject (hide effects over fullscreen or exclud
 
 Based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik (https://github.com/tully-t/weather-widget-plus). By X-Seti (Mooheda). GPL-2.0-or-later. It has its own id, so it installs alongside Weather Widget Plus.
 
-**Changelog (1.1.0):**
+**Changelog (1.2.0):**
 
-Effects quality setting (Low for small computers, to Ultra) and amounts for leaves, petals, hail and wind-blown bits; rain, snow, hail and wind redone as one GPU particle system - much lighter; a new Doodle (lite) style with simple hand-drawn weather doodles; pooling toggles for rain and snow; effects no longer steal window focus; cloud invert and shadows-only options; the test preview in sections.
+Rain radar at the press of a button, with the last two hours to play back and the next two hours of rain; indoor temperature and humidity from a Tuya / Smart Life WiFi sensor; icon styles (Colorful, Cartoon, Realistic or Basic). Important fixes: plasmashell's memory no longer grows without end, no more constant CPU use with the effects off, no more crash at start on Qt 6.10. OpenWeatherMap places now get the sun and moon right.
 
-**File:** org.mooheda.atmosphere-1.1.0.plasmoid
+**File:** org.mooheda.atmosphere-1.2.0.plasmoid
 
 **Images:** atmosphere-logo-512.png (logo), atmosphere-icon-256.png, plus screenshots (tools/samples.webp, a meteogram capture)
 
@@ -44,4 +44,4 @@ Needs the Atmosphere Weather widget (Plasma 6 Widgets) - add it to a panel or th
 
 By X-Seti (Mooheda). GPL-2.0-or-later.
 
-**File:** org.mooheda.atmosphere.wallpaper-1.1.0.zip
+**File:** org.mooheda.atmosphere.wallpaper-1.2.0.zip

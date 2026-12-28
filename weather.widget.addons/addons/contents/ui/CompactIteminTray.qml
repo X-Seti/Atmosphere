@@ -82,6 +82,7 @@ GridLayout {
 
         PlasmaComponents.Label {
             id: compactWeatherIcon
+            opacity: main.panelPicture === "" || panelImage.status === Image.Error ? 1 : 0      // still sets the size
             visible: plasmoid.configuration.iconVisible
             font {
                 weight: Font.Normal
@@ -113,7 +114,18 @@ GridLayout {
             fast: true
             color: Kirigami.Theme.backgroundColor
             source: compactWeatherIcon
-            visible: iconVisible ? plasmoid.configuration.iconDropShadow : false
+            visible: iconVisible && main.panelPicture === "" ? plasmoid.configuration.iconDropShadow : false
+        }
+
+        Image {
+            id: panelImage
+            anchors.fill: parent
+            source: main.panelPicture
+            visible: plasmoid.configuration.iconVisible && main.panelPicture !== ""
+            fillMode: Image.PreserveAspectFit
+            sourceSize: Qt.size(128, 128)
+            smooth: true
+            mipmap: true
         }
 
     }

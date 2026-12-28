@@ -674,9 +674,23 @@ Item {
                 font.family: 'weathericons'
                 color: iconColourFor(iconName, timePeriod === 1)
                 text: (differenceHours === 1 && textVisible) || index === hourGridModel.count-1 || index === 0 || iconName === '' ? '' : IconTools.getIconCode(iconName, currentPlace.providerId, timePeriod)
-                visible: iconName != "\uf07b"
-                Component.onCompleted: {
-                }
+                visible: iconName != "\uf07b" && (hourIcon.name === "" || hourIcon.status === Image.Error)
+                id: iconGlyph
+            }
+            // the same, as a colour picture (Settings > Appearance > Icon style)
+            Image {
+                id: hourIcon
+                readonly property string name: iconGlyph.text === "" ? ""
+                                               : IconTools.getStyledIcon(plasmoid.configuration.iconStyle, iconName, currentPlace.providerId, timePeriod)
+                source: name
+                visible: name !== ""
+                width: 24; height: 24
+                sourceSize: Qt.size(48, 48)
+                smooth: true
+                z: 999
+                anchors.horizontalCenter: verticalLine.horizontalCenter
+                // stays inside the graph when the temperature is near the top
+                y: Math.max(28, (temperatureYGridCount - (temperature + temperatureIncrementDegrees)) * temperatureIncrementPixels - 3)
             }
         }
 

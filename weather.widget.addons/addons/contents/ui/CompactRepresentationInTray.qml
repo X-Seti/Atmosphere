@@ -38,7 +38,7 @@ Loader {
 
         hoverEnabled: true
 
-        onClicked: {
+        onClicked: (mouse) => {
             dbgprint("CompactRepresentationInTray")
             let t = main.expanded
             if (t) {
@@ -48,8 +48,7 @@ Loader {
 
             }
             if (mouse.button === Qt.MiddleButton) {
-                loadingData.failedAttemptCount = 0
-                main.loadDataFromInternet()
+                main.middleClicked(compactRepresentation)
             } else {
                 main.expanded = !main.expanded
             }

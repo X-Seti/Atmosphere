@@ -13,6 +13,11 @@ ConfigModel {
          source: 'config/ConfigAppearance.qml'
     }
     ConfigCategory {
+        name: i18n("Hover Details")
+        icon: 'dialog-information'
+        source: 'config/ConfigTooltip.qml'
+    }
+    ConfigCategory {
         name: i18n("Layout")
         icon: 'preferences-desktop-theme'
         source: 'config/ConfigLayout.qml'

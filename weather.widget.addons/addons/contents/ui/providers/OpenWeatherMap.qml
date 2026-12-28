@@ -556,6 +556,8 @@ dbgprint2("***************************************************")
         XmlListModelRole { name: "set"; elementName: "city/sun"; attributeName: "set" }
         XmlListModelRole { name: "cityName"; elementName: "city"; attributeName: "name"  }
         XmlListModelRole { name: "timezoneOffset"; elementName: "city/timezone" }
+        XmlListModelRole { name: "lat"; elementName: "city/coord"; attributeName: "lat"  }
+        XmlListModelRole { name: "lon"; elementName: "city/coord"; attributeName: "lon"  }
 
         function get(i) {
             var o = {}
@@ -574,6 +576,11 @@ dbgprint2("***************************************************")
             return
         } else {
             dbgprint("***xmlModelCurrent Done***")
+            if (xmlModelCurrent.count > 0) {
+                var id = String(xmlModelCurrent.source).match(/[?&]id=([0-9]+)/)
+                var c = xmlModelCurrent.get(0)
+                if (id) main.rememberPosition(id[1], c.lat, c.lon)
+            }
         }
     }
 
