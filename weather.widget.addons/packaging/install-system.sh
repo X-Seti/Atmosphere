@@ -59,7 +59,7 @@ copy_tree "$ROOT/addons" "$W"
 
 # ---- the wallpaper -----------------------------------------------------------------------------
 copy_tree "$ROOT/wallpaper-plugin" "$P"
-for f in AtmosphereLayers.qml SkyLayers.qml SkyExtras.qml ChristmasLights.qml LifeLayer.qml DoodleLayer.qml ParticleWeather.qml; do
+for f in AtmosphereLayers.qml SkyLayers.qml SkyExtras.qml ChristmasLights.qml HolidayShapes.qml holidayShapes.js LifeLayer.qml DoodleLayer.qml ParticleWeather.qml; do
     install -Dm644 "$ROOT/addons/contents/ui/gui/$f" "$P/contents/ui/gui/$f"
 done
 for d in rain sky ice doodle; do

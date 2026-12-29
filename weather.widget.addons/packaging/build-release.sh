@@ -45,7 +45,7 @@ P="$STAGE/wallpaper"
 mkdir -p "$P"
 rsync -a "${DEV_EXCLUDES[@]}" "$WP_SRC/" "$P/"
 mkdir -p "$P/contents/ui/gui" "$P/contents/ui/effects"
-cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$SHARED_UI/gui/SkyExtras.qml" "$SHARED_UI/gui/ChristmasLights.qml" \
+cp "$SHARED_UI/gui/AtmosphereLayers.qml" "$SHARED_UI/gui/SkyLayers.qml" "$SHARED_UI/gui/SkyExtras.qml" "$SHARED_UI/gui/ChristmasLights.qml" "$SHARED_UI/gui/HolidayShapes.qml" "$SHARED_UI/gui/holidayShapes.js" \
    "$SHARED_UI/gui/LifeLayer.qml" "$SHARED_UI/gui/DoodleLayer.qml" "$SHARED_UI/gui/ParticleWeather.qml" "$P/contents/ui/gui/"
 rsync -a "${DEV_EXCLUDES[@]}" "$SHARED_UI/effects/rain" "$SHARED_UI/effects/sky" "$SHARED_UI/effects/ice" "$SHARED_UI/effects/doodle" "$P/contents/ui/effects/"
 

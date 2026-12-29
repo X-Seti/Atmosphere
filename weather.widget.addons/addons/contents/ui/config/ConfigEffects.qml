@@ -44,8 +44,6 @@ KCM.SimpleKCM {
     property alias cfg_birdsEnabled: birdsEnabledBox.checked
     property alias cfg_batsEnabled: batsEnabledBox.checked
     property alias cfg_insectsEnabled: insectsEnabledBox.checked
-    property alias cfg_fireworksEnabled: fireworksEnabledBox.checked
-    property alias cfg_holidayEnabled: holidayEnabledBox.checked
     property alias cfg_idleWetEnabled: idleWetBox.checked
     property alias cfg_idleWetMinutes: idleWetMinutesBox.value
     property alias cfg_idleSeeThrough: idleSeeThroughBox.checked
@@ -90,17 +88,10 @@ KCM.SimpleKCM {
     property int cfg_skyTop
     property int cfg_sunSize
     property int cfg_moonSize
-    property string cfg_lightsPattern: "twinkle"
-    property string cfg_lightsStyle: "small"
-    property string cfg_lightsColours: "multi"
-    property int cfg_lightsSize
-    property int cfg_lightsCount
-    property int cfg_lightsEvery
-    property alias cfg_lightsPanelWidth: lightsPanelWidthBox.checked
     property int cfg_starSize
     property int cfg_starTwinkle
     property int cfg_slowEvery
-    property int cfg_cloudEvery
+    property int cfg_cloudSpeed
     property string cfg_cloudColour: "natural"
     property int cfg_fireflyCount
     property alias cfg_windGustsEnabled: windGustsBox.checked
@@ -166,7 +157,7 @@ KCM.SimpleKCM {
             columnSpacing: 0
             Repeater {
                 model: ["General", "Rain && glass", "Snow && ice", "Sun && moon", "Night sky",
-                        "Clouds && fog", "Storms", "Wildlife && seasons", "Holidays", "Wallpapers && alerts"]
+                        "Clouds && fog", "Storms", "Wildlife && seasons", "Wallpapers && alerts"]
                 TabButton {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1           // equal widths across the row
@@ -934,17 +925,17 @@ KCM.SimpleKCM {
         }
 
         RowLayout {
-            Kirigami.FormData.label: "Clouds move:"
+            Kirigami.FormData.label: "Cloud speed:"
             enabled: weatherEffectsCheckBox.checked
             Slider {
-                id: cloudEverySlider
-                from: 250; to: 8000; stepSize: 250
-                value: cfg_cloudEvery
-                onMoved: cfg_cloudEvery = value
+                id: cloudSpeedSlider
+                from: 25; to: 400; stepSize: 25
+                value: cfg_cloudSpeed
+                onMoved: cfg_cloudSpeed = value
                 Layout.minimumWidth: Kirigami.Units.gridUnit * 12
             }
-            Label { text: "every " + (cloudEverySlider.value / 1000) + " s"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
-            Label { text: "faster is smoother, slower is lighter on the computer"; opacity: 0.6 }
+            Label { text: cloudSpeedSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
+            Label { text: "the wind sets how fast; this makes it faster or slower"; opacity: 0.6 }
         }
 
         RowLayout {
@@ -1587,149 +1578,9 @@ KCM.SimpleKCM {
     }
 
     Kirigami.FormLayout {
-        // ---- Holidays ----
-        Layout.fillWidth: true
-        visible: effectTabs.currentIndex === 8
-
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: "Celebrations"
-        }
-
-        CheckBox {
-            id: fireworksEnabledBox
-            text: "Fireworks on Bonfire Night, New Year, July 4th (US), Canada Day (CA)"
-            Kirigami.FormData.label: "Fireworks:"
-            enabled: weatherEffectsCheckBox.checked
-        }
-
-        CheckBox {
-            id: holidayEnabledBox
-            text: "Halloween evening glow; Christmas fairy lights and a sleigh on Christmas Eve"
-            Kirigami.FormData.label: "Holidays:"
-            enabled: weatherEffectsCheckBox.checked
-        }
-
-        Item {
-            Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: "Christmas lights"
-        }
-
-        ComboBox {
-            id: lightsPatternCombo
-            Kirigami.FormData.label: "Pattern:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { text: "Twinkle", value: "twinkle" },
-                { text: "Chase: one in three lit, moving along", value: "chase" },
-                { text: "Colour chase: the colours move along", value: "colourchase" },
-                { text: "Alternate: every other one", value: "alternate" },
-                { text: "Wave of brightness", value: "wave" },
-                { text: "Sparkle: a few at random", value: "sparkle" },
-                { text: "All together, changing colour", value: "together" },
-                { text: "Steady", value: "steady" }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, model.findIndex(m => m.value === cfg_lightsPattern))
-            onActivated: cfg_lightsPattern = currentValue
-        }
-
-        ComboBox {
-            id: lightsStyleCombo
-            Kirigami.FormData.label: "Bulbs:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { text: "Small bulbs", value: "small" },
-                { text: "Classic pointed bulbs", value: "classic" },
-                { text: "Round globes", value: "globe" },
-                { text: "Stars", value: "star" },
-                { text: "Icicles", value: "icicle" },
-                { text: "Tiny fairy lights", value: "mini" }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, model.findIndex(m => m.value === cfg_lightsStyle))
-            onActivated: cfg_lightsStyle = currentValue
-        }
-
-        ComboBox {
-            id: lightsColoursCombo
-            Kirigami.FormData.label: "Colours:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-            textRole: "text"
-            valueRole: "value"
-            model: [
-                { text: "Mixed", value: "multi" },
-                { text: "Warm white", value: "warm" },
-                { text: "Cool white and pale blue", value: "cool" },
-                { text: "Red and green", value: "redgreen" },
-                { text: "Red and white", value: "candy" },
-                { text: "Ice: blue and white", value: "ice" }
-            ]
-            Component.onCompleted: currentIndex = Math.max(0, model.findIndex(m => m.value === cfg_lightsColours))
-            onActivated: cfg_lightsColours = currentValue
-        }
-
-        RowLayout {
-            Kirigami.FormData.label: "Bulb size:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-            Slider {
-                id: lightsSizeSlider
-                from: 50; to: 300; stepSize: 10
-                value: cfg_lightsSize
-                onMoved: cfg_lightsSize = value
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-            }
-            Label { text: lightsSizeSlider.value + "%"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
-            Label { text: ""; opacity: 0.6 }
-        }
-
-        RowLayout {
-            Kirigami.FormData.label: "How many:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-            Slider {
-                id: lightsCountSlider
-                from: 10; to: 150; stepSize: 5
-                value: cfg_lightsCount
-                onMoved: cfg_lightsCount = value
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-            }
-            Label { text: lightsCountSlider.value + " bulbs"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
-            Label { text: ""; opacity: 0.6 }
-        }
-
-        RowLayout {
-            Kirigami.FormData.label: "Change:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-            Slider {
-                id: lightsEverySlider
-                from: 250; to: 4000; stepSize: 250
-                value: cfg_lightsEvery
-                onMoved: cfg_lightsEvery = value
-                Layout.minimumWidth: Kirigami.Units.gridUnit * 12
-            }
-            Label { text: "every " + (lightsEverySlider.value / 1000) + " s"; Layout.minimumWidth: Kirigami.Units.gridUnit * 5 }
-            Label { text: "slower is lighter on the computer"; opacity: 0.6 }
-        }
-
-        CheckBox {
-            id: lightsPanelWidthBox
-            text: "Only as wide as the panel"
-            Kirigami.FormData.label: "Width:"
-            enabled: weatherEffectsCheckBox.checked && holidayEnabledBox.checked
-        }
-
-        Label {
-            text: "To see them at any time of year, choose the Christmas test on the General tab."
-            opacity: 0.7
-        }
-    }
-
-    Kirigami.FormLayout {
         // ---- Wallpapers & alerts ----
         Layout.fillWidth: true
-        visible: effectTabs.currentIndex === 9
+        visible: effectTabs.currentIndex === 8
 
         // not an Item: the layout ignores it (the page holds one content item)
         FileDialog {

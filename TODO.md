@@ -103,7 +103,7 @@ country by country, matched to the exact place (`code/warnings.js`, `ui/gui/Warn
   drizzle variants) - upstream TODOs.
 - [ ] `tools/daily_logger.py` back-fill is hard-coded to one location; read it from the widget config.
 
-- [ ] More seasonal holidays: Chinese New Year (lanterns, lights, fireworks), then others.
+- [x] More seasonal holidays: Chinese New Year (lanterns, lights, fireworks), then others.
 - [x] Separate applet: light switch - now its own project, `plasma-smartlife` (SmartLife Controller).
 
 ## Done

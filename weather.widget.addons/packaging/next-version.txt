@@ -1,7 +1,5 @@
-Weather maps beside the rain radar: pressure, cloud, temperature, snow, storm risk, jet stream, waves, tides and sea temperature
-The radar's forecast plays on for up to 24 hours, and the maps up to 72, from a choice of forecast models
-Now view: a station plot explained part by part, a barograph, a tide curve, and how sure the forecast is
-Official weather warnings for your place: UK, USA and Canada
-My forecast: guess tomorrow's weather and see how you did
-Christmas light patterns, bulbs and colours; star size
-Far fewer screen redraws: slow effects have their own update rates
+Seasonal Holidays: ten to pick from, and your own dates
+Lit-up shapes in 17 styles, a string of lights for each holiday, and your own pictures
+Slower clouds, set by the wind
+Fixed: rain, puddles and snow drawn over the window in use
+No effects drawn behind a full-size window: far less work in rain

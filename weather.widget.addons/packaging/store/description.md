@@ -1,4 +1,4 @@
-# KDE Store text - Atmosphere Weather 1.3.0
+# KDE Store text - Atmosphere Weather 1.3.2
 
 ## Widget - category: Plasma 6 Widgets
 
@@ -26,11 +26,11 @@ Optional: python-dbus and python-gobject (hide effects over fullscreen or exclud
 
 Based on Weather Widget Plus by Tully Turk, Kate Buckley and Martin Kotelnik (https://github.com/tully-t/weather-widget-plus). By X-Seti (Mooheda). GPL-2.0-or-later. It has its own id, so it installs alongside Weather Widget Plus.
 
-**Changelog (1.3.0):**
+**Changelog (1.3.2):**
 
-Weather maps to play and point at: pressure, cloud, temperature, snow, storm risk, jet stream, waves, tides and sea temperature, from a choice of forecasts. A Now view with a weather-station plot explained part by part, a tide curve and how sure the forecast is. Official warnings for your place (UK, USA, Canada). Guess tomorrow's weather and be marked. Christmas light patterns, star size, and far less work for your computer.
+Seasonal Holidays: lit-up shapes and strings of lights for ten holidays and your own dates, in 17 styles or your own pictures. Slower clouds, no rain over the window you're using, and far less work behind windows. Also since 1.2.0: weather maps to play and point at: pressure, cloud, temperature, snow, storm risk, jet stream, waves, tides and sea temperature, from a choice of forecasts. A Now view with a weather-station plot explained part by part, a tide curve and how sure the forecast is. Official warnings for your place (UK, USA, Canada). Guess tomorrow's weather and be marked. Christmas light patterns, star size, and far less work for your computer.
 
-**File:** org.mooheda.atmosphere-1.3.0.plasmoid
+**File:** org.mooheda.atmosphere-1.3.2.plasmoid
 
 **Images:** atmosphere-logo-512.png (logo), atmosphere-icon-256.png, plus screenshots (tools/samples.webp, a meteogram capture)
 
@@ -46,4 +46,4 @@ Needs the Atmosphere Weather widget (Plasma 6 Widgets) - add it to a panel or th
 
 By X-Seti (Mooheda). GPL-2.0-or-later.
 
-**File:** org.mooheda.atmosphere.wallpaper-1.3.0.zip
+**File:** org.mooheda.atmosphere.wallpaper-1.3.2.zip

@@ -30,6 +30,7 @@ import "../code/config-utils.js" as ConfigUtils
 import "../code/icons.js" as IconTools
 import "../code/unit-utils.js" as UnitUtils
 import "../code/weatherMapping.js" as WeatherMap
+import "../code/holidays.js" as Holidays
 import "../code/timezoneData.js" as TZ
 import "../code/diary.js" as Diary
 import "../code/dailyState.js" as State
@@ -829,7 +830,30 @@ PlasmoidItem {
     }
     property var effectNow: { weatherTick; return currentEffectInfo() }
 
-    function testIs(list) { return list.indexOf(testEffectMode) >= 0 }
+    function testIs(list) { return list.indexOf(testEffectMode) >= 0 || (holidayTest && list.indexOf("christmas") >= 0) }
+    // Seasonal Holidays, style "My own pictures": what is in ~/.local/share/atmosphere/holidays
+    readonly property bool ownHolidayStyle: plasmoid.configuration.holidayStyle === "own"
+    property var holidayPictures: ({})
+    property int holidayReads: 0
+    Plasma5Support.DataSource {
+        id: holidayIO
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName)
+            var p = Holidays.readPictures(data["stdout"])
+            if (JSON.stringify(p) !== JSON.stringify(main.holidayPictures)) { main.holidayPictures = p; main.weatherUpdated() }
+        }
+    }
+    Timer {
+        interval: 30000; repeat: true; triggeredOnStart: true
+        running: main.ownHolidayStyle && weatherEffectsOn && cfgOn("holidayEnabled")
+        onTriggered: {
+            main.holidayReads = main.holidayReads % 8 + 1        // the same command twice would give the old answer
+            holidayIO.connectSource("sh '" + Qt.resolvedUrl("../code/holiday-folder.sh").toString().replace(/^file:\/\//, "") + "' list # atmosphere-holidays " + main.holidayReads)
+        }
+    }
+    readonly property bool holidayTest: testEffectMode.indexOf("holiday:") === 0          // previews show at night, like Christmas
     property bool isRaining: testIs(["rain", "thunder", "warning", "idle", "hail", "sleet", "freezing"]) || (testEffectMode === "none" && effectNow.kind === "rain")
     property bool isSnowing: testIs(["snow", "icicles", "windy"]) || (testEffectMode === "none" && effectNow.kind === "snow")
     property bool isClearSky: testIs(["clear", "sunrise", "sunset", "moon", "summernight", "spring"])
@@ -1338,6 +1362,13 @@ PlasmoidItem {
         o.sleet = e.sleet === true
         o.freezing = e.freezing === true || (e.kind === "rain" && temp <= 0)
         o.events = WeatherMap.calendarEvents(now, leafRegion())
+        // Seasonal Holidays: the ones you picked, and your own dates
+        var picked = String(plasmoid.configuration.holidaysPicked === undefined ? "christmas,halloween" : plasmoid.configuration.holidaysPicked).split(",")
+        var hopt = { eidShift: cfgNum("holidayEidShift", 0), own: plasmoid.configuration.holidayOwn || "[]" }
+        o.events.christmas = o.events.christmas && picked.indexOf("christmas") >= 0
+        o.events.santa = o.events.santa && picked.indexOf("christmas") >= 0
+        o.events.halloween = o.events.halloween && picked.indexOf("halloween") >= 0
+        o.events.decor = Holidays.decor(now, picked, hopt)
         var sa = ast.sun.alt, wetNow = e.kind !== "none", am = now.getHours() < 12
         o.life = {
             birds: !wetNow && sa > -4 && sa < 10 && wind < 14,
@@ -1403,7 +1434,16 @@ PlasmoidItem {
         else if (m === "halloween") { o.events.halloween = true; o.life.bats = true; o.season = "autumn" }
         else if (m === "christmas") { o.events.christmas = true; o.events.santa = true; o.cloudiness = 0
                                       if (o.moon.alt < 15) { o.moon.alt = 35; o.moon.x = 0.4 } }
-        else if (m === "solareclipse") { o.solarEclipse = { cover: 0.86, ratio: 1.03, angle: 60, sep: 0.15 }
+        if (main.holidayTest || m === "christmas" || m === "halloween") {
+            var hid = main.holidayTest ? m.slice(8) : m
+            o.events.decor = Holidays.preview(hid, now, hopt)
+            if (hid === "christmas") o.events.christmas = true
+            if (hid === "halloween") { o.events.halloween = true; o.season = "autumn" }
+            o.cloudiness = 0
+        }
+        if (main.ownHolidayStyle) Holidays.addPictures(o.events.decor, main.holidayPictures)
+        if (o.events.decor && o.events.decor.fireworks > o.events.fireworks) { o.events.fireworks = o.events.decor.fireworks; o.events.occasion = o.events.decor.name }
+        if (m === "solareclipse") { o.solarEclipse = { cover: 0.86, ratio: 1.03, angle: 60, sep: 0.15 }
                                          o.sun = { x: 0.5, alt: 35, az: 180 }; o.cloudiness = 5 }
         else if (m === "lunareclipse") { o.lunarEclipse = { type: "total", umbra: 1, dim: 0.2, side: 1 }; o.cloudiness = 0
                                          if (o.moon.alt < 15) { o.moon.alt = 35; o.moon.x = 0.4 } }
@@ -1418,7 +1458,7 @@ PlasmoidItem {
             cloudsOn: cfgOn("cloudsEnabled"),
             skyHorizon: cfgNum("skyHorizon", 70) / 100, skyTop: Math.min(cfgNum("skyTop", 8), cfgNum("skyHorizon", 70) - 15) / 100,
             sunScale: cfgNum("sunSize", 100) / 100, moonScale: cfgNum("moonSize", 100) / 100, starScale: cfgNum("starSize", 100) / 100,
-            starEvery: cfgNum("starTwinkle", 500) / 1000, cloudEvery: cfgNum("cloudEvery", 4000) / 1000, slowEvery: cfgNum("slowEvery", 1000) / 1000,
+            starEvery: cfgNum("starTwinkle", 500) / 1000, cloudSpeed: cfgNum("cloudSpeed", 100) / 100, slowEvery: cfgNum("slowEvery", 1000) / 1000,
             // the "depth" test shows it at full strength whatever the setting
             depthOn: plasmoid.configuration.depthEnabled === true || m === "depth", depthAmount: m === "depth" ? 1 : cfgNum("depthAmount", 70) / 100,
             // strengths and amounts (1 = normal)
@@ -1448,6 +1488,10 @@ PlasmoidItem {
             lightsColours: plasmoid.configuration.lightsColours || "multi", lightsSize: cfgNum("lightsSize", 100) / 100,
             lightsCount: cfgNum("lightsCount", 60), lightsEvery: cfgNum("lightsEvery", 1000) / 1000,
             lightsPanelWidth: plasmoid.configuration.lightsPanelWidth === true,
+            holidayString: cfgOn("holidayString"), holidayHanging: cfgOn("holidayHanging"), holidayFalling: cfgOn("holidayFalling"), holidayOutline: cfgOn("holidayOutline"),
+            holidayColours: plasmoid.configuration.holidayColours || "holiday",
+            holidayStyle: plasmoid.configuration.holidayStyle || "colour",
+            holidaySize: cfgNum("holidaySize", 100) / 100, holidayCount: cfgNum("holidayCount", 9),
             musicOn: cfgOn("musicReactEnabled"), shadowsOn: cfgOn("windowShadowsEnabled"),
             windGustsOn: cfgOn("windGustsEnabled"),
             testing: m !== "none",

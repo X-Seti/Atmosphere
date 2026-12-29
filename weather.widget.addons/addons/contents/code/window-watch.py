@@ -24,6 +24,8 @@
 import json
 import os
 import signal
+import socket
+import struct
 import sys
 import tempfile
 import time
@@ -241,6 +243,77 @@ def session_idle_ms(bus):
     return None
 
 
+class InputWatch:
+    """Asks the compositor itself (Wayland ext_idle_notify) when the mouse or keyboard was last used.
+    Spoken straight over the socket: three small requests, so no extra package is needed.
+    Only says that something was used, never which key."""
+    IDLE_AFTER = 1000                      # ms without input before "idled" is sent
+
+    def __init__(self, on_input):
+        self.on_input, self.ok, self.active = on_input, False, False
+        self.buf, self.seat, self.notifier = b"", None, None
+        disp = os.environ.get("WAYLAND_DISPLAY")
+        if not disp:
+            return
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(2)
+        try:
+            self.sock.connect(disp if disp.startswith("/") else os.path.join(RUNTIME, disp))
+            self.send(1, 1, struct.pack("<I", 2))             # wl_display.get_registry -> object 2
+            self.send(1, 0, struct.pack("<I", 3))             # wl_display.sync -> object 3
+        except OSError:
+            return
+        GLib.io_add_watch(self.sock.fileno(), GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, self.read)
+
+    def send(self, obj, op, body):
+        self.sock.sendall(struct.pack("<II", obj, (8 + len(body)) << 16 | op) + body)
+
+    def bind(self, name, iface, version, new):
+        t = iface.encode() + b"\0"
+        self.send(2, 0, struct.pack("<II", name, len(t)) + t + b"\0" * (-len(t) % 4) + struct.pack("<II", version, new))
+
+    def read(self, _fd, cond):
+        try:
+            data = self.sock.recv(65536) if cond & GLib.IO_IN else b""
+        except OSError:
+            data = b""
+        if not data:
+            self.ok = False                # compositor gone: fall back to the mouse alone
+            return False
+        self.buf += data
+        while len(self.buf) >= 8:
+            obj, word = struct.unpack_from("<II", self.buf)
+            size, op = word >> 16, word & 0xffff
+            if size < 8 or len(self.buf) < size:
+                break
+            body, self.buf = self.buf[8:size], self.buf[size:]
+            try:
+                self.event(obj, op, body)
+            except (OSError, struct.error):
+                self.ok = False
+                return False
+        return True
+
+    def event(self, obj, op, body):
+        if obj == 1 and op == 0:                              # wl_display.error
+            self.ok = False
+        elif obj == 2 and op == 0:                            # registry: something the compositor offers
+            name, n = struct.unpack_from("<II", body)
+            iface = body[8:8 + n - 1].decode()
+            if iface == "wl_seat" and self.seat is None:
+                self.seat = name
+            elif iface == "ext_idle_notifier_v1":
+                self.notifier = name
+        elif obj == 3 and self.seat is not None and self.notifier is not None:      # whole list seen
+            self.bind(self.seat, "wl_seat", 1, 4)
+            self.bind(self.notifier, "ext_idle_notifier_v1", 1, 5)
+            self.send(5, 1, struct.pack("<III", 6, self.IDLE_AFTER, 4))              # get_idle_notification
+            self.ok = self.active = True
+        elif obj == 6:
+            self.active = op == 1                             # 0 idled, 1 resumed
+            self.on_input()
+
+
 def inhibited(bus):
     """something (video, presentation, call) is keeping the screen awake"""
     try:
@@ -340,10 +413,16 @@ def main():
             last = time.time() - ms / 1000.0
             if last > idle["activity"] + 0.5:
                 write_idle(activity=last)
+        if inputs.ok:
+            idle["keys"] = True
+            if inputs.active:                       # in use this very second (typing too)
+                write_idle(activity=time.time())
         inh = inhibited(bus)
         if inh != idle["inhibited"]:
             write_idle(inhibited=inh)
         return True
+
+    inputs = InputWatch(lambda: write_idle(activity=time.time()) if inputs.active else None)
 
     # GLib's own signal handling: Python handlers wouldn't run while the loop waits
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, stop)

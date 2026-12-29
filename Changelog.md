@@ -9,6 +9,25 @@ A summary of each release. The full, detailed log is in
 [GitHub Releases](https://github.com/X-Seti/Atmosphere/releases) and in
 [weather.widget.addons/dist/](weather.widget.addons/dist/).
 
+## 1.3.2 - 2026-12-29
+- **Seasonal Holidays**, a settings page of its own: pick Christmas, Chinese New Year, Valentine's Day, St Patrick's Day,
+  Holi, Easter, Eid, Halloween, Diwali and Hanukkah, and add your own dates such as birthdays. Each has a Preview button.
+- **Lit-up shapes** hang from the top of the screen with little lights round their edges, and a few drift down every few
+  minutes. 17 styles: full colour, neon, gold, silver, rose gold, ice, stained glass, paper, gingerbread, candy, crystal,
+  doodle, outline, stitched, sci-fi hologram, arcade pixels, and lights only.
+- **Your own pictures:** a folder for each holiday in `~/.local/share/atmosphere/holidays`, with examples to start from.
+  PNG, SVG or WebP; the little lights find the edges by themselves. Updates never touch it.
+- **A string of lights for each holiday:** red lanterns, marigolds, crescents, hearts, pumpkins ... Light colours can run
+  round the rainbow or change together, with Retro (blue, red, orange, yellow, green, purple), RGB and plain warm white.
+- **Slower clouds:** the wind sets how fast they drift and how often they are redrawn: rarely when it's calm, more often
+  in a gale. A cloud speed setting (Desktop Effects > Clouds & fog) takes the place of "Clouds move every".
+- **Fixed: rain and snow over the window in use.** Drips splash on the first window they meet, and puddles, splashes and
+  snow no longer lie along the bottom of a window that reaches it. The "wet screen" when the computer is left alone
+  notices the keyboard as well as the mouse.
+- **Much lighter behind windows:** the wallpaper draws no effects while a full-size window hides it. In rain on an
+  Orange Pi 5 the panel went from more than a whole processor core to about 4% of one.
+- Christmas lights and fireworks settings moved from Desktop Effects to Seasonal Holidays.
+
 ## 1.3.0 - 2026-12-28
 - **Rain radar:** the forecast is on the same timeline as the radar and plays on from "now", with rain
   drawn on the map. Choose the next 2, 6, 12 or 24 hours beside the play button, or in Settings > Meteogram.

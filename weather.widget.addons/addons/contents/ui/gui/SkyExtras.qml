@@ -49,27 +49,30 @@ Item {
     property real time: 0
     property real step: 0.08             // seconds since the last tick
     // Aurora, the rainbow, heat shimmer, steam and the Christmas lights share one slow clock (setting: once a
-    // second), clouds have their own (every 4 seconds): each change redraws the whole desktop. Only rain, hail,
+    // second), clouds have their own (set by the wind): each change redraws the whole desktop. Only rain, hail,
     // snow, leaves, petals, butterflies and bees move at full speed.
     Timer {
         interval: Math.max(40, sx.num("slowEvery", 1) * 1000)
         running: sx.visible && (shimmer.visible || aurora.visible || rainbow.visible || steam.count > 0
-                                || (lights.visible && lights.shared && lights.pattern !== "steady"))
+                                || (lights.needed && lights.shared && lights.moves))
         repeat: true
         onTriggered: {
             sx.step = interval / 1000
             sx.time = (sx.time + sx.step) % 36000              // wraps every 10 hours
-            if (lights.visible && lights.shared) lights.step()
+            if (lights.needed && lights.shared) lights.step()
         }
     }
     Timer {
-        interval: Math.max(40, sx.num("cloudEvery", 4) * 1000)
+        // the stronger the wind, the faster they go and the more often they are redrawn: always about 2.5
+        // pixels at a time, so slow clouds cost next to nothing and fast ones don't jump
+        readonly property real pixels: (0.6 + sx.windSpeed * 0.35) * sx.num("cloudSpeed", 1)          // a second
+        interval: Math.max(100, Math.min(8000, 2500 / Math.max(0.1, pixels)))
         running: sx.visible && clouds.visible
         repeat: true
         onTriggered: {
             // clouds drift with the wind; the faster layer is the lower, nearer one. The noise
             // repeats every 1.0, so wrapping keeps the numbers small (no precision jitter after days)
-            var v = (0.004 + sx.windSpeed * 0.0011) * interval / 1000 * (sx.windX >= 0 ? -1 : 1)
+            var v = pixels / 3600 * interval / 1000 * (sx.windX >= 0 ? -1 : 1)
             function wrap(t) { return t - Math.floor(t) }
             clouds.d1 = Qt.point(wrap(clouds.d1.x + v), wrap(clouds.d1.y + v * 0.08))
             clouds.d2 = Qt.point(wrap(clouds.d2.x + v * 1.45), wrap(clouds.d2.y + v * 0.12))
@@ -494,10 +497,29 @@ Item {
         width: fit ? Math.min(sx.width - x, sx.ex.panelWidth) : sx.width
         y: sx.ex.topPanel > 0 && sx.ex.topPanelScreen === Screen.name ? sx.ex.topPanel : 0
         height: 100
-        visible: !!(sx.on("holidayOn") && sx.ex.events && sx.ex.events.christmas === true)
+        visible: !!(sx.on("holidayOn") && sx.on("holidayString") && holidayShapes.decor)
+        own: holidayShapes.decor ? holidayShapes.decor.string : null
         sw: sx.sw
         nightDepth: sx.nightDepth
         slowEvery: sx.num("slowEvery", 1)
+        alsoUsed: holidayShapes.visible && holidayShapes.hanging && (holidayShapes.lit || holidayShapes.coloursMove)
+        coloursMove: holidayShapes.coloursMove
+    }
+    // Seasonal Holidays: lit-up shapes on strings, and a few drifting down now and then
+    HolidayShapes {
+        id: holidayShapes
+        anchors.fill: parent
+        visible: !!(sx.on("holidayOn") && decor)
+        // compared as text: the weather is read again every 2 seconds, and the same shapes shouldn't be made anew
+        readonly property string decorText: JSON.stringify((sx.ex.events && sx.ex.events.decor) || null)
+        decor: JSON.parse(decorText)
+        sw: sx.sw
+        lamps: lights
+        nightDepth: sx.nightDepth
+        startX: lights.x; span: lights.width; startY: lights.y
+        below: lights.visible
+        belowBig: lights.big
+        testing: sx.sw.testing === true
     }
     Canvas {
         id: sleigh

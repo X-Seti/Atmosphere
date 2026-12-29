@@ -121,6 +121,24 @@ Item {
     // the screen bottom, or a bottom panel standing in for it
     function isFloor(key) { return key === "floor" || key.indexOf("p:") === 0 }
 
+    // the stretches of the screen bottom (or a bottom panel) with no window standing on them: snow and
+    // puddles there would lie over the window you're using
+    function uncovered(x1, x2, y) {
+        var parts = [[x1, x2]]
+        for (var j = 0; j < windows.length && parts.length; j++) {
+            var a = windows[j], next = []
+            if (a.y > y - 6 || a.y + a.h < y - 6) continue
+            for (var n = 0; n < parts.length; n++) {
+                var s = parts[n]
+                if (a.x >= s[1] || a.x + a.w <= s[0]) { next.push(s); continue }
+                if (a.x > s[0]) next.push([s[0], a.x])
+                if (a.x + a.w < s[1]) next.push([a.x + a.w, s[1]])
+            }
+            parts = next
+        }
+        return parts.filter(function (s) { return s[1] - s[0] >= col * 3 })
+    }
+
     function surfaces() {
         var out = []
         var W = caps.width, H = caps.height
@@ -149,10 +167,11 @@ Item {
             var p = panels[i]
             if (p[1] < H / 2 || p[2] < p[3]) continue              // only panels along the bottom
             bottomPanel = true
-            out.push({ key: "p:" + i, ox: p[0], x1: Math.max(0, p[0]), x2: Math.min(W, p[0] + p[2]), y: p[1], w: p[2], max: 18 })
+            uncovered(Math.max(0, p[0]), Math.min(W, p[0] + p[2]), p[1]).forEach(function (s) {
+                out.push({ key: "p:" + i, ox: p[0], x1: s[0], x2: s[1], y: p[1], w: p[2], max: 18 }) })
         }
         if (!bottomPanel)
-            out.push({ key: "floor", ox: 0, x1: 0, x2: W, y: H, w: W, max: 26 })
+            uncovered(0, W, H).forEach(function (s) { out.push({ key: "floor", ox: 0, x1: s[0], x2: s[1], y: H, w: W, max: 26 }) })
         return out
     }
 
@@ -183,9 +202,23 @@ Item {
         for (i = 0; i < panels.length; i++) {
             var p = panels[i]
             if (p[1] > H / 2 || p[2] < p[3]) continue                 // only panels along the top
-            out.push({ key: "p:" + i, ox: p[0], x1: Math.max(0, p[0]), x2: Math.min(W, p[0] + p[2]), y: p[1] + p[3], w: p[2] })
+            var px1 = Math.max(0, p[0]), px2 = Math.min(W, p[0] + p[2]), py = p[1] + p[3], covered = false
+            for (j = 0; j < windows.length && !covered; j++) {     // a window right under the panel: nothing hangs over it
+                a = windows[j]
+                covered = a.y < py + 40 && a.y + a.h > py + 4 && a.x < px2 && a.x + a.w > px1
+            }
+            if (!covered) out.push({ key: "p:" + i, ox: p[0], x1: px1, x2: px2, y: py, w: p[2] })
         }
         return out
+    }
+
+    // is this spot on a window? "own" is the edge the water hangs from, which doesn't count
+    function onWindow(x, y, own) {
+        for (var i = 0; i < windows.length; i++) {
+            var w = windows[i]
+            if (own !== "w:" + w.id && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h) return true
+        }
+        return false
     }
 
     function pileFor(s) {
@@ -293,7 +326,7 @@ Item {
                 if (freezing) c2.len = Math.min(c2.max, c2.len + 0.012 * iceSpeed * (0.5 + Math.random()))
                 else if (c2.len > 0) {
                     c2.len = Math.max(0, c2.len - 0.02 * iceSpeed)
-                    if (dripsOn && Math.random() < 0.02 * iceSpeed) dropFrom(xa, ic.y + c2.len)
+                    if (dripsOn && Math.random() < 0.02 * iceSpeed) dropFrom(xa, ic.y + c2.len, e.key)
                 }
                 if (c2.len > 0.3) any = true
             }
@@ -321,14 +354,15 @@ Item {
                 var f = floors[i], pl = puddles[f.key]
                 if (!pl && raining) {
                     pl = []
-                    var span = f.x2 - f.x1, count = Math.max(2, Math.round(span / 380))
+                    var span = f.w, count = Math.max(2, Math.round(span / 380))        // along all of it, whatever stands there now
                     for (var u = 0; u < count; u++)
-                        pl.push({ cx: f.x1 + span * (u + 0.2 + Math.random() * 0.6) / count, w: 0, max: 60 + Math.random() * 170 })
+                        pl.push({ cx: f.ox + span * (u + 0.2 + Math.random() * 0.6) / count, w: 0, max: 60 + Math.random() * 170 })
                     puddles[f.key] = pl
                 }
                 if (!pl) continue
                 for (u = 0; u < pl.length; u++) {
                     var pd = pl[u]
+                    if (pd.cx < f.x1 || pd.cx > f.x2) continue          // a window stands there
                     if (raining) pd.w = Math.min(pd.max, pd.w + 0.15 * iceSpeed * (0.5 + intensity))
                     else pd.w = Math.max(0, pd.w - 0.06 * iceSpeed)          // dries in ~20-40 min
                     if (pd.w > 1) any = true
@@ -342,8 +376,10 @@ Item {
         if (dripsOn && raining) {
             for (i = 0; i < be.length; i++) {
                 var ed = be[i]
-                if (Math.random() < (0.15 + intensity * 0.5) * (ed.x2 - ed.x1) / 600)
-                    beads.append({ x: ed.x1 + Math.random() * (ed.x2 - ed.x1), y: ed.y, r: 0.6, edge: ed.key })
+                if (Math.random() < (0.15 + intensity * 0.5) * (ed.x2 - ed.x1) / 600) {
+                    var bx = ed.x1 + Math.random() * (ed.x2 - ed.x1)
+                    if (!onWindow(bx, ed.y + 6, ed.key)) beads.append({ x: bx, y: ed.y, r: 0.6, edge: ed.key })
+                }
             }
         }
         if (beads.count || drops.count || ripples.count) { any = true; waterTimer.start() }
@@ -369,9 +405,9 @@ Item {
     }
 
     ListModel { id: beads }      // { x, y, r, edge }
-    ListModel { id: drops }      // { x, y, vy }
+    ListModel { id: drops }      // { x, y, vy, own }
     ListModel { id: ripples }    // { x, y, r, a }
-    function dropFrom(x, y) { drops.append({ x: x, y: y, vy: 1 }); waterTimer.start() }
+    function dropFrom(x, y, own) { drops.append({ x: x, y: y, vy: 1, own: own }); waterTimer.start() }
     Timer {
         id: waterTimer
         interval: 33
@@ -381,7 +417,7 @@ Item {
                 var b = beads.get(i)
                 var r = b.r + 0.025 + Math.random() * 0.03
                 if (r > 2.8 + Math.random() * 1.2) {                   // heavy enough: let go
-                    drops.append({ x: b.x, y: b.y + r, vy: 1.5 })
+                    drops.append({ x: b.x, y: b.y + r, vy: 1.5, own: b.edge })
                     beads.remove(i)
                 } else beads.setProperty(i, "r", r)
             }
@@ -389,6 +425,12 @@ Item {
                 var d = drops.get(i)
                 var vy = Math.min(14, d.vy + 0.6)
                 if (d.y > caps.height + 10) { drops.remove(i); continue }
+                // a drop never runs down over another window: it splashes on the top edge and is gone
+                if (caps.onWindow(d.x, d.y + vy, d.own)) {
+                    ripples.append({ x: d.x, y: d.y + vy, r: 0.6, a: 0.35 })
+                    drops.remove(i)
+                    continue
+                }
                 drops.setProperty(i, "vy", vy)
                 drops.setProperty(i, "y", d.y + vy)
             }
@@ -555,20 +597,21 @@ Item {
                 if (!pl) continue
                 for (m = 0; m < pl.length; m++) {
                     var pd = pl[m]
-                    if (pd.w < 2) continue
-                    var py = ss2[i].y, ph = Math.max(2, Math.min(7, pd.w * 0.05))
+                    var room = 2 * Math.min(pd.cx - ss2[i].x1, ss2[i].x2 - pd.cx), pw = Math.min(pd.w, room)
+                    if (pw < 2) continue
+                    var py = ss2[i].y, ph = Math.max(2, Math.min(7, pw * 0.05))
                     var gp = ctx.createLinearGradient(0, py - ph, 0, py)
                     gp.addColorStop(0, "rgba(190,210,235,0.55)")
                     gp.addColorStop(1, "rgba(110,130,165,0.45)")
                     ctx.fillStyle = gp
                     ctx.beginPath()
-                    ctx.ellipse(pd.cx - pd.w / 2, py - ph, pd.w, ph * 2)
+                    ctx.ellipse(pd.cx - pw / 2, py - ph, pw, ph * 2)
                     ctx.fill()
                     ctx.strokeStyle = "rgba(255,255,255,0.35)"        // a highlight along the far edge
                     ctx.lineWidth = 1
                     ctx.beginPath()
-                    ctx.moveTo(pd.cx - pd.w * 0.35, py - ph + 1)
-                    ctx.lineTo(pd.cx + pd.w * 0.25, py - ph + 1)
+                    ctx.moveTo(pd.cx - pw * 0.35, py - ph + 1)
+                    ctx.lineTo(pd.cx + pw * 0.25, py - ph + 1)
                     ctx.stroke()
                 }
             }
@@ -594,6 +637,4 @@ Item {
         for (var k in piles) if (!isFloor(k)) kept[k] = piles[k]
         piles = kept
     }
-    onRainingChanged: if (raining) hasSnow = true            // open the layer so water can start
-    onSnowingChanged: if (snowing) hasSnow = true            // open the layer so snow can start
 }

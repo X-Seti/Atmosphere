@@ -124,8 +124,16 @@ WallpaperItem {
     property double weatherAt: 0            // when the widget last wrote it (epoch s)
     readonly property bool widgetAlive: weatherAt > 0 && (Date.now() / 1000 - weatherAt) < 120
 
+    // a full-size window hides the desktop: nothing is drawn until it can be seen again (rain on glass is a
+    // lot of work to do behind a window). The window list comes from the widget's KWin helper, when it runs.
+    property bool covered: false
+    function hides(w) {
+        return w.fs || (w.x <= Screen.virtualX + 2 && w.x + w.w >= Screen.virtualX + root.width - 2 && w.h >= root.height * 0.88
+                        && w.y >= Screen.virtualY - 2 && w.y < Screen.virtualY + root.height)
+    }
     AtmosphereLayers {
         anchors.fill: parent
+        visible: masterEnabled && !root.covered
         background: picture.status === Image.Ready ? picture : null
         // set in the weather widget: Settings > Desktop Effects
         frost: (root.weather.frost !== undefined ? Number(root.weather.frost) : 85) / 100
@@ -178,6 +186,9 @@ WallpaperItem {
                 root.weatherAt = Number(w.t) || 0
             } catch (e) {}
             root.dynamicImage = (parts.length > 1 ? parts[1] : "").trim()
+            var ws = []
+            try { ws = JSON.parse(parts[2]).windows || [] } catch (e) {}
+            root.covered = ws.some(root.hides)
         }
     }
 
@@ -239,6 +250,7 @@ WallpaperItem {
         onTriggered: io.connectSource(
             "d=\"${XDG_RUNTIME_DIR:-/tmp}\"; printf '{\"t\":%s}' \"$(date +%s)\" > \"$d/atmosphere-wallpaper.json\"; "
             + "cat \"$d/atmosphere-weather.json\" 2>/dev/null; printf '\\n@@\\n'; "
-            + "cat \"$d/atmosphere-dynamic-image\" 2>/dev/null # atmosphere-wallpaper-read")
+            + "cat \"$d/atmosphere-dynamic-image\" 2>/dev/null; printf '\\n@@\\n'; "
+            + "cat \"$d/atmosphere-windows.json\" 2>/dev/null # atmosphere-wallpaper-read")
     }
 }

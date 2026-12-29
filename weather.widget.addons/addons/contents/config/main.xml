@@ -610,9 +610,9 @@
             <label>Milliseconds between changes</label>
             <default>500</default>
         </entry>
-        <entry name="cloudEvery" type="Int">
-            <label>Milliseconds between moves of the clouds</label>
-            <default>4000</default>
+        <entry name="cloudSpeed" type="Int">
+            <label>How fast clouds drift, percent (the wind sets the rest)</label>
+            <default>100</default>
         </entry>
         <entry name="slowEvery" type="Int">
             <label>Milliseconds between changes of the slow effects: fog, sun rays, aurora, steam, heat</label>
@@ -686,6 +686,50 @@
         </entry>
         <entry name="holidayEnabled" type="Bool">
             <default>true</default>
+        </entry>
+        <entry name="holidaysPicked" type="String">
+            <label>Seasonal Holidays you picked, by name</label>
+            <default>christmas,halloween</default>
+        </entry>
+        <entry name="holidayString" type="Bool">
+            <label>A string of lights along the top, in the holiday's own kind</label>
+            <default>true</default>
+        </entry>
+        <entry name="holidayHanging" type="Bool">
+            <label>Shapes hanging from the top of the screen</label>
+            <default>true</default>
+        </entry>
+        <entry name="holidayOutline" type="Bool">
+            <label>Little lights round the edges of the shapes</label>
+            <default>true</default>
+        </entry>
+        <entry name="holidayFalling" type="Bool">
+            <label>A short shower of shapes every few minutes</label>
+            <default>true</default>
+        </entry>
+        <entry name="holidayStyle" type="String">
+            <label>Style of the shapes (styles in ui/gui/holidayShapes.js)</label>
+            <default>colour</default>
+        </entry>
+        <entry name="holidayColours" type="String">
+            <label>Lights on the shapes: holiday, rainbow, cycle, each, warm or cool</label>
+            <default>holiday</default>
+        </entry>
+        <entry name="holidaySize" type="Int">
+            <label>Size of the shapes, percent</label>
+            <default>100</default>
+        </entry>
+        <entry name="holidayCount" type="Int">
+            <label>How many shapes hang</label>
+            <default>9</default>
+        </entry>
+        <entry name="holidayEidShift" type="Int">
+            <label>Eid earlier or later here, days</label>
+            <default>0</default>
+        </entry>
+        <entry name="holidayOwn" type="String">
+            <label>Your own dates: name, day, month and shape</label>
+            <default>[]</default>
         </entry>
         <entry name="lightsPattern" type="String">
             <default>twinkle</default>

@@ -1,5 +1,5 @@
 Name:           plasma6-applets-atmosphere-weather
-Version:        1.3.0
+Version:        1.3.2
 Release:        1%{?dist}
 Summary:        Plasma 6 weather widget with the real weather across your desktop
 
@@ -51,6 +51,13 @@ bash weather.widget.addons/packaging/install-system.sh %{buildroot} %{_prefix}
 %{_datadir}/icons/hicolor/scalable/apps/org.mooheda.atmosphere.svg
 
 %changelog
+* Tue Dec 29 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.3.2-1
+- Seasonal Holidays: ten to pick from, and your own dates
+- Lit-up shapes in 17 styles, a string of lights for each holiday, and your own pictures
+- Slower clouds, set by the wind
+- Fixed: rain, puddles and snow drawn over the window in use
+- No effects drawn behind a full-size window: far less work in rain
+
 * Mon Dec 28 2026 X-Seti (Mooheda) <keithvc1972.dev@gmail.com> - 1.3.0-1
 - Weather maps beside the rain radar: pressure, cloud, temperature, snow, storm risk, jet stream, waves, tides and sea temperature
 - The radar's forecast plays on for up to 24 hours, and the maps up to 72, from a choice of forecast models

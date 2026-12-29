@@ -28,6 +28,11 @@ ConfigModel {
         source: 'config/ConfigEffects.qml'
     }
     ConfigCategory {
+        name: i18n("Seasonal Holidays")
+        icon: 'view-calendar-holiday'
+        source: 'config/ConfigHolidays.qml'
+    }
+    ConfigCategory {
         name: i18n("Meteogram")
         icon: 'applications-science'
         source: 'config/ConfigMeteogram.qml'

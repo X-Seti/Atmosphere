@@ -7,7 +7,7 @@ forecast, meteogram and weather diary, the real weather where you live plays out
 screen: rain on the glass, settling snow, fog, drifting clouds, the sun and moon where they
 really are in the sky, rainbows, aurora, birds at dusk, and much more.
 
-- **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.3.0 - **Licence:** GPL-2.0-or-later
+- **Plugin id:** `org.mooheda.atmosphere` - **Version:** 1.3.2 - **Licence:** GPL-2.0-or-later
 - **Repository:** https://github.com/X-Seti/Atmosphere
 - **Changes:** [Changelog.md](Changelog.md)
 - Based on [Weather Widget Plus](https://github.com/tully-t/weather-widget-plus) by Tully Turk,
@@ -309,7 +309,9 @@ switched off, and most have strength or amount settings.
 ### Holidays
 
 - **Fireworks** on Bonfire Night, New Year, July 4th (USA) and Canada Day (Canada).
-- **Holidays** - a Halloween evening glow; Christmas fairy lights, and a sleigh on Christmas Eve.
+- **Seasonal Holidays** (a settings page of its own) - lit-up shapes, a string of lights and a few falling shapes for ten
+  holidays and your own dates, in 17 styles or from your own pictures in `~/.local/share/atmosphere/holidays`; a Halloween
+  evening glow, and a sleigh on Christmas Eve.
 
 ### Wallpapers & alerts
 
