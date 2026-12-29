@@ -36,7 +36,26 @@ Item {
     readonly property bool hailOn: base && atm.isRaining && !!(atm.extra && atm.extra.hail) && sw("precipOn")
     readonly property real windEffect: atm ? Math.min(1, atm.windSpeed / 15) : 0
     readonly property bool windOn: base && windEffect > 0.33 && sw("windGustsOn") && !atm.isRaining && !atm.isSnowing
-    readonly property bool anyOn: rainOn || snowOn || hailOn || windOn
+    readonly property bool anyOn: rainOn || snowOn || hailOn || blowing
+
+    // Wind-blown bits come in gusts by day, and not after dark, when you can hardly see them: things
+    // crossing the whole screen need drawing 60 times a second, and it's windy for hours on end.
+    // A test preview blows all the time.
+    readonly property bool preview: !!atm && atm.switches.testing === true
+    readonly property bool windWanted: windOn && (preview || atm.nightDepth < 0.6)
+    property bool gust: false               // new bits are setting off
+    property bool blowing: false            // some are still on their way across
+    onWindWantedChanged: { gust = false; if (windWanted) startGust(); else blowing = false }
+    function startGust() { gust = true; blowing = true; gustEnd.restart() }
+    Timer { id: gustEnd; interval: 5000; onTriggered: if (!pw.preview) { pw.gust = false; gustTail.restart() } }
+    Timer { id: gustTail; interval: pw.windLife; onTriggered: { pw.blowing = false; gustNext.restart() } }
+    Timer {
+        id: gustNext                        // the stronger the wind, the sooner the next one
+        interval: 1000 * (150 - 90 * pw.windEffect)
+        onTriggered: if (pw.windWanted) pw.startGust()
+    }
+    onPreviewChanged: if (!preview && gust) gustEnd.restart()
+    onGustChanged: if (gust) { gustTail.stop(); gustNext.stop() }
 
     // ---- rain (speeds in px per second: the old per-frame numbers x 60) ----
     // wind angle is where the wind blows FROM: a west wind (270) pushes right
@@ -256,7 +275,7 @@ Item {
             Emitter {
                 system: ps
                 group: "wind" + wv.modelData.g
-                enabled: pw.windOn && wv.count > 0
+                enabled: pw.gust && wv.count > 0
                 x: pw.windDir > 0 ? -70 : pw.wd + 10
                 y: 0; width: 60; height: pw.ht
                 emitRate: wv.count * pw.windV / (pw.wd + 160)
@@ -277,7 +296,7 @@ Item {
         system: ps
         groups: ["winddust", "windpuff", "windtwigA", "windtwigB", "windtwigC",
                  "windleafA", "windleafB", "windleafC", "windpetalA", "windpetalB"]
-        enabled: pw.lively && pw.windOn
+        enabled: pw.lively && pw.blowing
         affectedParameter: Wander.Velocity
         yVariance: 42
         pace: 30

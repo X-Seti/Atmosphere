@@ -1060,55 +1060,70 @@ PlasmoidItem {
         onRunningChanged: if (!running) main.musicLevel = 0
     }
 
-    // Snow that settles on windows, panels and the screen bottom (a layer above windows)
-    DiaryUI.SnowCaps {
-        id: snowCaps
-        settleEnabled: weatherEffectsOn && particleEffectsOn && plasmoid.configuration.snowSettleEnabled !== false
-        snowing: main.isSnowing
-        raining: main.isRaining
-        intensity: (main.isSnowing || main.isRaining) ? calculateRainIntensity() : 0.5
-        temperature: main.sky.temperature
-        windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 270
-        windSpeed: main.sky.windSpeed
-        iceSpeed: main.sky.iceSpeed
-        dripsOn: weatherEffectsOn && particleEffectsOn && cfgOn("windowDripsEnabled")
-        iciclesOn: weatherEffectsOn && cfgOn("iciclesEnabled")
-        puddlesOn: weatherEffectsOn && particleEffectsOn && cfgOn("puddlesEnabled")
-        snowFloorOn: plasmoid.configuration.snowSettleFloor !== false
-        windOn: cfgOn("windBlowEnabled")
-        shadowsWanted: weatherEffectsOn && desktopAtmosphereOn && main.wallpaperPluginActive
-                       && cfgOn("windowShadowsEnabled") && main.isClearSky && main.isDaytime
+    // The window above the others: open only while something in it shows, and only with the
+    // helper there to keep it out of the taskbar
+    DiaryUI.HelperWatch {
+        id: helperWatch
+        needed: overlayWindow.wantsHelper || nightDimWindow.wantsHelper
     }
+    DiaryUI.OverlayWindow {
+        id: overlayWindow
+        contentShowing: snowCaps.showing || idleWet.showing
+        helperAlive: helperWatch.alive
 
-    // Idle: leave the computer alone while it rains or snows and the weather covers everything,
-    // until the mouse moves
-    DiaryUI.IdleWet {
-        wanted: featureOn && (main.isRaining || main.isSnowing)
-        featureOn: weatherEffectsOn && desktopAtmosphereOn && cfgOn("idleWetEnabled") && plasmoid.configuration.effectsStyle !== "doodle"
-        minutes: Number(plasmoid.configuration.idleWetMinutes) || 3
-        testFast: testEffectMode !== "none"
-        seeThrough: cfgOn("idleSeeThrough")
-        excludeApps: plasmoid.configuration.excludeApps || ""
-        hideOnExcludedFocus: plasmoid.configuration.hideEffectsOnExcluded !== false
-        hideOnFullscreen: plasmoid.configuration.hideEffectsOnFullscreen !== false
-        raining: main.isRaining
-        snowing: main.isSnowing
-        particles: particleEffectsOn
-        rainIntensity: calculateRainIntensity()
-        windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
-        windSpeed: main.sky.windSpeed
-        cloudiness: main.sky.cloudiness
-        isDaytime: main.isDaytime
-        frost: (plasmoid.configuration.glassFrost !== undefined ? Number(plasmoid.configuration.glassFrost) : 85) / 100
-        dropBrightness: (Number(plasmoid.configuration.dropBrightness) || 0) / 100
-        dropContrast: (Number(plasmoid.configuration.dropContrast) || 0) / 100
-        sky: main.sky
-        musicLevel: main.musicLevel
+        // Snow that settles on windows, panels and the screen bottom (drawn above windows)
+        DiaryUI.SnowCaps {
+            id: snowCaps
+            settleEnabled: weatherEffectsOn && particleEffectsOn && plasmoid.configuration.snowSettleEnabled !== false
+            snowing: main.isSnowing
+            raining: main.isRaining
+            intensity: (main.isSnowing || main.isRaining) ? calculateRainIntensity() : 0.5
+            temperature: main.sky.temperature
+            windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 270
+            windSpeed: main.sky.windSpeed
+            iceSpeed: main.sky.iceSpeed
+            dripsOn: weatherEffectsOn && particleEffectsOn && cfgOn("windowDripsEnabled")
+            iciclesOn: weatherEffectsOn && cfgOn("iciclesEnabled")
+            puddlesOn: weatherEffectsOn && particleEffectsOn && cfgOn("puddlesEnabled")
+            snowFloorOn: plasmoid.configuration.snowSettleFloor !== false
+            windOn: cfgOn("windBlowEnabled")
+            shadowsWanted: weatherEffectsOn && desktopAtmosphereOn && main.wallpaperPluginActive
+                           && cfgOn("windowShadowsEnabled") && main.isClearSky && main.isDaytime
+        }
+
+        // Idle: leave the computer alone while it rains or snows and the weather covers everything,
+        // until the mouse moves
+        DiaryUI.IdleWet {
+            id: idleWet
+            wanted: weatherEffectsOn && desktopAtmosphereOn && cfgOn("idleWetEnabled")
+                    && plasmoid.configuration.effectsStyle !== "doodle" && (main.isRaining || main.isSnowing)
+            minutes: Number(plasmoid.configuration.idleWetMinutes) || 3
+            testFast: testEffectMode !== "none"
+            seeThrough: cfgOn("idleSeeThrough")
+            excludeApps: plasmoid.configuration.excludeApps || ""
+            hideOnExcludedFocus: plasmoid.configuration.hideEffectsOnExcluded !== false
+            hideOnFullscreen: plasmoid.configuration.hideEffectsOnFullscreen !== false
+            raining: main.isRaining
+            snowing: main.isSnowing
+            particles: particleEffectsOn
+            rainIntensity: calculateRainIntensity()
+            windAngle: (main.weatherTick >= 0 && currentWeatherModel) ? (Number(currentWeatherModel.windDirection) || 0) : 0
+            windSpeed: main.sky.windSpeed
+            cloudiness: main.sky.cloudiness
+            isDaytime: main.isDaytime
+            frost: (plasmoid.configuration.glassFrost !== undefined ? Number(plasmoid.configuration.glassFrost) : 85) / 100
+            dropBrightness: (Number(plasmoid.configuration.dropBrightness) || 0) / 100
+            dropContrast: (Number(plasmoid.configuration.dropContrast) || 0) / 100
+            sky: main.sky
+            musicLevel: main.musicLevel
+        }
     }
 
     // night: dim the desktop icons a little (the wallpaper can't reach them; windows and panels
     // aren't touched)
     DiaryUI.NightDim {
+        id: nightDimWindow
+        helperAlive: helperWatch.alive
         wanted: main.skyOnDimLayer
         amount: main.iconDimAmount
         nightDepth: main.nightDepth
@@ -1435,6 +1450,7 @@ PlasmoidItem {
             lightsPanelWidth: plasmoid.configuration.lightsPanelWidth === true,
             musicOn: cfgOn("musicReactEnabled"), shadowsOn: cfgOn("windowShadowsEnabled"),
             windGustsOn: cfgOn("windGustsEnabled"),
+            testing: m !== "none",
             fast: m !== "none" || Date.now() - main.testLeftAt < 120000,
             leafSet: leafRegion(),
             fireflies: plasmoid.configuration.fireflyCount !== undefined ? Number(plasmoid.configuration.fireflyCount) : 30,

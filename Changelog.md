@@ -47,6 +47,12 @@ A summary of each release. The full, detailed log is in
   In Settings > Desktop Effects > Holidays.
 - **Fixed:** the twinkling stars, sun rays, fog and steam could each redraw the whole desktop 60 times a second while
   they showed. They now share one slow clock.
+- **Fixed: Atmosphere's own windows showing in the taskbar.** The helper that hides them stopped at start on
+  some systems (seen with Plasma 6.6 on the Orange Pi). Snow, ice, drips and the wet screen now share one window that
+  is only open while there is something to show, and no window opens unless the helper is running.
+- **Lighter in windy weather:** wind-blown dust, twigs and leaves come in short gusts by day, not all the time, and
+  not after dark. The moon no longer keeps the desktop redrawing.
+- **Fixed:** the indoor humidity no longer sits under the Chart button in the popup.
 
 ## 1.2.0 - 2026-12-28 - Rain radar, room sensor, and far lighter
 

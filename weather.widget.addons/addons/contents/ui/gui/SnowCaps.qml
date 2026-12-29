@@ -1,8 +1,7 @@
 /*
  * X-Seti - Dec 2026 - Atmosphere: snow that settles on windows, panels and the screen bottom
  *
- * A transparent, click-through window kept above other windows (by the KWin script in
- * code/window-watch.py, which looks for the title "Weather Atmosphere Snow"). It reads
+ * Drawn in the one window above the others (OverlayWindow.qml, shared with IdleWet.qml). It reads
  * $XDG_RUNTIME_DIR/atmosphere-windows.json - every visible window and panel, bottom to top -
  * and lets snow build up on the parts of their top edges you can see, on the top of a bottom
  * panel, and along the bottom of the screen when there's no panel there.
@@ -10,14 +9,14 @@
  * Also: water dripping from window bottoms while it rains, icicles on window bottoms (and a
  * top panel) when it freezes after rain or snow, puddles along the bottom of the screen, and
  * strong wind blowing snow off the drifts.
- * The window only exists while there is something to show.
+ * "showing" says when there is something to draw; the shared window is closed otherwise.
  */
 import QtQuick
 import QtQuick.Window
 import org.kde.plasma.plasma5support as Plasma5Support
 
-Window {
-    id: layer
+Item {
+    id: caps
 
     // ---- in from main.qml ----
     property bool settleEnabled: false
@@ -54,18 +53,10 @@ Window {
     readonly property bool anyOn: settleEnabled || dripsOn || iciclesOn || puddlesOn
     readonly property bool working: anyOn && (snowing || raining || temperature <= 0 || hasSnow)
 
-    title: "Weather Atmosphere Snow"
-    color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-           | Qt.WindowTransparentForInput
-    x: Screen.virtualX
-    y: Screen.virtualY
-    width: Screen.width
-    height: Screen.height
-    // The window stays mapped while the feature is on and only its contents come and go:
-    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
-    visible: anyOn
-    Binding { target: layer.contentItem; property: "visible"; value: layer.working && layer.hasSnow && !layer.hidden }  // hasSnow: anything to show (snow, ice, water)
+    // anything to show (snow, ice, water): the shared window opens for this
+    readonly property bool showing: anyOn && working && hasSnow && !hidden
+    anchors.fill: parent
+    visible: showing
 
     // ---- the windows, from the KWin helper ----
     Plasma5Support.DataSource {
@@ -78,18 +69,18 @@ Window {
             var d = null
             try { d = JSON.parse((data["stdout"] || "").trim()) } catch (e) {}
             if (d && d.t && Date.now() / 1000 - d.t < 3600) {
-                layer.lastData = Date.now()
-                layer.takeWindows(d.windows || [], d.panels || [])
-            } else if (Date.now() - layer.watcherStartedAt > 20000) {
-                layer.watcherStartedAt = Date.now()           // no helper yet: start it (one per session)
-                layer.watcherLaunches++
-                io.connectSource("python3 '" + layer.watcherPath + "' # atmosphere-watch-snow " + layer.watcherLaunches)
+                caps.lastData = Date.now()
+                caps.takeWindows(d.windows || [], d.panels || [])
+            } else if (Date.now() - caps.watcherStartedAt > 20000) {
+                caps.watcherStartedAt = Date.now()           // no helper yet: start it (one per session)
+                caps.watcherLaunches++
+                io.connectSource("python3 '" + caps.watcherPath + "' # atmosphere-watch-snow " + caps.watcherLaunches)
             }
         }
     }
     Timer {
-        interval: layer.working ? 300 : 1000
-        running: layer.working || layer.shadowsWanted
+        interval: caps.working ? 300 : 1000
+        running: caps.working || caps.shadowsWanted
         repeat: true
         triggeredOnStart: true
         onTriggered: io.connectSource("cat \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-windows.json\" 2>/dev/null # atmosphere-snow-read")
@@ -132,7 +123,7 @@ Window {
 
     function surfaces() {
         var out = []
-        var W = layer.width, H = layer.height
+        var W = caps.width, H = caps.height
         for (var i = 0; i < windows.length; i++) {
             var w = windows[i]
             if (w.fs || w.y < 6 || w.y > H - 4) continue          // fullscreen / at the very top
@@ -168,7 +159,7 @@ Window {
     // visible stretches of window bottoms, and the bottom of a top panel: [{key, ox, x1, x2, y, w}]
     function bottomEdges() {
         var out = []
-        var W = layer.width, H = layer.height
+        var W = caps.width, H = caps.height
         for (var i = 0; i < windows.length; i++) {
             var w = windows[i], y = w.y + w.h
             if (w.fs || y > H - 6 || y < 20) continue
@@ -218,9 +209,9 @@ Window {
     // ---- snow builds up / melts ----
     Timer {
         interval: 500
-        running: layer.working
+        running: caps.working
         repeat: true
-        onTriggered: layer.step()
+        onTriggered: caps.step()
     }
     function step() {
         var ss = surfaces()
@@ -397,7 +388,7 @@ Window {
             for (i = drops.count - 1; i >= 0; i--) {
                 var d = drops.get(i)
                 var vy = Math.min(14, d.vy + 0.6)
-                if (d.y > layer.height + 10) { drops.remove(i); continue }
+                if (d.y > caps.height + 10) { drops.remove(i); continue }
                 drops.setProperty(i, "vy", vy)
                 drops.setProperty(i, "y", d.y + vy)
             }
@@ -462,15 +453,15 @@ Window {
         repeat: true
         onTriggered: {
             var keep = []
-            for (var i = 0; i < layer.clumps.length; i++) {
-                var k = layer.clumps[i]
+            for (var i = 0; i < caps.clumps.length; i++) {
+                var k = caps.clumps[i]
                 k.vy += k.puff ? 0.05 : 0.35
                 k.x += k.vx
                 k.y += k.vy
                 k.a -= k.puff ? 0.03 : 0.012
-                if (k.y < layer.height + 10 && k.a > 0) keep.push(k)
+                if (k.y < caps.height + 10 && k.a > 0) keep.push(k)
             }
-            layer.clumps = keep
+            caps.clumps = keep
             if (!keep.length) stop()
             snowCanvas.requestPaint()
         }
@@ -486,12 +477,12 @@ Window {
         onPaint: {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
-            var ss = layer.surfaces()
+            var ss = caps.surfaces()
             for (var i = 0; i < ss.length; i++) {
-                var s = ss[i], p = layer.piles[s.key]
+                var s = ss[i], p = caps.piles[s.key]
                 if (!p) continue
-                var c0 = Math.max(0, Math.floor((s.x1 - s.ox) / layer.col))
-                var c1 = Math.min(p.cols.length, Math.ceil((s.x2 - s.ox) / layer.col))
+                var c0 = Math.max(0, Math.floor((s.x1 - s.ox) / caps.col))
+                var c1 = Math.min(p.cols.length, Math.ceil((s.x2 - s.ox) / caps.col))
                 var top = 0
                 for (var c = c0; c < c1; c++) top = Math.max(top, p.cols[c])
                 if (top < 0.3) continue
@@ -508,7 +499,7 @@ Window {
                 var px = s.x1, py = base - p.cols[c0]
                 ctx.lineTo(px, py)
                 for (c = c0 + 1; c < c1; c++) {
-                    var nx = Math.min(s.x2, s.ox + c * layer.col + layer.col / 2)
+                    var nx = Math.min(s.x2, s.ox + c * caps.col + caps.col / 2)
                     var ny = base - p.cols[c]
                     ctx.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2)
                     px = nx
@@ -529,9 +520,9 @@ Window {
             }
             // icicles: one of 30 (effects/ice/), drawn at their current length, so they get
             // longer and thicker as they grow
-            var be = layer.bottomEdges()
+            var be = caps.bottomEdges()
             for (i = 0; i < be.length; i++) {
-                var ic = layer.icicles[be[i].key]
+                var ic = caps.icicles[be[i].key]
                 if (!ic) continue
                 for (var m = 0; m < ic.list.length; m++) {
                     var c2 = ic.list[m], xa = ic.x + c2.dx
@@ -558,9 +549,9 @@ Window {
                 }
             }
             // puddles: flat, reflective, on the screen bottom / a bottom panel
-            var ss2 = layer.surfaces()
+            var ss2 = caps.surfaces()
             for (i = 0; i < ss2.length; i++) {
-                var pl = layer.puddles[ss2[i].key]
+                var pl = caps.puddles[ss2[i].key]
                 if (!pl) continue
                 for (m = 0; m < pl.length; m++) {
                     var pd = pl[m]
@@ -582,8 +573,8 @@ Window {
                 }
             }
             // clumps falling off; puffs blown by the wind; falling ice
-            for (i = 0; i < layer.clumps.length; i++) {
-                var k = layer.clumps[i]
+            for (i = 0; i < caps.clumps.length; i++) {
+                var k = caps.clumps[i]
                 ctx.fillStyle = (k.ice ? "rgba(235,245,255," : "rgba(255,255,255,") + Math.max(0, k.a) + ")"
                 ctx.beginPath()
                 if (k.ice) {

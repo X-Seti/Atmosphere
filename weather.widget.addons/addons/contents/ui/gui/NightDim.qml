@@ -11,7 +11,6 @@
  */
 import QtQuick
 import QtQuick.Window
-import org.kde.plasma.plasma5support as Plasma5Support
 
 Window {
     id: layer
@@ -27,10 +26,6 @@ Window {
     property bool wet: false
     property bool moonStarsOn: true
 
-    property double watcherStartedAt: 0
-    property int launches: 0
-    property string watcherPath: Qt.resolvedUrl("../../code/window-watch.py").toString().replace(/^file:\/\//, "")
-
     title: "Weather Atmosphere Dim"
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnBottomHint | Qt.WindowDoesNotAcceptFocus
@@ -39,10 +34,11 @@ Window {
     y: Screen.virtualY
     width: Screen.width
     height: Screen.height
-    // The window stays mapped while the feature is on and only its contents come and go:
-    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
-    visible: wanted
-    Binding { target: layer.contentItem; property: "visible"; value: shade.opacity > 0.01 }
+    // open only while it's dark enough to dim and the helper is there to keep the window out of
+    // the taskbar and under the others
+    readonly property bool wantsHelper: dim > 0.01 || shade.opacity > 0.01
+    property bool helperAlive: false        // from HelperWatch.qml
+    visible: wantsHelper && helperAlive
 
     Rectangle {
         id: shade
@@ -78,30 +74,5 @@ Window {
         fast: (layer.skyInfo.switches || {}).fast === true
         fogOn: false; sunOn: false; skyTintOn: false; seasonOn: false; rainSoonOn: false
         moonOn: layer.moonStarsOn
-    }
-
-    // the KWin helper puts this window in place; start it if it isn't running
-    Plasma5Support.DataSource {
-        id: io
-        engine: "executable"
-        connectedSources: []
-        onNewData: function(sourceName, data) {
-            disconnectSource(sourceName)
-            if (sourceName.indexOf("# atmosphere-dim-read") === -1) return
-            var st = null
-            try { st = JSON.parse((data["stdout"] || "").trim()) } catch (e) {}
-            if ((!st || !st.t || Date.now() / 1000 - st.t > 40) && Date.now() - layer.watcherStartedAt > 20000) {
-                layer.watcherStartedAt = Date.now()
-                layer.launches++
-                io.connectSource("python3 '" + layer.watcherPath + "' # atmosphere-watch-dim " + layer.launches)
-            }
-        }
-    }
-    Timer {
-        interval: 10000
-        running: layer.dim > 0.01
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: io.connectSource("cat \"${XDG_RUNTIME_DIR:-/tmp}/atmosphere-window.json\" 2>/dev/null # atmosphere-dim-read")
     }
 }

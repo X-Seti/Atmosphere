@@ -92,6 +92,7 @@ Item {
 
     // indoors, from the room sensor
     Row {
+        id: roomRow
         visible: main.roomText !== ""
         anchors.left: currentLocationText.right
         anchors.leftMargin: defaultFontPixelSize
@@ -183,9 +184,17 @@ Item {
     Row {
         id: viewSwitch
         z: 5
-        anchors.horizontalCenter: parent.horizontalCenter
+        // in the middle, but never over the place / room reading or the previous / next links;
+        // icons only when the names don't fit between them
+        readonly property real leftEnd: (roomRow.visible ? roomRow.x + roomRow.width : currentLocationText.width) + defaultFontPixelSize
+        readonly property real rightEnd: (placesCount > 1 ? prevLocationText.x : fullRepresentation.width) - defaultFontPixelSize
+        readonly property real namesWidth: switchFont.advanceWidth(i18n("Chart") + i18n("Radar") + i18n("Now"))
+                                           + 3 * (Kirigami.Units.iconSizes.small + Kirigami.Units.gridUnit * 1.2)
+        readonly property bool compact: namesWidth > rightEnd - leftEnd
+        x: Math.max(leftEnd, Math.min((fullRepresentation.width - width) / 2, rightEnd - width))
         anchors.verticalCenter: currentLocationText.verticalCenter
         spacing: 0
+        FontMetrics { id: switchFont; font: currentLocationText.font }
         Repeater {
             model: [ { t: i18n("Chart"), radar: false, now: false, icon: "office-chart-line" },
                      { t: i18n("Radar"), radar: true, now: false, icon: "weather-showers" },
@@ -194,7 +203,7 @@ Item {
                 required property var modelData
                 text: modelData.t
                 icon.name: modelData.icon
-                display: Controls.AbstractButton.TextBesideIcon
+                display: viewSwitch.compact ? Controls.AbstractButton.IconOnly : Controls.AbstractButton.TextBesideIcon
                 checkable: true
                 autoExclusive: true
                 checked: fullRepresentation.radarOn === modelData.radar && fullRepresentation.nowOn === modelData.now

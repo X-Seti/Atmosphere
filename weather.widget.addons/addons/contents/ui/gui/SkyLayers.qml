@@ -168,8 +168,8 @@ Item {
         x: sky.width * (0.04 + 0.92 * across) - width / 2
         y: real ? sky.height * sky.skyFracY(Math.max(0, alt)) - height / 2
                 : sky.height * (0.30 - 0.18 * Math.sin(Math.PI * q)) - height / 2
-        Behavior on x { NumberAnimation { duration: sky.settled && !sky.fast ? 30000 : 0 } }
-        Behavior on y { NumberAnimation { duration: sky.settled && !sky.fast ? 30000 : 0 } }
+        // no gliding: it moves about 2 pixels a minute, and a glide that is started again at every
+        // update never ends and redraws the whole desktop 60 times a second
         // turn it so the lit side faces the sun (drawn lit on the right when waxing, left when waning)
         rotation: real ? sky.moonPos.tilt - (sky.moonPhase < 0.5 ? 90 : -90) : 0
         visible: sky.back && sky.moonOn && opacity > 0.01

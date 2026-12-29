@@ -13,8 +13,8 @@
  *   - when idle long enough: a screenshot of the screen (spectacle, in the background, kept in
  *     $XDG_RUNTIME_DIR and deleted afterwards) becomes the glass the drops look through.
  *     Without spectacle the drops and snow are drawn straight over the windows instead.
- *   - this window ("Weather Atmosphere Idle") is click-through, and the KWin script keeps it
- *     above everything, full screen.
+ *   - it's drawn in the one click-through window above the others (OverlayWindow.qml, shared
+ *     with SnowCaps.qml), which the KWin script keeps on top, full screen.
  * Not shown while a fullscreen / excluded app is active, or while something inhibits the screen
  * saver (video, presentation).
  */
@@ -23,12 +23,11 @@ import QtQuick.Window
 import QtQuick.Effects
 import org.kde.plasma.plasma5support as Plasma5Support
 
-Window {
-    id: layer
+Item {
+    id: idle
 
     // ---- when ----
     property bool wanted: false             // effects on and it's raining or snowing
-    property bool featureOn: false          // the setting alone (keeps the window mapped, see below)
     property real minutes: 3                // idle time before the screen gets wet
     property bool testFast: false           // test previews: 10 seconds
     property bool seeThrough: true          // use a screenshot as the glass
@@ -62,18 +61,10 @@ Window {
     readonly property real threshold: testFast ? 10 : Math.max(0.5, minutes) * 60
     property string watcherPath: Qt.resolvedUrl("../../code/window-watch.py").toString().replace(/^file:\/\//, "")
 
-    title: "Weather Atmosphere Idle"
-    color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
-           | Qt.WindowTransparentForInput
-    x: Screen.virtualX
-    y: Screen.virtualY
-    width: Screen.width
-    height: Screen.height
-    // The window stays mapped while the feature is on and only its contents come and go:
-    // mapping or unmapping a full-screen window makes KWin move the keyboard focus.
-    visible: featureOn
-    Binding { target: layer.contentItem; property: "visible"; value: layer.phase === "on" || content.opacity > 0.01 }
+    // on screen, or still fading out: the shared window opens for this
+    readonly property bool showing: phase === "on" || content.opacity > 0.01
+    anchors.fill: parent
+    visible: showing
 
     onWantedChanged: if (!wanted) leave()
 
@@ -85,13 +76,13 @@ Window {
         onNewData: function(sourceName, data) {
             disconnectSource(sourceName)
             var out = data["stdout"] || ""
-            if (sourceName.indexOf("# atmosphere-idle-read") !== -1) layer.take(out)
-            else if (sourceName.indexOf("# atmosphere-idle-shot") !== -1) layer.shot(out.trim())
+            if (sourceName.indexOf("# atmosphere-idle-read") !== -1) idle.take(out)
+            else if (sourceName.indexOf("# atmosphere-idle-shot") !== -1) idle.shot(out.trim())
         }
     }
     Timer {
-        interval: layer.phase === "off" ? 2000 : 200
-        running: layer.wanted
+        interval: idle.phase === "off" ? 2000 : 200
+        running: idle.wanted
         repeat: true
         triggeredOnStart: true
         onTriggered: io.connectSource("d=\"${XDG_RUNTIME_DIR:-/tmp}\"; cat \"$d/atmosphere-idle.json\" 2>/dev/null; "
@@ -158,7 +149,7 @@ Window {
         phase = "off"
     }
     // once faded out, the screenshot goes
-    onVisibleChanged: if (!visible && shotPath !== "") {
+    onShowingChanged: if (!showing && shotPath !== "") {
         io.connectSource("rm -f '" + shotPath + "' # atmosphere-idle-clean")
         shotPath = ""
     }
@@ -178,21 +169,21 @@ Window {
     Item {
         id: content
         anchors.fill: parent
-        opacity: layer.phase === "on" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: layer.fadeMs } }
+        opacity: idle.phase === "on" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: idle.fadeMs } }
 
         Item {
             id: screenGlass
             anchors.fill: parent
             clip: true
-            visible: layer.shotPath !== "" && shotImage.status === Image.Ready
+            visible: idle.shotPath !== "" && shotImage.status === Image.Ready
             Image {
                 id: shotImage
-                x: layer.desk.x - Screen.virtualX
-                y: layer.desk.y - Screen.virtualY
-                width: layer.desk.width
-                height: layer.desk.height
-                source: layer.shotPath !== "" ? "file://" + layer.shotPath : ""
+                x: idle.desk.x - Screen.virtualX
+                y: idle.desk.y - Screen.virtualY
+                width: idle.desk.width
+                height: idle.desk.height
+                source: idle.shotPath !== "" ? "file://" + idle.shotPath : ""
                 cache: false
                 smooth: true
             }
@@ -202,7 +193,7 @@ Window {
         // snow: the screen misted over, snow falling in front
         MultiEffect {
             anchors.fill: parent
-            visible: content.haveGlass && !layer.raining
+            visible: content.haveGlass && !idle.raining
             source: screenGlass
             blurEnabled: true
             blur: 0.55
@@ -213,7 +204,7 @@ Window {
         }
         Rectangle {
             anchors.fill: parent
-            visible: !layer.raining
+            visible: !idle.raining
             color: "#ffffff"
             opacity: content.haveGlass ? 0.06 : 0.1
         }
@@ -221,33 +212,33 @@ Window {
         AtmosphereLayers {
             anchors.fill: parent
             // rain: the screenshot becomes frosted glass with lens drops and clear channels
-            background: (content.haveGlass && layer.raining) ? screenGlass : null
+            background: (content.haveGlass && idle.raining) ? screenGlass : null
             masterEnabled: true
-            particlesEnabled: layer.particles
-            glassMode: layer.raining
-            isRaining: layer.raining
-            isSnowing: layer.snowing
+            particlesEnabled: idle.particles
+            glassMode: idle.raining
+            isRaining: idle.raining
+            isSnowing: idle.snowing
             isClearSky: false
-            isDaytime: layer.isDaytime
+            isDaytime: idle.isDaytime
             nightDepth: 0                          // the screen underneath is already dimmed
-            rainIntensity: layer.rainIntensity
-            windAngle: layer.windAngle
-            windSpeed: layer.windSpeed
-            cloudiness: layer.cloudiness
-            frost: layer.frost
-            dropBrightness: layer.dropBrightness
-            dropContrast: layer.dropContrast
-            temperature: layer.sky.temperature !== undefined ? layer.sky.temperature : 10
-            thunder: layer.sky.thunder === true
-            severe: layer.sky.severe === true
+            rainIntensity: idle.rainIntensity
+            windAngle: idle.windAngle
+            windSpeed: idle.windSpeed
+            cloudiness: idle.cloudiness
+            frost: idle.frost
+            dropBrightness: idle.dropBrightness
+            dropContrast: idle.dropContrast
+            temperature: idle.sky.temperature !== undefined ? idle.sky.temperature : 10
+            thunder: idle.sky.thunder === true
+            severe: idle.sky.severe === true
             frostSpeed: 30                          // ice at the edges straight away when freezing
-            season: layer.sky.season || "winter"
+            season: idle.sky.season || "winter"
             switches: ({ fogOn: false, sunOn: false, skyTintOn: false, moonOn: false, seasonOn: false,
-                         rainSoonOn: false, frostOn: (layer.sky.switches || {}).frostOn !== false,
-                         lightningOn: (layer.sky.switches || {}).lightningOn !== false,
-                         warningOn: (layer.sky.switches || {}).warningOn !== false })
-            musicLevel: layer.musicLevel
-            extra: layer.sky
+                         rainSoonOn: false, frostOn: (idle.sky.switches || {}).frostOn !== false,
+                         lightningOn: (idle.sky.switches || {}).lightningOn !== false,
+                         warningOn: (idle.sky.switches || {}).warningOn !== false })
+            musicLevel: idle.musicLevel
+            extra: idle.sky
         }
     }
 }

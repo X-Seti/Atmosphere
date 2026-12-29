@@ -10,8 +10,8 @@
 #   $XDG_RUNTIME_DIR/atmosphere-idle.json     when the mouse last moved (or a key was pressed,
 #                                             where the session reports it) and whether something
 #                                             (a video, a call) is keeping the screen awake
-# The KWin script also keeps the widget's snow and idle layers ("Weather Atmosphere Snow" /
-# "Weather Atmosphere Idle") above other windows, and its night layer for the desktop icons
+# The KWin script also keeps the widget's one window for snow, ice and the wet screen
+# ("Weather Atmosphere Overlay") above other windows, and its night layer for the desktop icons
 # ("Weather Atmosphere Dim") just above the desktop and below every window - all full screen
 # and out of the taskbar and window switcher.
 #
@@ -46,7 +46,7 @@ SCRIPT_FILE = os.path.join(RUNTIME, "atmosphere-window-watch.js")
 # KWin (Plasma 6) script: report the active window, and again when it goes (un)fullscreen
 KWIN_SCRIPT = """
 var NAME = "%(name)s", PATH = "%(path)s", IFACE = "%(iface)s";
-var LAYERS = ["Weather Atmosphere Snow", "Weather Atmosphere Idle", "Weather Atmosphere Dim"];
+var LAYERS = ["Weather Atmosphere Overlay", "Weather Atmosphere Dim"];
 var BELOW = "Weather Atmosphere Dim";      // night dimming of the icons: just above the desktop, below windows
 
 // ---- user activity: the mouse moving or another window being activated (throttled)
@@ -67,7 +67,13 @@ function report(w) {
              w ? !!w.fullScreen : false);
 }
 function onFullScreen() { report(watched); }
+var lastReal = null;                      // the window you were using
 function track(w) {
+    if (w && ownLayer(w)) {               // one of ours opened: it must not take the keyboard
+        try { if (lastReal && !lastReal.deleted && !lastReal.minimized) workspace.activeWindow = lastReal; } catch (e) {}
+        return;
+    }
+    lastReal = w;
     if (watched) { try { watched.fullScreenChanged.disconnect(onFullScreen); } catch (e) {} }
     watched = w;
     if (w) { try { w.fullScreenChanged.connect(onFullScreen); } catch (e) {} }
@@ -77,10 +83,12 @@ function track(w) {
 
 // ---- every window and panel, for settling snow
 function ownLayer(w) { return String(w.caption || "").indexOf("Weather Atmosphere") === 0; }
-function claim(w) {                       // keep the snow layer above windows, over the whole screen
-    if (!w || LAYERS.indexOf(String(w.caption || "")) < 0) return;
+function claim(w) {                       // keep our windows in place, whole screen, out of the taskbar
+    if (!w) return;
+    var title = String(w.caption || "");      // some hosts add " - program" to the title
+    if (!LAYERS.some(function (l) { return title.indexOf(l) === 0; })) return;
     try {
-        var below = String(w.caption || "") === BELOW;
+        var below = title.indexOf(BELOW) === 0;
         w.keepAbove = !below;
         w.keepBelow = below;
         w.skipTaskbar = true;
@@ -128,7 +136,7 @@ function hook(w) {
 
 workspace.windowActivated.connect(track);
 workspace.windowAdded.connect(function (w) { hook(w); sendWindows(); });
-workspace.windowRemoved.connect(function (w) { try { delete hooked[String(w.internalId)]; } catch (e) {} sendWindows(); });
+workspace.windowRemoved.connect(function (w) { if (w === lastReal) lastReal = null; try { delete hooked[String(w.internalId)]; } catch (e) {} sendWindows(); });
 try { workspace.stackingOrderChanged.connect(sendWindows); } catch (e) {}
 try { workspace.currentDesktopChanged.connect(sendWindows); } catch (e) {}
 try { workspace.cursorPosChanged.connect(poke); } catch (e) {}
@@ -204,7 +212,10 @@ def load_kwin_script(bus):
     kw = scripting(bus)
     if kw.isScriptLoaded(PLUGIN):
         kw.unloadScript(PLUGIN)
-    sid = int(kw.loadScript(SCRIPT_FILE, PLUGIN))
+    # KWin has two loadScript calls (one name, two names) and python-dbus can pick the wrong one
+    # and stop with a TypeError, so say exactly which one
+    sid = int(bus.call_blocking("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "loadScript",
+                                "ss", (SCRIPT_FILE, PLUGIN)))
     script = dbus.Interface(bus.get_object("org.kde.KWin", "/Scripting/Script%d" % sid),
                             "org.kde.kwin.Script")
     script.run()

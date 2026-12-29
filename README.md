@@ -420,7 +420,7 @@ Christmas, solar eclipse, lunar eclipse.
 weather.widget.addons/
   addons/                 the complete widget (installed as org.mooheda.atmosphere)
     contents/ui/gui/      the effect layers (AtmosphereLayers, SkyLayers, SkyExtras, LifeLayer,
-                          SnowCaps, IdleWet, NightDim, DiaryDialog ...)
+                          SnowCaps, IdleWet, OverlayWindow, NightDim, HelperWatch, DiaryDialog ...)
     contents/ui/effects/  images and shaders (rain, sky, ice; *.frag + compiled *.qsb)
     contents/code/        weather mapping and astronomy, diary, units, window watcher
   wallpaper-plugin/       the Atmosphere wallpaper (installed as org.mooheda.atmosphere.wallpaper)
