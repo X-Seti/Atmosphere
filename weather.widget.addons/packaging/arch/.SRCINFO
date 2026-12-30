@@ -1,6 +1,6 @@
 pkgbase = plasma6-applets-atmosphere-weather
 	pkgdesc = Plasma 6 weather widget with a colourful meteogram, weather diary and the real weather across your desktop
-	pkgver = 1.0.0
+	pkgver = 1.3.2
 	pkgrel = 1
 	url = https://github.com/X-Seti/Atmosphere
 	install = atmosphere-weather.install
@@ -18,7 +18,7 @@ pkgbase = plasma6-applets-atmosphere-weather
 	optdepends = kate: open the weather diary
 	optdepends = spectacle: see your windows through the wet glass when you are away
 	options = !debug
-	source = plasma6-applets-atmosphere-weather-1.0.0.tar.gz::https://github.com/X-Seti/Atmosphere/archive/refs/tags/v1.0.0.tar.gz
-	sha256sums = a984f026636f695e82c40fb2aa68a122ef00559cc965a6a9e45cf1859d781a90
+	source = plasma6-applets-atmosphere-weather-1.3.2.tar.gz::https://github.com/X-Seti/Atmosphere/archive/refs/tags/v1.3.2.tar.gz
+	sha256sums = 62a49410146c269af852e3de6015ab6158eccd0ee89949f1c609930536ca144c
 
 pkgname = plasma6-applets-atmosphere-weather

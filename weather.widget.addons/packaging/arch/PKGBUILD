@@ -25,7 +25,7 @@ optdepends=(
 install=atmosphere-weather.install
 source=("$pkgname-$pkgver.tar.gz::https://github.com/X-Seti/Atmosphere/archive/refs/tags/v$pkgver.tar.gz")
 # after each new tag: bump pkgver, run  updpkgsums  and  makepkg --printsrcinfo > .SRCINFO
-sha256sums=('a984f026636f695e82c40fb2aa68a122ef00559cc965a6a9e45cf1859d781a90')
+sha256sums=('62a49410146c269af852e3de6015ab6158eccd0ee89949f1c609930536ca144c')
 
 package() {
   cd "Atmosphere-$pkgver"
